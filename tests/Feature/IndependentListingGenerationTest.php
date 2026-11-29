@@ -92,6 +92,27 @@ it('accepts and renders every returned pro without removing content checks', fun
     expect((new OutputValidator)->schema('description', $body))->toContain('description.pros must contain strings.');
 });
 
+it('discovers logo candidates without running listing or technology generation', function () {
+    $url = 'https://8.8.8.8';
+    $html = '<html><body><h1>Example</h1></body></html>';
+    $candidates = [$url.'/logo.svg'];
+    \Illuminate\Support\Facades\Http::fake([$url => \Illuminate\Support\Facades\Http::response($html)]);
+
+    $this->mock(\App\Services\LogoExtractorService::class)
+        ->shouldReceive('extract')->once()->with($url, $html)->andReturn($candidates);
+    $this->mock(ListingGenerationService::class)->shouldNotReceive('generate');
+    $this->mock(\App\Services\TechStackDetectorService::class)->shouldNotReceive('detect');
+    $this->mock(\App\Services\ScreenshotService::class)->shouldNotReceive('capture');
+
+    $this->postJson('/api/discover-logos', ['url' => $url])
+        ->assertOk()
+        ->assertExactJson(['logos' => $candidates]);
+
+    $this->postJson('/api/discover-logos', ['url' => 'http://127.0.0.1'])
+        ->assertUnprocessable();
+    \Illuminate\Support\Facades\Http::assertSentCount(1);
+});
+
 it('still extracts listing and technologies when homepage and logo extraction fail', function () {
     \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('', 503)]);
     \App\Models\TechStack::create(['name' => 'Laravel', 'slug' => 'laravel']);

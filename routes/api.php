@@ -66,6 +66,7 @@ Route::post('/impressions', [\App\Http\Controllers\ImpressionController::class, 
 Route::post('/fetch-product-data', [ProductController::class, 'fetchProductData'])->middleware('throttle:20,1');
 Route::post('/fetch-metadata', [\App\Http\Controllers\ProductController::class, 'fetchMetadata'])->middleware('throttle:20,1');
 Route::post('/fetch-initial-metadata', [\App\Http\Controllers\ProductController::class, 'fetchInitialMetadata'])->middleware('throttle:10,1');
+Route::post('/discover-logos', [ProductController::class, 'discoverLogos'])->middleware('throttle:10,1');
 Route::post('/process-url', [\App\Http\Controllers\ProductController::class, 'processUrl'])->middleware('throttle:10,1');
 Route::post('/process-url-stream', [\App\Http\Controllers\ProductController::class, 'processUrlStream'])->middleware('throttle:10,1');
 Route::post('/check-product-url', [ProductController::class, 'checkUrl']);

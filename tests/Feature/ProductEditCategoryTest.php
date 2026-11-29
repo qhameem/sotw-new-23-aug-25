@@ -15,6 +15,49 @@ class ProductEditCategoryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_owner_edit_uses_submission_options_and_preserves_hidden_categories(): void
+    {
+        $owner = User::factory()->create();
+        $software = Type::firstOrCreate(['name' => 'Software']);
+        $tags = Type::firstOrCreate(['name' => 'Best For']);
+        $original = Category::factory()->create(['in_submission_plan' => true]);
+        $replacement = Category::factory()->create(['in_submission_plan' => true]);
+        $legacy = Category::factory()->create(['in_submission_plan' => false]);
+        $tag = Category::factory()->create(['in_submission_plan' => true]);
+
+        $software->categories()->attach([$original->id, $replacement->id, $legacy->id]);
+        $tags->categories()->attach($tag->id);
+
+        $product = Product::factory()->create(['user_id' => $owner->id, 'approved' => false]);
+        $product->categories()->attach([$original->id, $legacy->id, $tag->id]);
+
+        $this->actingAs($owner);
+        $this->get(route('products.my'))->assertOk()
+            ->assertSee(route('products.edit', $product))
+            ->assertDontSee("save('categories')", false);
+        $add = $this->get(route('products.create'))->assertOk();
+        $edit = $this->get(route('products.edit', $product))->assertOk()
+            ->assertSee('data-curated-submission="true"', false);
+
+        foreach (['regularCategories', 'useCaseCategories', 'pricingCategories', 'bestForCategories', 'platformCategories'] as $group) {
+            $this->assertSame($add->viewData($group)->all(), $edit->viewData($group)->all());
+        }
+
+        $this->assertSame([$original->id], $edit->viewData('displayData')['current_categories']);
+
+        $this->put(route('products.update', $product), [
+            'tagline' => 'Updated tagline',
+            'product_page_tagline' => 'Updated tagline',
+            'description' => 'Updated description',
+            'categories' => [$replacement->id],
+        ])->assertRedirect(route('products.my'));
+
+        $this->assertEqualsCanonicalizing(
+            [$replacement->id, $legacy->id, $tag->id],
+            $product->categories()->allRelatedIds()->all(),
+        );
+    }
+
     public function test_admin_can_see_categories_on_product_edit_page()
     {
         // Create admin role and user

@@ -85,6 +85,9 @@
                     data-product-publish-time="{{ \App\Support\ProductPublishSchedule::getPublishTime() }}"
                     data-is-admin="{{ (Auth::check() && Auth::user()->hasRole('admin')) ? 'true' : 'false' }}"
                     data-admin-sandbox-enabled="{{ ($adminSandboxEnabled ?? true) ? 'true' : 'false' }}"
+                    @isset($curatedSubmission)
+                        data-curated-submission="{{ $curatedSubmission ? 'true' : 'false' }}"
+                    @endisset
                     data-regular-categories="{{ json_encode($regularCategories ?? []) }}"
                     data-best-for-categories="{{ json_encode($bestForCategories ?? []) }}"
                     data-use-case-categories="{{ json_encode(($useCaseCategories ?? collect())->toArray()) }}"

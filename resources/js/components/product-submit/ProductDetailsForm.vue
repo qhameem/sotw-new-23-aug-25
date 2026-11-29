@@ -187,9 +187,7 @@
 
     <!-- Categories (Chip Selection) -->
     <div id="field-categories"
-         :class="[autofillLockClass('taxonomy'), reviewTint('categories', 'rounded-xl bg-sky-50/60')]"
-         @focusin="taxonomyOpen.categories = true"
-         @focusout="taxonomyOpen.categories = $event.currentTarget.contains($event.relatedTarget)">
+         :class="[autofillLockClass('taxonomy'), reviewTint('categories', 'rounded-xl bg-sky-50/60')]">
        <div class="mb-1 flex items-start justify-between gap-4">
           <div class="flex items-start gap-3">
             <label class="block text-sm font-bold text-gray-900">Categories <span class="text-red-500">*</span> <span class="text-gray-400 font-normal text-xs ml-1">(Max 3, Open Source excluded)</span></label>
@@ -231,9 +229,7 @@
          </button>
        </div>
        
-       <div v-show="expandCategoryBadges || taxonomyOpen.categories || categorySearch"
-            class="flex flex-wrap gap-2 p-1"
-            :class="{ 'max-h-48 overflow-y-auto custom-scrollbar': !expandCategoryBadges }">
+       <div class="flex flex-wrap gap-2 p-1">
           <CategoryChoiceChip
             v-for="category in filteredCategories"
             :key="category.id"
@@ -267,9 +263,7 @@
 
     <!-- Use Cases (Chip Selection) -->
     <div v-if="allUseCases.length || !curatedSubmission" id="field-use-cases"
-         :class="[autofillLockClass('taxonomy'), reviewTint('useCases', 'rounded-xl bg-sky-50/60')]"
-         @focusin="taxonomyOpen.useCases = true"
-         @focusout="taxonomyOpen.useCases = $event.currentTarget.contains($event.relatedTarget)">
+         :class="[autofillLockClass('taxonomy'), reviewTint('useCases', 'rounded-xl bg-sky-50/60')]">
        <div class="mb-1 flex items-start justify-between gap-4">
           <label class="block text-sm font-bold text-gray-900">Use Cases <span class="text-red-500">*</span> <span class="text-gray-400 font-normal text-xs ml-1">(Min 1, max 3)</span></label>
           <p :class="{ invisible: !validationErrors.useCases }" class="inline-flex max-w-xs items-center justify-end rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-right !text-[11px] font-medium !text-amber-800 shadow-sm">{{ validationErrors.useCases || 'At least one use case is required' }}</p>
@@ -307,9 +301,7 @@
          </button>
        </div>
 
-       <div v-show="expandCategoryBadges || taxonomyOpen.useCases || useCaseSearch"
-            class="flex flex-wrap gap-2 p-1"
-            :class="{ 'max-h-48 overflow-y-auto custom-scrollbar': !expandCategoryBadges }">
+       <div class="flex flex-wrap gap-2 p-1">
           <CategoryChoiceChip
             v-for="item in filteredUseCases"
             :key="item.id"
@@ -762,7 +754,6 @@ const props = defineProps({
   },
   allTechStacks: { type: Array, default: () => [] },
   curatedSubmission: Boolean,
-  expandCategoryBadges: Boolean,
   allCategories: { type: Array, default: () => [] },
   allUseCases: { type: Array, default: () => [] },
   allPlatforms: { type: Array, default: () => [] },
@@ -852,7 +843,7 @@ const useCaseSearch = ref('');
 const platformSearch = ref('');
 const tagSearch = ref('');
 const techStackSearch = ref(''); // For tech stack search
-const taxonomyOpen = ref({ categories: false, useCases: false, platforms: false, tags: false });
+const taxonomyOpen = ref({ platforms: false, tags: false });
 const closeTaxonomy = (key) => window.setTimeout(() => { taxonomyOpen.value[key] = false; }, 150);
 const selectedFrom = (items, selected) => (items || []).filter((item) => (selected || []).some((id) => String(id) === String(item.id)));
 const selectedPlatforms = computed(() => selectedFrom(props.allPlatforms, props.modelValue.platforms));

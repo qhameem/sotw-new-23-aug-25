@@ -166,7 +166,7 @@ it('renders old and target products once on the old page and preserves the targe
         ->assertSee('<link rel="canonical" href="'.$target->publicUrl().'"', false);
 });
 
-it('keeps existing hidden tags on the edit form and through an inline edit', function () {
+it('omits hidden tags from the edit picker and preserves them through an inline edit', function () {
     $owner = \App\Models\User::factory()->create();
     $type = Type::create(['name' => 'Software']);
     $retired = Category::factory()->create(['submittable' => false]);
@@ -178,8 +178,8 @@ it('keeps existing hidden tags on the edit form and through an inline edit', fun
 
     $this->actingAs($owner)->get(route('products.edit', $product))
         ->assertOk()
-        ->assertViewHas('displayData', fn ($data) => in_array($retired->id, $data['current_categories'], true))
-        ->assertViewHas('regularCategories', fn ($options) => $options->contains('id', $retired->id));
+        ->assertViewHas('displayData', fn ($data) => ! in_array($retired->id, $data['current_categories'], true))
+        ->assertViewHas('regularCategories', fn ($options) => ! $options->contains('id', $retired->id));
     $this->patchJson(route('products.inline-update', $product), ['field' => 'categories', 'value' => [$available->id]])
         ->assertOk();
 

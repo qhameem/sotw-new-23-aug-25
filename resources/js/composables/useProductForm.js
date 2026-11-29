@@ -1706,8 +1706,9 @@ export function useProductForm() {
         });
       }
 
-      // Add custom bestFor if any
-      if (!curatedSubmission.value && form.bestFor_custom && form.bestFor_custom.length > 0) {
+      // Keep pending tags when editing with the curated picker.
+      const includeCustomTags = !curatedSubmission.value || Boolean(form.id);
+      if (includeCustomTags && form.bestFor_custom && form.bestFor_custom.length > 0) {
         form.bestFor_custom.forEach((customTag, index) => {
           formData.append(`custom_categories[${index + (form.categories_custom ? form.categories_custom.length : 0)}][name]`, customTag.name);
           formData.append(`custom_categories[${index + (form.categories_custom ? form.categories_custom.length : 0)}][type]`, 'best_for');
@@ -1715,7 +1716,7 @@ export function useProductForm() {
       }
 
       if (form.useCases_custom && form.useCases_custom.length > 0) {
-        const offset = (form.categories_custom?.length || 0) + (curatedSubmission.value ? 0 : (form.bestFor_custom?.length || 0));
+        const offset = (form.categories_custom?.length || 0) + (includeCustomTags ? (form.bestFor_custom?.length || 0) : 0);
         form.useCases_custom.forEach((customUseCase, index) => {
           formData.append(`custom_categories[${index + offset}][name]`, customUseCase.name);
           formData.append(`custom_categories[${index + offset}][type]`, 'use_case');
@@ -1724,7 +1725,7 @@ export function useProductForm() {
 
       if (form.platforms_custom && form.platforms_custom.length > 0) {
         const offset = (form.categories_custom ? form.categories_custom.length : 0)
-          + (curatedSubmission.value ? 0 : (form.bestFor_custom?.length || 0))
+          + (includeCustomTags ? (form.bestFor_custom?.length || 0) : 0)
           + (form.useCases_custom?.length || 0);
         form.platforms_custom.forEach((customPlatform, index) => {
           formData.append(`custom_categories[${index + offset}][name]`, customPlatform.name);
@@ -2099,7 +2100,7 @@ export function useProductForm() {
       }
 
       // Keep the full auto-fill session active until all results have been applied.
-      await fetchRemainingData(false, linkValue, { signal });
+      await fetchRemainingData(linkValue, { signal });
 
     } catch (error) {
       if (signal?.aborted) return;
@@ -2271,9 +2272,8 @@ export function useProductForm() {
     return finalData;
   };
 
-  const fetchRemainingData = async (explicitLogoExtraction = false, urlOverride = null, options = {}) => {
+  const fetchRemainingData = async (urlOverride = null, options = {}) => {
     console.log('fetchRemainingData called', {
-      explicitLogoExtraction,
       urlOverride,
       link: form.link,
       linkType: typeof form.link,
@@ -2304,8 +2304,7 @@ export function useProductForm() {
     const linkValue = urlOverride || form.link;
 
     // Always fetch logos if we have a link and name, regardless of other content
-    // If explicitLogoExtraction is true, always attempt to fetch logos even if they exist
-    const shouldFetchLogos = !contentOnly && linkValue && (explicitLogoExtraction || (!form.logos || form.logos.length === 0));
+    const shouldFetchLogos = !contentOnly && linkValue && (!form.logos || form.logos.length === 0);
 
     console.log('Should fetch checks:', { shouldFetchContent, shouldFetchCategoriesAndBestFor, shouldFetchLogos });
 
@@ -2317,7 +2316,7 @@ export function useProductForm() {
     });
     // END DEBUG
 
-    // Only proceed if we have a valid link (name is not strictly required for explicit logo extraction)
+    // Only proceed if we have a valid link
     if (!linkValue || linkValue.trim() === '') {
       console.log('No link provided or link is empty, returning early');
       Object.keys(loadingStates).forEach(k => loadingStates[k] = false);
@@ -2348,9 +2347,9 @@ export function useProductForm() {
     try {
       if (!globalFormState.loadingStartedAt.value) {
         beginAutofillProgress(
-          explicitLogoExtraction ? 'Preparing logo extraction...' : 'Preparing detailed analysis...',
+          'Preparing detailed analysis...',
           35,
-          explicitLogoExtraction ? 'logoExtraction' : 'fullAutofill'
+          'fullAutofill'
         );
       }
 
@@ -2460,7 +2459,7 @@ export function useProductForm() {
         updateAutofillProgress('Finalizing media, links, and logo suggestions...', 99);
       }
 
-      if (shouldFetchLogos || explicitLogoExtraction) {
+      if (shouldFetchLogos) {
         loadingStates.logos = false;
       }
 
@@ -2510,7 +2509,7 @@ export function useProductForm() {
         loadingStates.bestFor = false;
         console.log('Resetting categories and bestFor loading states to false');
       }
-      if (shouldFetchLogos || explicitLogoExtraction) {
+      if (shouldFetchLogos) {
         // Always reset the logos loading state if we attempted to fetch logos
         loadingStates.logos = false;
         console.log('Resetting logos loading state to false');
@@ -2527,11 +2526,6 @@ export function useProductForm() {
         console.log('Resetting general isLoading to false');
       }
     }
-  };
-
-  const extractLogos = async () => {
-    console.log('extractLogos called');
-    await fetchRemainingData(true);
   };
 
   const simulateSandboxAutofill = async (signal) => {
@@ -2821,7 +2815,9 @@ export function useProductForm() {
 
       const element = document.getElementById('product-submit-app');
       const displayData = JSON.parse(element?.getAttribute('data-display-data') || '{}') || {};
-      curatedSubmission.value = Boolean(categoriesResponse.data.curated) && !displayData.id;
+      curatedSubmission.value = displayData.id
+        ? element?.getAttribute('data-curated-submission') === 'true'
+        : Boolean(categoriesResponse.data.curated);
       const categoryOptions = (group, attribute) => {
         const editOptions = displayData.id ? element?.getAttribute(attribute) : null;
 
@@ -3421,7 +3417,6 @@ export function useProductForm() {
     stopAutofill,
     fetchRemainingData,
     simulateSandboxAutofill,
-    extractLogos,
     rewriteProductDescription,
     regenerateProductTagline,
     updateForm,

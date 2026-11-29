@@ -120,6 +120,10 @@
                                     <p class="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">Editable sections open on click</p>
 
                                     <div class="flex flex-wrap items-center gap-2">
+                                        <a href="{{ route('products.edit', $product) }}"
+                                           class="inline-flex items-center rounded border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-950">
+                                            Edit product
+                                        </a>
                                         @if ($product->approved)
                                             <a
                                                 href="{{ route('products.show', ['product' => $product->slug]) }}"
@@ -424,14 +428,15 @@
                                         </div>
                                     </div>
 
-                                    <div
-                                        class="lg:col-span-2"
-                                        :class="fieldCardClasses('categories', true)"
-                                        @click="editingField !== 'categories' && startEdit('categories', categories)"
-                                    >
-                                        <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Categories</p>
+                                    <div class="lg:col-span-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">Categories</p>
+                                            <a href="{{ route('products.edit', $product) }}" class="text-sm font-medium text-sky-700 hover:underline">
+                                                Edit categories
+                                            </a>
+                                        </div>
 
-                                        <div x-show="editingField !== 'categories'" class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                                        <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                                             <div>
                                                 <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">Category</p>
                                                 <div class="mt-2 flex flex-wrap gap-2">
@@ -466,30 +471,6 @@
                                                         <span class="inline-flex h-6 w-fit items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-slate-100 px-[11px] text-sm text-slate-700" x-text="getCategoryName(catId)"></span>
                                                     </template>
                                                 </div>
-                                            </div>
-                                        </div>
-
-                                        <div x-show="editingField === 'categories'" class="mt-4 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4" @click.stop>
-                                            @foreach (['Software' => 'Software', 'Pricing' => 'Pricing', 'Best for' => 'Best for', 'Platform' => 'Platform'] as $title => $typeName)
-                                                <div>
-                                                    <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">{{ $title }}</p>
-                                                    <div class="mt-2 flex flex-wrap gap-2">
-                                                        @foreach ($allCategories as $cat)
-                                                            @continue(!$cat->submittable && !$product->categories->contains($cat))
-                                                            @if (($typeName === 'Software' && ($cat->types->contains('name', 'Software') || $cat->types->contains('name', 'Software Categories') || $cat->types->contains('name', 'Category') || $cat->types->isEmpty())) || ($cat->types->contains('name', $typeName)))
-                                                                <label class="flex cursor-pointer items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 transition hover:border-sky-200 hover:bg-sky-50">
-                                                                    <input type="checkbox" :value="{{ $cat->id }}" x-model="tempValue" class="rounded border-slate-300 text-slate-900 focus:ring-slate-300">
-                                                                    <span>{{ $cat->submission_name }}</span>
-                                                                </label>
-                                                            @endif
-                                                        @endforeach
-                                                    </div>
-                                                </div>
-                                            @endforeach
-
-                                            <div class="flex justify-end gap-2 border-t border-slate-200 pt-3">
-                                                <button @click="cancelEdit()" class="rounded bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">Cancel</button>
-                                                <button @click="save('categories')" class="rounded bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">Save</button>
                                             </div>
                                         </div>
                                     </div>
@@ -671,9 +652,7 @@
 
                         const data = await response.json();
                         if (data.success) {
-                            if (field === 'categories') {
-                                this.categories = JSON.parse(JSON.stringify(this.tempValue));
-                            } else if (field === 'tech_stacks') {
+                            if (field === 'tech_stacks') {
                                 this.techStacks = JSON.parse(JSON.stringify(this.tempValue));
                             } else if (field === 'maker_links') {
                                 this.product.maker_links = JSON.parse(JSON.stringify(this.tempValue));

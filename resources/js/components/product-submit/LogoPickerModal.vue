@@ -81,6 +81,8 @@
               <span class="text-xs text-gray-400">{{ logoOptions.length }} found</span>
             </div>
 
+            <p v-if="searchMessage" role="status" class="mt-3 text-sm text-gray-600">{{ searchMessage }}</p>
+
             <div
               v-if="isLoading && logoOptions.length === 0"
               class="mt-3 rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-8 text-center"
@@ -159,6 +161,7 @@ const props = defineProps({
     type: String,
     default: 'this product',
   },
+  searchMessage: { type: String, default: '' },
   isLoading: {
     type: Boolean,
     default: false,
@@ -172,7 +175,7 @@ const logoOptions = computed(() => {
   const options = [];
   const rawOptions = [...props.logos, ...(props.favicon ? [props.favicon] : [])].filter(Boolean);
 
-  rawOptions.forEach((url, index) => {
+  rawOptions.forEach((url) => {
     if (seen.has(url)) {
       return;
     }
@@ -183,7 +186,7 @@ const logoOptions = computed(() => {
     options.push({
       url,
       label: isSiteIcon ? 'Site icon' : `Option ${options.length + 1}`,
-      helper: isSiteIcon ? 'Fallback favicon' : index === 0 ? 'Auto-selected best match' : 'Extracted alternative',
+      helper: isSiteIcon ? 'Fallback favicon' : 'Extracted alternative',
     });
   });
 

@@ -265,7 +265,6 @@
                 <div id="details-section" class="scroll-mt-6">
                   <ProductDetailsForm
                     :modelValue="form"
-                    :expand-category-badges="!isEditMode"
                     @update:modelValue="handleFormDetailUpdate"
                     @rewrite-description="handleDescriptionRewrite"
                     @regenerate-tagline="handleTaglineRegeneration"
@@ -334,10 +333,11 @@
       <LogoPickerModal
         :show="isLogoPickerOpen"
         :currentLogo="logoPreview || form.favicon"
-        :logos="form.logos"
+        :logos="logoChoices"
         :favicon="form.favicon || originalFavicon"
         :productName="form.name || 'your product'"
-        :isLoading="loadingStates.logos"
+        :isLoading="isSearchingLogos"
+        :searchMessage="logoSearchMessage"
         @close="closeLogoPicker"
         @select-logo="applySelectedLogo"
         @upload-logo="uploadLogoFile"
@@ -378,6 +378,9 @@ const showForm = ref(hasSubmissionDetails(props.initialProduct));
 const manualMode = ref(false);
 const submitAttempted = ref(false);
 const isLogoPickerOpen = ref(false);
+const isSearchingLogos = ref(false);
+const logoSearchMessage = ref('');
+const discoveredLogos = ref(null);
 let urlExistsCheckTimeout = null;
 const urlCheckPending = ref(false);
 const urlCheckFailed = ref(false);
@@ -402,7 +405,6 @@ const {
   stopAutofill,
   simulateSandboxAutofill,
   checkUrlExists,
-  extractLogos,
   rewriteProductDescription,
   regenerateProductTagline,
   curatedSubmission,
@@ -795,10 +797,42 @@ const handleTaglineRegeneration = async (provider = null) => {
   await regenerateProductTagline(null, provider);
 };
 
+const logoChoices = computed(() => {
+  const extra = discoveredLogos.value?.url === form.link ? discoveredLogos.value.logos : [];
+  return [...new Set([...(form.logos || []), ...extra])];
+});
+
+const extractLogos = async () => {
+  const url = form.link;
+  if (isSearchingLogos.value) return;
+
+  if (!url?.trim()) {
+    logoSearchMessage.value = 'Enter the product website to search for logos.';
+    return;
+  }
+
+  isSearchingLogos.value = true;
+  logoSearchMessage.value = '';
+  try {
+    const { data } = await axios.post('/api/discover-logos', { url }, { timeout: 90000 });
+    if (form.link !== url) return;
+
+    const candidates = (data.logos || []).filter(logo => typeof logo === 'string' && logo.trim());
+    const previous = discoveredLogos.value?.url === url ? discoveredLogos.value.logos : [];
+    discoveredLogos.value = { url, logos: [...new Set([...previous, ...candidates])] };
+    if (candidates.length === 0) logoSearchMessage.value = 'No logos found on the product website.';
+  } catch {
+    if (form.link === url) logoSearchMessage.value = 'Logo search failed. Try again.';
+  } finally {
+    isSearchingLogos.value = false;
+  }
+};
+
 const openLogoPicker = async () => {
   isLogoPickerOpen.value = true;
+  logoSearchMessage.value = '';
 
-  if (!loadingStates.logos && form.link && (!form.logos || form.logos.length === 0)) {
+  if (!loadingStates.logos && form.link && logoChoices.value.length === 0) {
     await extractLogos();
   }
 };

@@ -826,13 +826,15 @@ class ProductController extends Controller
         $allTechStacks = TechStack::orderBy('name')->get();
         $allTechStacksData = $allTechStacks->map(fn ($ts) => ['id' => $ts->id, 'name' => $ts->name]);
 
+        $curatedSubmission = Category::hasSubmissionPlan();
+        $categoryGroups = $this->loadProductCategoryGroups(curated: $curatedSubmission);
         [
             'regularCategories' => $regularCategories,
             'useCaseCategories' => $useCaseCategories,
             'pricingCategories' => $pricingCategories,
             'bestForCategories' => $bestForCategories,
             'platformCategories' => $platformCategories,
-        ] = $this->loadProductCategoryGroups(preservedIds: $product->nonSubmittableCategoryIds());
+        ] = $categoryGroups;
 
         $product->load(['categories', 'proposedCategories', 'techStacks', 'media', 'customCategorySubmissions']);
 
@@ -919,7 +921,7 @@ class ProductController extends Controller
                 'tagline' => $product->proposed_tagline ?? $product->tagline,
                 'product_page_tagline' => $oldInput['product_page_tagline'] ?? $product->proposed_product_page_tagline ?? $product->product_page_tagline,
                 'description' => $product->proposed_description ?? $product->description,
-                'current_categories' => $product->proposedCategories->pluck('id')->toArray(),
+                'current_categories' => $oldInput['categories'] ?? ($product->proposedCategories->isNotEmpty() ? $product->proposedCategories : $product->categories)->modelKeys(),
                 'current_tech_stacks' => $oldInput['tech_stacks'] ?? $product->techStacks->pluck('id')->toArray(),
                 'maker_links' => $oldInput['maker_links'] ?? ($product->proposed_maker_links ?? $product->maker_links),
                 'sell_product' => $oldInput['sell_product'] ?? (! is_null($product->proposed_sell_product) ? $product->proposed_sell_product : $product->sell_product),
@@ -931,6 +933,7 @@ class ProductController extends Controller
                 'x_account' => $oldInput['x_account'] ?? ($product->proposed_x_account ?? $product->x_account),
                 'id' => $product->id,
                 'logos' => $product->media->whereIn('type', ['image', 'screenshot'])->pluck('path')->map(fn ($path) => \Illuminate\Support\Facades\Storage::url($path))->toArray(),
+                'video_url' => $oldInput['video_url'] ?? $product->proposed_video_url ?? $product->video_url,
                 'gallery' => $proposedGallery,
                 'categories_custom' => $pendingCustomCategories,
                 'useCases_custom' => $pendingCustomUseCases,
@@ -962,6 +965,7 @@ class ProductController extends Controller
                 'x_account' => $oldInput['x_account'] ?? $product->x_account,
                 'id' => $product->id,
                 'logos' => $product->media->whereIn('type', ['image', 'screenshot'])->pluck('path')->map(fn ($path) => \Illuminate\Support\Facades\Storage::url($path))->toArray(),
+                'video_url' => $oldInput['video_url'] ?? $product->video_url,
                 'gallery' => $liveGallery,
                 'categories_custom' => $pendingCustomCategories,
                 'useCases_custom' => $pendingCustomUseCases,
@@ -972,27 +976,14 @@ class ProductController extends Controller
         }
 
         $displayData['current_categories'] = collect($displayData['current_categories'] ?? [])
-            ->merge($product->nonSubmittableCategoryIds())
+            ->intersect(collect($categoryGroups)->collapse()->pluck('id'))
             ->map(fn ($id) => (int) $id)
             ->unique()
             ->values()
             ->all();
 
         $types = $this->productFilterTypes();
-
-        // Get the selected bestFor categories to pass to the JavaScript component
-        $useProposedCategories = $product->approved && $product->has_pending_edits;
-        $selectedBestForCategories = $this->selectedCategoryIdsForType($product, CategoryTypeRegistry::BEST_FOR, $useProposedCategories);
-        $selectedUseCaseCategories = $this->selectedCategoryIdsForType($product, CategoryTypeRegistry::USE_CASE, $useProposedCategories);
-        $selectedPlatformCategories = $this->selectedCategoryIdsForType($product, CategoryTypeRegistry::PLATFORM, $useProposedCategories);
-
-        // Debug: Log the display data to see what's being passed
-        \Log::info('Product edit displayData', [
-            'product_id' => $product->id,
-            'display_data' => $displayData,
-            'selected_best_for_categories' => $selectedBestForCategories,
-            'categories_count' => count($displayData['current_categories'] ?? []),
-        ]);
+        $selectedBestForCategories = $bestForCategories->pluck('id')->intersect($displayData['current_categories'])->values()->all();
 
         $submissionBgUrl = config('theme.submission_bg_url') ? Storage::url(config('theme.submission_bg_url')) : asset('images/submission-pattern.png');
         $adminSandboxEnabled = $this->isAdminAddProductSandboxEnabled();
@@ -1009,9 +1000,8 @@ class ProductController extends Controller
             'platformCategories',
             'allTechStacksData',
             'types',
-            'selectedUseCaseCategories',
+            'curatedSubmission',
             'selectedBestForCategories',
-            'selectedPlatformCategories',
             'submissionBgUrl',
             'adminSandboxEnabled',
             'premiumLaunchPriceCents',
@@ -1091,6 +1081,9 @@ class ProductController extends Controller
 
         $processedDescription = $this->ensureProperParagraphStructure($this->addNofollowToLinks($validated['description']));
 
+        $curated = Category::hasSubmissionPlan();
+        $categoryGroups = $this->loadProductCategoryGroups(curated: $curated);
+        $editableCategoryIds = collect($categoryGroups)->collapse()->pluck('id');
         $currentCategoryIds = $product->categories->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->sort()
@@ -1098,7 +1091,9 @@ class ProductController extends Controller
             ->all();
         $newCategories = collect($validated['categories'] ?? [])
             ->map(fn ($id) => (int) $id)
-            ->merge($product->nonSubmittableCategoryIds())
+            ->merge(collect($currentCategoryIds)
+                ->merge($product->has_pending_edits ? $product->proposedCategories->modelKeys() : [])
+                ->diff($editableCategoryIds))
             ->unique()
             ->sort()
             ->values()
@@ -1139,9 +1134,9 @@ class ProductController extends Controller
         // This logic can be kept or adjusted based on whether proposed edits should also adhere to it.
         // For simplicity, we'll assume it applies.
         $selected = collect($newCategories);
-        $pricingIds = Category::submissionTypeIds(CategoryTypeRegistry::PRICING, $newCategories);
-        $softwareIds = Category::submissionTypeIds(CategoryTypeRegistry::SOFTWARE, $newCategories);
-        $useCaseIds = Category::submissionTypeIds(CategoryTypeRegistry::USE_CASE, $newCategories);
+        $pricingIds = Category::submissionTypeIds(CategoryTypeRegistry::PRICING, curated: $curated);
+        $softwareIds = Category::submissionTypeIds(CategoryTypeRegistry::SOFTWARE, curated: $curated);
+        $useCaseIds = Category::submissionTypeIds(CategoryTypeRegistry::USE_CASE, curated: $curated);
 
         $customCategories = $request->input('custom_categories', []);
         $hasCustomPricing = collect($customCategories)->contains('type', 'pricing');
@@ -1150,7 +1145,7 @@ class ProductController extends Controller
             return ($category['type'] ?? null) === 'use_case' && filled(trim((string) ($category['name'] ?? '')));
         });
 
-        if ($pricingIds->count() && $selected->intersect($pricingIds)->isEmpty() && ! $hasCustomPricing) {
+        if (! $curated && $pricingIds->count() && $selected->intersect($pricingIds)->isEmpty() && ! $hasCustomPricing) {
             // Return JSON response for API calls
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
@@ -1991,7 +1986,7 @@ class ProductController extends Controller
             $perPage = 15;
         }
 
-        $myProducts = Product::with(['categories', 'media', 'techStacks'])
+        $myProducts = Product::with(['categories.types', 'media', 'techStacks'])
             ->where('user_id', $user->id)
             ->orderBy('created_at', 'desc')
             ->paginate($perPage)
@@ -2001,9 +1996,10 @@ class ProductController extends Controller
             'products' => $myProducts,
             'perPage' => $perPage,
             'allowedPerPages' => $allowedPerPages,
-            'allCategories' => Category::with('types')->where(fn ($query) => $query->submittable()->orWhereIn(
-                'categories.id', $myProducts->getCollection()->flatMap(fn (Product $product) => $product->categories->modelKeys())->unique()
-            ))->orderBy('name')->get(),
+            'allCategories' => $myProducts->getCollection()
+                ->flatMap(fn (Product $product) => $product->categories)
+                ->unique('id')
+                ->values(),
             'allTechStacks' => TechStack::orderBy('name')->get(),
         ]);
     }
@@ -4269,6 +4265,26 @@ class ProductController extends Controller
         ]);
     }
 
+    public function discoverLogos(Request $request)
+    {
+        $validated = $request->validate(['url' => 'required|string|max:2048']);
+
+        try {
+            $url = PublicUrlGuard::sanitizePublicHttpUrl($validated['url']);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $html = $this->readSubmissionHomepage($url, \App\Support\ExtractionTimings::forRequest($request));
+        $logos = \App\Support\ExtractionReport::current()->attempt(
+            'logo extraction',
+            fn () => $this->logoExtractor->extract($url, $html),
+            [],
+        );
+
+        return response()->json(['logos' => $logos]);
+    }
+
     public function processUrlStream(Request $request)
     {
         $timings = \App\Support\ExtractionTimings::forRequest($request);
@@ -4953,17 +4969,15 @@ class ProductController extends Controller
         ];
     }
 
-    private function loadProductCategoryGroups(array $preservedIds = [], bool $curated = false): array
+    private function loadProductCategoryGroups(bool $curated): array
     {
         return collect($this->productCategoryGroupQueries())
-            ->map(function ($query, $group) use ($preservedIds, $curated) {
+            ->map(function ($query, $group) use ($curated) {
                 if ($curated && $group === 'bestForCategories') {
                     return collect();
                 }
 
-                $categories = $query->where(function ($options) use ($preservedIds, $curated, $group) {
-                    $options->availableForSubmission($curated && $group !== 'pricingCategories')->orWhereIn('categories.id', $preservedIds);
-                })->when($curated && $group === 'useCaseCategories', fn ($options) => $options
+                $categories = $query->availableForSubmission($curated && $group !== 'pricingCategories')->when($curated && $group === 'useCaseCategories', fn ($options) => $options
                     ->whereIn('categories.slug', array_keys(BroadUseCases::GROUPS)))->get();
                 if ($group === 'pricingCategories') {
                     $categories->loadCount('products');
@@ -4980,19 +4994,6 @@ class ProductController extends Controller
                 ]);
             })
             ->all();
-    }
-
-    private function selectedCategoryIdsForType(Product $product, string $bucket, bool $useProposed = false): array
-    {
-        $relation = $useProposed ? $product->proposedCategories() : $product->categories();
-
-        return $relation
-            ->whereHas('types', function ($query) use ($bucket) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor($bucket));
-            })
-            ->pluck('categories.id')
-            ->map(fn ($id) => (string) $id)
-            ->toArray();
     }
 
     private function isAdminAddProductSandboxEnabled(): bool
