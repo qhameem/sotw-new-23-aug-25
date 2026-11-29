@@ -13,6 +13,7 @@ use App\Services\ProductLogoStorageService; // Added Storage facade
 use App\Support\CategoryTypeRegistry;
 use App\Support\ProductLogo;
 use App\Support\ProductMediaSeo;
+use App\Support\ProductSubmissionCategories;
 use App\Support\SocialLinkValidator;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -377,13 +378,15 @@ class ProductController extends Controller
     {
         $product->load(['categories', 'proposedCategories', 'techStacks', 'media']);
 
+        $curatedSubmission = Category::hasSubmissionPlan();
+        $categoryGroups = ProductSubmissionCategories::load($curatedSubmission);
         [
             'regularCategories' => $regularCategories,
             'useCaseCategories' => $useCaseCategories,
             'pricingCategories' => $pricingCategories,
             'bestForCategories' => $bestForCategories,
             'platformCategories' => $platformCategories,
-        ] = $this->loadProductCategoryGroups();
+        ] = $categoryGroups;
 
         $allTechStacks = \App\Models\TechStack::orderBy('name')->get();
         $allTechStacksData = $allTechStacks->map(fn ($ts) => ['id' => $ts->id, 'name' => $ts->name]);
@@ -419,33 +422,18 @@ class ProductController extends Controller
             'gallery' => $product->media->whereIn('type', ['image', 'screenshot'])->take(1)->pluck('path')->map(fn ($path) => \Illuminate\Support\Facades\Storage::url($path))->toArray(),
         ];
 
-        $allCategories = Category::with('types')->orderBy('name')->get();
-        $types = \App\Models\Type::visibleInPickers()->with('categories')->get();
-        $selectedBestForCategories = $product->categories()
-            ->whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::BEST_FOR));
-            })
-            ->pluck('categories.id')
-            ->map(fn ($id) => (string) $id)
-            ->toArray();
+        $displayData['current_categories'] = collect($displayData['current_categories'])
+            ->intersect(collect($categoryGroups)->collapse()->pluck('id'))
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
 
-        $selectedUseCaseCategories = $product->categories()
-            ->whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::USE_CASE));
-            })
-            ->pluck('categories.id')
-            ->map(fn ($id) => (string) $id)
-            ->toArray();
+        $selectedBestForCategories = $bestForCategories->pluck('id')
+            ->intersect($displayData['current_categories'])
+            ->values()
+            ->all();
 
-        $selectedPlatformCategories = $product->categories()
-            ->whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::PLATFORM));
-            })
-            ->pluck('categories.id')
-            ->map(fn ($id) => (string) $id)
-            ->toArray();
-
-        return view('admin.products.edit', compact('product', 'displayData', 'regularCategories', 'useCaseCategories', 'bestForCategories', 'pricingCategories', 'platformCategories', 'allTechStacksData', 'allCategories', 'types', 'selectedUseCaseCategories', 'selectedBestForCategories', 'selectedPlatformCategories'));
+        return view('admin.products.edit', compact('product', 'displayData', 'curatedSubmission', 'regularCategories', 'useCaseCategories', 'bestForCategories', 'pricingCategories', 'platformCategories', 'allTechStacksData', 'selectedBestForCategories'));
     }
 
     /**
@@ -571,8 +559,12 @@ class ProductController extends Controller
             ->sort()
             ->values()
             ->all();
+        $editableCategoryIds = $request->has('categories')
+            ? collect(ProductSubmissionCategories::load(Category::hasSubmissionPlan()))->collapse()->pluck('id')
+            : collect();
         $newCategories = collect($validated['categories'] ?? [])
             ->map(fn ($id) => (int) $id)
+            ->merge(collect($currentCategoryIds)->diff($editableCategoryIds))
             ->merge($product->nonSubmittableCategoryIds())
             ->unique()
             ->sort()

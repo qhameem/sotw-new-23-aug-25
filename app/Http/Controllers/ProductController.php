@@ -30,12 +30,12 @@ use App\Services\SlugService;
 use App\Services\SystemErrorReporter;
 use App\Services\TechStackDetectorService;
 use App\Support\CategoryPageType;
-use App\Support\BroadUseCases;
 use App\Support\CategoryTypeRegistry;
 use App\Support\FreeLaunchQueueSettings;
 use App\Support\PremiumLaunchPricing;
 use App\Support\ProductMediaSeo;
 use App\Support\ProductPublishSchedule;
+use App\Support\ProductSubmissionCategories;
 use App\Support\PublicUrlGuard;
 use App\Support\SocialLinkValidator;
 use App\Support\SubmissionSuccessModalSettings;
@@ -134,7 +134,7 @@ class ProductController extends Controller
             'pricingCategories' => $pricingCategories,
             'bestForCategories' => $bestForCategories,
             'platformCategories' => $platformCategories,
-        ] = $this->loadProductCategoryGroups(curated: Category::hasSubmissionPlan());
+        ] = ProductSubmissionCategories::load(curated: Category::hasSubmissionPlan());
 
         $oldInput = session()->getOldInput();
         $displayData = [
@@ -192,7 +192,7 @@ class ProductController extends Controller
             'pricingCategories' => $pricingCategories,
             'bestForCategories' => $bestForCategories,
             'platformCategories' => $platformCategories,
-        ] = $this->loadProductCategoryGroups(curated: Category::hasSubmissionPlan());
+        ] = ProductSubmissionCategories::load(curated: Category::hasSubmissionPlan());
 
         $oldInput = session()->getOldInput();
         $activeDraft = $this->resolveRequestedSubmissionDraft($request);
@@ -827,7 +827,7 @@ class ProductController extends Controller
         $allTechStacksData = $allTechStacks->map(fn ($ts) => ['id' => $ts->id, 'name' => $ts->name]);
 
         $curatedSubmission = Category::hasSubmissionPlan();
-        $categoryGroups = $this->loadProductCategoryGroups(curated: $curatedSubmission);
+        $categoryGroups = ProductSubmissionCategories::load(curated: $curatedSubmission);
         [
             'regularCategories' => $regularCategories,
             'useCaseCategories' => $useCaseCategories,
@@ -1082,7 +1082,7 @@ class ProductController extends Controller
         $processedDescription = $this->ensureProperParagraphStructure($this->addNofollowToLinks($validated['description']));
 
         $curated = Category::hasSubmissionPlan();
-        $categoryGroups = $this->loadProductCategoryGroups(curated: $curated);
+        $categoryGroups = ProductSubmissionCategories::load(curated: $curated);
         $editableCategoryIds = collect($categoryGroups)->collapse()->pluck('id');
         $currentCategoryIds = $product->categories->pluck('id')
             ->map(fn ($id) => (int) $id)
@@ -3457,7 +3457,7 @@ class ProductController extends Controller
                 'pricingCategories' => $pricingCategories,
                 'bestForCategories' => $bestForCategories,
                 'platformCategories' => $platformCategories,
-            ] = $this->loadProductCategoryGroups(curated: $curated);
+            ] = ProductSubmissionCategories::load(curated: $curated);
 
             return response()->json([
                 'curated' => $curated,
@@ -4946,54 +4946,6 @@ class ProductController extends Controller
                 Storage::disk('public')->delete($path);
             }
         }
-    }
-
-    private function productCategoryGroupQueries(): array
-    {
-        return [
-            'regularCategories' => Category::whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::SOFTWARE));
-            })->orderBy('name'),
-            'useCaseCategories' => Category::whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::USE_CASE));
-            })->orderBy('name'),
-            'pricingCategories' => Category::whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::PRICING));
-            })->orderBy('name'),
-            'bestForCategories' => Category::whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::BEST_FOR));
-            })->orderBy('name'),
-            'platformCategories' => Category::whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::PLATFORM));
-            })->orderBy('name'),
-        ];
-    }
-
-    private function loadProductCategoryGroups(bool $curated): array
-    {
-        return collect($this->productCategoryGroupQueries())
-            ->map(function ($query, $group) use ($curated) {
-                if ($curated && $group === 'bestForCategories') {
-                    return collect();
-                }
-
-                $categories = $query->availableForSubmission($curated && $group !== 'pricingCategories')->when($curated && $group === 'useCaseCategories', fn ($options) => $options
-                    ->whereIn('categories.slug', array_keys(BroadUseCases::GROUPS)))->get();
-                if ($group === 'pricingCategories') {
-                    $categories->loadCount('products');
-                    $categories = $categories->sort(function ($a, $b) {
-                        return ($b->products_count <=> $a->products_count)
-                            ?: strcasecmp($a->name, $b->name)
-                            ?: ($a->id <=> $b->id);
-                    })->values();
-                }
-
-                return $categories->map(fn (Category $category) => [
-                    'id' => $category->id,
-                    'name' => $category->submission_name,
-                ]);
-            })
-            ->all();
     }
 
     private function isAdminAddProductSandboxEnabled(): bool

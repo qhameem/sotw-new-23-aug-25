@@ -33,6 +33,7 @@
             <!-- Simplified Container: Direct flex child, full height/width -->
             <div id="product-submit-app" class="w-full flex-1 flex flex-col h-full" x-ignore
                 data-display-data="{{ json_encode($displayData ?? []) }}"
+                data-curated-submission="{{ $curatedSubmission ? 'true' : 'false' }}"
                 data-regular-categories="{{ json_encode($regularCategories ?? []) }}"
                 data-use-case-categories="{{ json_encode($useCaseCategories ?? []) }}"
                 data-best-for-categories="{{ json_encode($bestForCategories ?? []) }}"
@@ -40,11 +41,7 @@
                 data-platform-categories="{{ json_encode($platformCategories ?? []) }}"
                 data-all-tech-stacks-data="{{ json_encode($allTechStacksData ?? []) }}"
                 data-product="{{ json_encode($product ?? null) }}"
-                data-all-categories="{{ json_encode($allCategories ?? []) }}"
-                data-types="{{ json_encode($types ?? []) }}"
-                data-selected-use-case-categories="{{ json_encode($selectedUseCaseCategories ?? []) }}"
                 data-selected-best-for-categories="{{ json_encode($selectedBestForCategories ?? []) }}"
-                data-selected-platform-categories="{{ json_encode($selectedPlatformCategories ?? []) }}"
                 data-is-admin="true">
             </div>
         </div>

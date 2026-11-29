@@ -58,6 +58,53 @@ class ProductEditCategoryTest extends TestCase
         );
     }
 
+    public function test_admin_edit_uses_the_add_form_picker_and_preserves_hidden_categories(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('admin'));
+        $software = Type::firstOrCreate(['name' => 'Software']);
+        $useCases = Type::firstOrCreate(['name' => 'Use Case']);
+        $original = Category::factory()->create(['in_submission_plan' => true, 'submit_label' => 'Curated label']);
+        $replacement = Category::factory()->create(['in_submission_plan' => true]);
+        $legacy = Category::factory()->create(['in_submission_plan' => false]);
+        $broadUseCase = Category::factory()->create(['slug' => 'research-summarization']);
+        $legacyUseCase = Category::factory()->create(['slug' => 'academic-writing', 'in_submission_plan' => true]);
+        $software->categories()->attach([$original->id, $replacement->id, $legacy->id]);
+        $useCases->categories()->attach([$broadUseCase->id, $legacyUseCase->id]);
+
+        $product = Product::factory()->create(['approved' => true]);
+        $product->categories()->attach([$original->id, $legacy->id, $broadUseCase->id, $legacyUseCase->id]);
+
+        $this->actingAs($admin);
+        $add = $this->get(route('products.create'))->assertOk();
+        $edit = $this->get(route('admin.products.edit', $product))->assertOk()
+            ->assertSee('data-curated-submission="true"', false);
+
+        foreach (['regularCategories', 'useCaseCategories', 'pricingCategories', 'bestForCategories', 'platformCategories'] as $group) {
+            $this->assertSame($add->viewData($group)->all(), $edit->viewData($group)->all());
+        }
+
+        $this->assertEqualsCanonicalizing(
+            [$original->id, $broadUseCase->id],
+            $edit->viewData('displayData')['current_categories'],
+        );
+
+        $this->put(route('admin.products.update', $product), [
+            'name' => $product->name,
+            'slug' => $product->slug,
+            'link' => $product->link,
+            'tagline' => 'Updated tagline',
+            'product_page_tagline' => 'Updated tagline',
+            'description' => 'Updated description',
+            'categories' => [$replacement->id, $broadUseCase->id],
+        ])->assertRedirect(route('admin.products.index'));
+
+        $this->assertEqualsCanonicalizing(
+            [$replacement->id, $legacy->id, $broadUseCase->id, $legacyUseCase->id],
+            $product->categories()->allRelatedIds()->all(),
+        );
+    }
+
     public function test_admin_can_see_categories_on_product_edit_page()
     {
         // Create admin role and user
