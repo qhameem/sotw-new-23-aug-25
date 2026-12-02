@@ -104,9 +104,12 @@
     --}}
 
     @if(request()->routeIs('home', 'products.byWeek', ...$taxonomyRoutes))
-    <div class="xl:hidden border-b border-gray-100 px-4 py-3" x-data="{ filtersOpen: false }">
+    <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 md:justify-start xl:hidden" x-data="{ filtersOpen: false }">
+        <a href="{{ route('home') }}" wire:navigate.hover class="min-w-0 md:hidden" aria-label="{{ config('app.name', 'Software on the Web') }} home">
+            <x-application-logo class="block h-9 w-auto max-w-full object-contain object-left fill-current text-gray-800" />
+        </a>
         <button type="button" @click="filtersOpen = true"
-            class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-sm">
+            class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-sm">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5h18M6 12h12M10 19h4" />
             </svg>
