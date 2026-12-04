@@ -97,8 +97,14 @@ class CustomCategorySubmissionController extends Controller
 
     public function reject(CustomCategorySubmission $submission)
     {
-        $submission->update(['status' => 'rejected']);
+        $discarded = CustomCategorySubmission::whereKey($submission->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'rejected']);
 
-        return redirect()->back()->with('success', 'Custom category rejected successfully.');
+        if (! $discarded) {
+            return back()->with('error', 'This custom category is no longer pending.');
+        }
+
+        return back()->with('success', 'Custom category discarded.');
     }
 }

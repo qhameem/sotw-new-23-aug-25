@@ -169,6 +169,11 @@
 
             <div class="custom-category-modal-body space-y-3 px-5 py-4">
                 @foreach($product->customCategorySubmissions as $submission)
+                    <form id="discard-custom-category-{{ $submission->id }}" method="POST"
+                        action="{{ route('admin.custom-category-submissions.reject', $submission) }}"
+                        onsubmit="return confirm('Discard this custom category?')">
+                        @csrf
+                    </form>
                     <form class="js-custom-category-form rounded-xl border border-slate-200 p-4" action="{{ route('admin.product-approvals.approve-custom-category', [$product, $submission]) }}" data-product-id="{{ $product->id }}">
                         @csrf
                         <input type="text" name="name" value="{{ $submission->name }}" required maxlength="255" readonly aria-label="Category name" title="Click to edit category name" class="custom-category-name js-custom-category-name block w-full cursor-pointer rounded-lg border-transparent bg-transparent font-semibold text-slate-900 focus:cursor-text focus:border-sky-500 focus:ring-sky-500">
@@ -192,7 +197,9 @@
                             <p class="js-character-status mt-1 text-right text-xs text-amber-600" aria-live="polite">0 characters · Too low (recommended 140–155)</p>
                         </div>
                         <div class="js-custom-category-error mt-3 hidden text-sm text-red-600"></div>
-                        <div class="mt-4 flex justify-end">
+                        <div class="mt-4 flex flex-wrap justify-end gap-3">
+                            <button type="submit" form="discard-custom-category-{{ $submission->id }}"
+                                class="rounded-lg px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Discard category</button>
                             <button type="submit" class="js-save-custom-category custom-category-individual-save">Save this category</button>
                         </div>
                         <div class="js-ai-terminal mt-4 hidden overflow-hidden rounded-lg border border-slate-700 bg-slate-950 font-mono text-xs text-slate-200" aria-live="polite">

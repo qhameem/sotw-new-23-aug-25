@@ -645,6 +645,16 @@ class ProductApprovalController extends Controller
         try {
             \DB::beginTransaction();
 
+            $submission = $submission->newQuery()->lockForUpdate()->findOrFail($submission->id);
+            if ($submission->status === 'rejected') {
+                \DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This custom category was discarded. Reload the page to continue.',
+                ], 409);
+            }
+
             $slug = $request->slug;
             if ($submission->status === 'pending' && $request->has('name') && $request->name !== $submission->name) {
                 $submission->update(['name' => $request->name]);

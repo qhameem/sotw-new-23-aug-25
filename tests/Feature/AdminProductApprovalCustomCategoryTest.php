@@ -137,8 +137,43 @@ class AdminProductApprovalCustomCategoryTest extends TestCase
             ->assertSee('AI generation process')
             ->assertSee('js-save-custom-category', false)
             ->assertSee('Save this category')
+            ->assertSee('Discard category')
             ->assertSee('data-min-length="160" data-max-length="300"', false)
             ->assertSee('data-min-length="140" data-max-length="155"', false)
             ->assertSee(route('admin.product-approvals.approve-custom-category', [$product, $submission]), false);
+    }
+
+    public function test_admin_can_discard_a_custom_category_from_product_approvals()
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::firstOrCreate(['name' => 'admin']));
+        $product = Product::factory()->create(['approved' => false, 'is_published' => false]);
+        $submission = $product->customCategorySubmissions()->create([
+            'type' => 'category',
+            'name' => 'Privacy',
+            'status' => 'pending',
+        ]);
+        $approvalsUrl = route('admin.product-approvals.index', ['status' => 'pending']);
+        $discardUrl = route('admin.custom-category-submissions.reject', $submission);
+
+        $this->actingAs($admin)->get($approvalsUrl)
+            ->assertOk()
+            ->assertSee($discardUrl, false);
+
+        $this->from($approvalsUrl)->post($discardUrl)
+            ->assertRedirect($approvalsUrl)
+            ->assertSessionHas('success');
+
+        $this->assertSame('rejected', $submission->fresh()->status);
+        $this->get($approvalsUrl)->assertOk()
+            ->assertDontSee('data-custom-category-open="'.$product->id.'"', false);
+
+        $this->postJson(route('admin.product-approvals.approve-custom-category', [$product, $submission]), [
+            'slug' => 'privacy',
+            'description' => 'Privacy software description.',
+            'meta_description' => 'Browse privacy software.',
+        ])->assertConflict();
+
+        $this->assertDatabaseMissing('categories', ['slug' => 'privacy']);
     }
 }
