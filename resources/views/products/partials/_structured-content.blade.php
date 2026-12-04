@@ -103,11 +103,13 @@
 @if($alternativeProducts->isNotEmpty())
     <x-products.detail-section id="alternatives" title="Alternatives" tone="cyan">
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('pseo.alternatives', $product->slug) }}" class="product-chip">{{ $product->name }} alternatives</a>
             @foreach($alternativeProducts as $alternative)
                 <a href="{{ route('products.show', $alternative->slug) }}" class="product-chip">{{ $alternative->name }}</a>
             @endforeach
         </div>
+        <a href="{{ route('pseo.alternatives', $product->slug) }}" wire:navigate.hover class="mt-3 inline-block text-sm underline">
+            View all {{ $product->name }} alternatives
+        </a>
     </x-products.detail-section>
 @endif
 
