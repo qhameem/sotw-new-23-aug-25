@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Events\ProductApproved;
 use App\Http\Controllers\Controller;
+use App\Models\CoreJob;
 use App\Models\Product; // Added for type hinting if needed, though Product model has user relationship
 use App\Models\User;
 use App\Services\BadgeVerificationManager; // Added event
@@ -132,7 +133,10 @@ class ProductApprovalController extends Controller
             Log::info('ProductApprovalController: settings.json not found. Using default settings.');
         }
 
+        $coreJobs = CoreJob::orderBy('name')->get();
+
         return view('admin.product_approvals.index', compact(
+            'coreJobs',
             'badgeNotifications',
             'pendingProducts',
             'approvedProducts',
@@ -153,6 +157,12 @@ class ProductApprovalController extends Controller
     {
         if ($product->customCategorySubmissions()->where('status', 'pending')->exists()) {
             return back()->with('error', 'Resolve all custom categories before publishing or scheduling this product.');
+        }
+
+        $coreJob = $request->validate(['primary_core_job_id' => 'sometimes|nullable|integer|exists:core_jobs,id']);
+        if (array_key_exists('primary_core_job_id', $coreJob)) {
+            $product->primary_core_job_id = $coreJob['primary_core_job_id'];
+            $product->core_job_suggestion = null;
         }
 
         $publishOption = $request->input('publish_option', 'specific_date'); // Default to specific_date

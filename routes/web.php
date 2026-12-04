@@ -204,6 +204,7 @@ Route::middleware(['auth', 'profile.complete', 'role:admin'])->prefix('admin')->
     Route::delete('product-approvals/{product}', [\App\Http\Controllers\Admin\ProductController::class, 'destroy'])->name('product-approvals.destroy');
     Route::get('product-submission-drafts', [\App\Http\Controllers\Admin\ProductSubmissionDraftController::class, 'index'])->name('product-submission-drafts.index');
     Route::get('product-approvals/{product}/preview', [ProductController::class, 'showProductPage'])->name('product-approvals.preview');
+    Route::patch('products/{product}/core-job', [\App\Http\Controllers\Admin\ProductController::class, 'updateCoreJob'])->name('products.core-job.update');
     Route::post('product-approvals/{product}/approve', [\App\Http\Controllers\Admin\ProductApprovalController::class, 'approve'])->name('product-approvals.approve');
     Route::post('product-approvals/{product}/approve-custom-category/{submission}', [\App\Http\Controllers\Admin\ProductApprovalController::class, 'approveCustomCategory'])->name('product-approvals.approve-custom-category');
     Route::post('product-approvals/generate-category-seo', [\App\Http\Controllers\Admin\ProductApprovalController::class, 'generateCategorySeo'])->name('product-approvals.generate-category-seo');

@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -101,7 +102,10 @@ class Product extends Model implements Sitemapable
         'proposed_pricing_page_url',
         'comparison_product_ids',
         'alternative_product_ids',
+        'core_job_suggestion',
     ];
+
+    protected $hidden = ['core_job_suggestion'];
 
     protected $casts = [
         'proposed_additional_image' => 'array',
@@ -123,6 +127,8 @@ class Product extends Model implements Sitemapable
         'proposed_maker_links' => 'array',
         'comparison_product_ids' => 'array',
         'alternative_product_ids' => 'array',
+        'primary_core_job_id' => 'integer',
+        'core_job_suggestion' => 'array',
         'product_facts' => 'array',
         'facts_json' => 'array',
         'features' => 'array',
@@ -355,6 +361,11 @@ class Product extends Model implements Sitemapable
                 $userQuery->withoutRole('admin');
             }
         });
+    }
+
+    public function primaryCoreJob(): BelongsTo
+    {
+        return $this->belongsTo(CoreJob::class);
     }
 
     public function user()

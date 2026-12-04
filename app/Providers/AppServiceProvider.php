@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\View\Composers\ScheduledProductsStatsComposer;
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\CoreJob;
 use App\Models\PageMetaTag;
 use App\Models\Product;
 use App\Models\ProductMedia;
@@ -62,7 +63,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        foreach ([Product::class, Article::class, Category::class, PageMetaTag::class,
+        foreach ([Product::class, Article::class, Category::class, CoreJob::class, PageMetaTag::class,
             \App\Models\ProductCollection::class, \App\Models\ProductCollectionItem::class,
             \App\Models\Changelog::class, \App\Models\ToolScan::class,
             \App\Models\ArticleCategory::class, \App\Models\ArticleTag::class,

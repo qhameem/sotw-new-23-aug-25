@@ -135,7 +135,9 @@
                 <div class="mt-6 flex flex-wrap gap-2 text-xs font-medium text-gray-600">
                     <span class="rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5">{{ $alternatives->count() }} relevant options</span>
                     <span class="rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5">Editorial + relevance ranking</span>
+                    @if($alternatives->isNotEmpty())
                     <a href="#ranking-methodology" class="rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 hover:border-primary-200 hover:text-primary-700">Transparent methodology</a>
+                    @endif
                 </div>
 
                 <div class="mt-7 flex items-center gap-4 border-t border-gray-100 pt-5">
@@ -414,7 +416,7 @@
             <section id="ranking-methodology" class="mb-12 scroll-mt-24 rounded-2xl border border-gray-200 bg-gray-50 p-6">
                 <h2 class="text-xl font-semibold text-gray-900">How We Ranked These Alternatives</h2>
                 <p class="mt-2 text-sm leading-6 text-gray-600">
-                    We prioritize alternatives that overlap with {{ $product->name }} in specific software category, use case, audience, pricing model, and product positioning.
+                    Automatic alternatives perform the same primary task as {{ $product->name }}. Editors can also add curated alternatives.
                     Strong editorial matches can also be manually curated when there is a clear like-for-like replacement readers should evaluate. Where available, we also use structured product details like feature highlights, ideal users, use cases, and tradeoffs to make the recommendations more useful.
                     Votes and page views do not affect this ranking.
                 </p>
@@ -445,6 +447,7 @@
 @endsection
 
 @section('right_sidebar_content')
+    @if($alternatives->isNotEmpty())
     <div class="sticky top-24 hidden space-y-4 md:block">
         <nav aria-label="On this page" class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
             <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">On this page</h2>
@@ -477,4 +480,5 @@
             <p class="mt-2 text-xs leading-5 text-primary-800">Specific category, use case, audience, pricing, and product-positioning signals. Votes and page views are excluded.</p>
         </div>
     </div>
+    @endif
 @endsection

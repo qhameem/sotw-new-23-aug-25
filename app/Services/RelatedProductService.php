@@ -13,10 +13,9 @@ class RelatedProductService
 
     public function preloadResearchMatches(iterable $products): void
     {
-        $keys = collect($products)->flatMap(fn (Product $product) => [
-            "products.related.v3.alternative.{$product->id}.15",
-            "products.related.v3.comparison.{$product->id}.2",
-        ])->unique()->values()->all();
+        $keys = collect($products)
+            ->map(fn (Product $product) => "products.related.v3.comparison.{$product->id}.2")
+            ->unique()->values()->all();
 
         if ($keys !== []) {
             $this->preloadedMatches = Cache::many($keys);
@@ -47,12 +46,23 @@ class RelatedProductService
 
     public function getComparisons(Product $product, int $limit = 2): Collection
     {
-        return $this->getRelatedProducts($product, $limit, 'comparison');
+        $cacheKey = "products.related.v3.comparison.{$product->id}.{$limit}";
+
+        if (($this->preloadedMatches[$cacheKey] ?? null) instanceof Collection) {
+            return $this->preloadedMatches[$cacheKey];
+        }
+
+        return Cache::remember(
+            $cacheKey,
+            now()->addMinutes(15),
+            fn () => $this->findMatches($product, $limit, 'comparison')
+        );
     }
 
     public function getAlternatives(Product $product, int $limit = 15): Collection
     {
-        return $this->getRelatedProducts($product, $limit, 'alternative');
+        // Query current memberships so job changes take effect for both old and new peers.
+        return $this->findMatches($product, $limit, 'alternative');
     }
 
     public function shouldNoindexAlternatives(Product $product, ?Collection $alternatives = null): bool
@@ -78,7 +88,7 @@ class RelatedProductService
 
         $match ??= $this->scorePair($productA, $productB);
 
-        return ! $match['qualifiesComparison'] && ! $match['qualifiesAlternative'];
+        return ! $match['qualifiesComparison'] && ! ($match['qualifiesComparisonFallback'] ?? $match['qualifiesAlternative']);
     }
 
     public function scorePair(Product $productA, Product $productB): array
@@ -97,75 +107,62 @@ class RelatedProductService
         return $a->contains((int) $productB->id) || $b->contains((int) $productA->id);
     }
 
-    private function getRelatedProducts(Product $product, int $limit, string $mode): Collection
+    private function findMatches(Product $product, int $limit, string $mode): Collection
     {
-        $product->loadMissing('categories.types', 'techStacks');
-        $cacheKey = "products.related.v3.{$mode}.{$product->id}.{$limit}";
+        $manualProducts = $this->getManualMatches($product, $mode);
+        $manualIds = $manualProducts->pluck('id');
+        $remainingLimit = max(0, $limit - $manualProducts->count());
 
-        if (($this->preloadedMatches[$cacheKey] ?? null) instanceof Collection) {
-            return $this->preloadedMatches[$cacheKey];
+        if ($remainingLimit === 0) {
+            return $manualProducts->take($limit);
         }
 
-        return Cache::remember(
-            $cacheKey,
-            now()->addMinutes(15),
-            function () use ($product, $limit, $mode) {
-                $manualProducts = $this->getManualMatches($product, $mode);
-                $manualIds = $manualProducts->pluck('id');
-                $remainingLimit = max(0, $limit - $manualProducts->count());
+        $automaticAlternatives = $mode === 'alternative';
+        if ($automaticAlternatives && $product->primary_core_job_id === null) {
+            return $manualProducts->take($limit);
+        }
 
-                if ($remainingLimit === 0) {
-                    return $manualProducts->take($limit);
-                }
+        $product->loadMissing('categories.types', 'techStacks');
+        $profile = $this->buildProfile($product);
+        $seedCategoryIds = collect($profile['softwareIds']);
+        if (! $automaticAlternatives && $seedCategoryIds->isEmpty()) {
+            return $manualProducts->take($limit)->values();
+        }
 
-                $profile = $this->buildProfile($product);
-                $seedCategoryIds = collect($profile['softwareIds']);
-                if ($seedCategoryIds->isEmpty()) {
-                    return $manualProducts->take($limit)->values();
-                }
+        $candidates = Product::query()
+            ->where('id', '!=', $product->id)
+            ->where('approved', true)
+            ->where('is_published', true)
+            ->whereNotIn('id', $manualIds)
+            ->when(
+                $automaticAlternatives,
+                fn ($query) => $query->where('primary_core_job_id', $product->primary_core_job_id),
+                fn ($query) => $query->whereHas('categories', fn ($categories) => $categories->whereIn('categories.id', $seedCategoryIds))
+            )
+            ->with(['categories.types', 'techStacks'])
+            ->orderByDesc('created_at')
+            ->take(250)
+            ->get()
+            ->map(function (Product $candidate) use ($product, $profile, $automaticAlternatives) {
+                $match = $this->calculateMatch($product, $candidate, $profile);
+                $candidate->setAttribute('match_score', $match['score']);
+                $candidate->setAttribute('match_summary', $automaticAlternatives ? 'Performs the same primary task.' : $match['summary']);
+                $candidate->setAttribute('match_reason_labels', $automaticAlternatives ? ['same primary task', ...$match['reasonLabels']] : $match['reasonLabels']);
+                $candidate->setAttribute('match_source', 'algorithmic');
 
-                $candidates = Product::query()
-                    ->where('id', '!=', $product->id)
-                    ->where('approved', true)
-                    ->where('is_published', true)
-                    ->whereNotIn('id', $manualIds)
-                    ->whereHas('categories', fn ($query) => $query->whereIn('categories.id', $seedCategoryIds))
-                    ->with(['categories.types', 'techStacks'])
-                    ->orderByDesc('created_at')
-                    ->take(250)
-                    ->get()
-                    ->map(function (Product $candidate) use ($product, $profile) {
-                        $match = $this->calculateMatch($product, $candidate, $profile);
-                        $candidate->setAttribute('match_score', $match['score']);
-                        $candidate->setAttribute('match_summary', $match['summary']);
-                        $candidate->setAttribute('match_reason_labels', $match['reasonLabels']);
-                        $candidate->setAttribute('match_source', 'algorithmic');
+                return ['product' => $candidate, 'match' => $match];
+            })
+            ->filter(fn (array $entry) => $automaticAlternatives || $entry['match']['qualifiesComparison'])
+            ->sortByDesc('match.score')
+            ->pluck('product')
+            ->values()
+            ->take($remainingLimit);
 
-                        return ['product' => $candidate, 'match' => $match];
-                    })
-                    ->filter(function (array $entry) use ($mode) {
-                        return $mode === 'comparison'
-                            ? $entry['match']['qualifiesComparison']
-                            : $entry['match']['qualifiesAlternative'];
-                    })
-                    ->sortByDesc(function (array $entry) {
-                        /** @var Product $product */
-                        $product = $entry['product'];
-                        $score = $entry['match']['score'];
-
-                        return $score;
-                    })
-                    ->pluck('product')
-                    ->values()
-                    ->take($remainingLimit);
-
-                return $manualProducts
-                    ->concat($candidates)
-                    ->unique('id')
-                    ->take($limit)
-                    ->values();
-            }
-        );
+        return $manualProducts
+            ->concat($candidates)
+            ->unique('id')
+            ->take($limit)
+            ->values();
     }
 
     private function getManualMatches(Product $product, string $mode): Collection
@@ -173,7 +170,7 @@ class RelatedProductService
         $field = $mode === 'comparison' ? 'comparison_product_ids' : 'alternative_product_ids';
         $ids = collect($product->{$field} ?? [])
             ->map(fn ($id) => (int) $id)
-            ->filter(fn ($id) => $id > 0)
+            ->filter(fn ($id) => $id > 0 && ($mode !== 'alternative' || $id !== (int) $product->id))
             ->unique()
             ->values();
 
@@ -278,7 +275,7 @@ class RelatedProductService
                 || ($sharedSoftwareCount >= 1 && ($textSimilarity >= 0.14 || $sharedTechCount >= 1 || $sharedBestForCount >= 1))
             );
 
-        $qualifiesAlternative = ! $hasOnlyBroadOverlap
+        $qualifiesComparisonFallback = ! $hasOnlyBroadOverlap
             && $score >= 42
             && $sharedSoftwareCount >= 1
             && ($sharedSoftwareCount > $sharedBroadSoftwareCount || $sharedBestForCount >= 1 || $textSimilarity >= 0.16);
@@ -297,7 +294,10 @@ class RelatedProductService
             'summary' => $summary,
             'reasonLabels' => $reasonLabels,
             'qualifiesComparison' => $qualifiesComparison,
-            'qualifiesAlternative' => $qualifiesAlternative,
+            'qualifiesAlternative' => $source->primary_core_job_id !== null
+                && $source->primary_core_job_id === $candidate->primary_core_job_id
+                && ! $source->is($candidate),
+            'qualifiesComparisonFallback' => $qualifiesComparisonFallback,
         ];
     }
 

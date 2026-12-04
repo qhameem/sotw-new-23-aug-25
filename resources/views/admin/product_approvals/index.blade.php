@@ -196,7 +196,7 @@
                 <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                     <div>
                         <h3 class="text-sm font-semibold text-slate-900">Bulk approve pending products</h3>
-                        <p class="text-sm text-slate-500">Pick a launch date, then approve every checked card below.</p>
+                        <p class="text-sm text-slate-500">Pick a launch date, then approve checked products. To review a core job, use the individual approval controls.</p>
                     </div>
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                         <label class="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700">
@@ -281,6 +281,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
             if (this.querySelector('[name="publish_option"]')?.value === 'specific_date') {
                 const productId = this.dataset.productId;
+                const jobSelect = document.getElementById(`primary-core-job-${productId}`);
+                this.querySelector('[name="primary_core_job_id"]').value = jobSelect?.value || '';
                 const dateInput = document.querySelector(`[name="published_at[${productId}]"]`);
                 this.querySelector('[name="published_at"]').value = dateInput?.value || '';
             }

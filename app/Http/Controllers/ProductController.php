@@ -27,6 +27,7 @@ use App\Services\ProductSubmissionReadiness;
 use App\Services\RelatedProductService;
 use App\Services\ScreenshotService;
 use App\Services\SlugService;
+use App\Services\SubmissionCoreJobSuggestion;
 use App\Services\SystemErrorReporter;
 use App\Services\TechStackDetectorService;
 use App\Support\CategoryPageType;
@@ -395,6 +396,8 @@ class ProductController extends Controller
                 }
             }
         }
+        $validated['core_job_suggestion'] = app(SubmissionCoreJobSuggestion::class)
+            ->forSubmission($validated['link'], $user, $validated['draft_uuid'] ?? null, $generatedListing);
         if ($request->input('generation_status') === 'draft') {
             $validated['generation_status'] = 'draft';
         }
@@ -4235,7 +4238,7 @@ class ProductController extends Controller
     {
         $report = \App\Support\ExtractionReport::current();
         $name = trim($name) ?: $report->attempt('product name', fn () => $this->nameExtractor->extractFromHtml($html, $url), (string) parse_url($url, PHP_URL_HOST));
-        $source = $report->attempt('source collection', fn () => app(\App\Services\ProductSourceCollector::class)->collect($url, $html, $additional), 'Source: '.$url."\n".strip_tags($html)."\n".$additional);
+        $source = $report->attempt('source collection', fn () => app(\App\Services\ProductSourceCollector::class)->collect($url, $html, $additional), 'Source: '.$url."\n".strip_tags($html)."\n\nSource: Additional resources\n".$additional);
 
         return $report->attempt('listing generation', fn () => app(\App\Services\ListingGenerationService::class)->generate($name, $source), [
             'generation_status' => 'draft', 'generation_noindex' => true, 'generation_review_required' => true,

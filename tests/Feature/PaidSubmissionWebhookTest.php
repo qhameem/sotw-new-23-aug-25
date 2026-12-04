@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\RenderReadinessScan;
 use App\Mail\PaidSubmissionPaidAdminNotification;
 use App\Mail\PaymentConfirmation;
+use App\Models\CoreJob;
 use App\Models\PaidSubmissionCheckout;
 use App\Models\PaymentEventLog;
 use App\Models\Product;
@@ -32,6 +33,11 @@ class PaidSubmissionWebhookTest extends TestCase
 
         $user = User::factory()->create();
 
+        $job = CoreJob::create([
+            'slug' => 'schedule-launches', 'name' => 'Schedule launches', 'definition' => 'Choose a launch date and time.',
+        ]);
+        $suggestion = ['slug' => $job->slug, 'excerpt' => 'Choose a launch date.'];
+
         $checkout = PaidSubmissionCheckout::create([
             'uuid' => (string) \Illuminate\Support\Str::uuid(),
             'user_id' => $user->id,
@@ -46,6 +52,7 @@ class PaidSubmissionWebhookTest extends TestCase
                 'tagline' => 'Launch with control',
                 'product_page_tagline' => 'Launch with control',
                 'description' => '<p>Paid submission description</p>',
+                'core_job_suggestion' => $suggestion,
                 'link' => 'https://paid-launch-tool.test',
                 'categories' => [],
                 'custom_categories' => [],
@@ -117,6 +124,8 @@ class PaidSubmissionWebhookTest extends TestCase
         $this->assertNotNull($product);
         $this->assertSame('Paid Launch Tool', $product->name);
         $this->assertSame('paid', $product->submission_type);
+        $this->assertSame($suggestion, $product->core_job_suggestion);
+        $this->assertNull($product->primary_core_job_id);
         $this->assertTrue((bool) $product->approved);
         $this->assertSame($user->id, $product->user_id);
         Queue::assertPushed(RenderReadinessScan::class, fn ($job) =>

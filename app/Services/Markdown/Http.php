@@ -36,7 +36,7 @@ class Http
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, HEAD, OPTIONS',
             'Access-Control-Allow-Headers' => 'Accept, Content-Type',
-            'Cache-Control' => $status === 200
+            'Cache-Control' => $status === 200 && $ttl > 0
                 ? "public, s-maxage={$ttl}, stale-while-revalidate=".($ttl === 86400 ? '604800' : '86400')
                 : 'no-store',
             'Vary' => 'Accept',

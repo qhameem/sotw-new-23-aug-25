@@ -58,11 +58,9 @@ class PseoController extends Controller
         $year = now()->year;
         $title = "Best {$product->name} Alternatives in {$year}";
         $topAlternativeNames = $alternatives->take(3)->pluck('name')->implode(', ');
-        $productCategory = $this->softwareCategoryNames($product)[0] ?? 'software';
-        $metaDescription = "Looking for {$product->name} alternatives? "
-            .($topAlternativeNames !== ''
-                ? "Compare {$topAlternativeNames}, plus other {$productCategory} tools similar to {$product->name} in {$year}."
-                : "Browse tools similar to {$product->name} in {$year}.");
+        $metaDescription = $topAlternativeNames !== ''
+            ? "Compare {$product->name} alternatives including {$topAlternativeNames}."
+            : "No alternatives are listed for {$product->name} yet.";
         $intro = $this->buildAlternativesIntro($product, $alternatives);
         $faqItems = $this->buildAlternativeFaqItems($product, $alternatives);
 
@@ -248,6 +246,10 @@ class PseoController extends Controller
 
         $reasonLabels = collect($alternative->match_reason_labels ?? []);
 
+        if ($reasonLabels->contains('same primary task')) {
+            return 'Same primary task';
+        }
+
         if ($reasonLabels->contains('shared software category') && $alternative->primary_category_label) {
             return "Strong {$alternative->primary_category_label} match";
         }
@@ -265,15 +267,11 @@ class PseoController extends Controller
 
     private function buildAlternativesIntro(Product $product, $alternatives): string
     {
-        $productCategory = $this->softwareCategoryNames($product)[0] ?? 'software';
         $topNames = $alternatives->take(3)->pluck('name')->filter()->implode(', ');
 
-        if ($topNames !== '') {
-            return "{$product->name} is a {$productCategory} product, but it will not fit every workflow. "
-                ."If you are comparing options, start with {$topNames}. This page focuses on tools that overlap with {$product->name} in specific category, use case, audience, pricing style, or product positioning.";
-        }
-
-        return "This page tracks alternatives to {$product->name} and highlights the closest matches by specific category, use case, audience, pricing style, and product positioning.";
+        return $topNames !== ''
+            ? "Explore {$topNames} when comparing alternatives to {$product->name}."
+            : "Check this page for alternatives to {$product->name} as the directory grows.";
     }
 
     private function buildAlternativeFaqItems(Product $product, $alternatives): array
@@ -286,7 +284,7 @@ class PseoController extends Controller
             [
                 'question' => "What are the best {$product->name} alternatives?",
                 'answer' => $topNames !== ''
-                    ? "The strongest options on this page are {$topNames}. They rank highly because they overlap with {$product->name} in category fit, use case, audience, pricing signals, and editorial product details like features and tradeoffs."
+                    ? "The strongest options on this page are {$topNames}. Use the comparison guide to review their features, pricing, and tradeoffs."
                     : 'The page updates as new products are added, so the best alternatives list will improve as the directory grows.',
             ],
             [
@@ -297,7 +295,7 @@ class PseoController extends Controller
             ],
             [
                 'question' => "How are {$product->name} alternatives ranked on this page?",
-                'answer' => 'Alternatives are ranked using specific shared software categories, use-case and audience overlap, pricing compatibility, product-positioning similarity, and structured editorial product details. Votes and page views do not affect the ranking. Some entries may also be manually curated by editors.',
+                'answer' => 'Automatic alternatives share an approved primary task. Category, audience, pricing, technology, and product positioning help rank those matches. Editors may also add curated alternatives.',
             ],
         ]));
     }

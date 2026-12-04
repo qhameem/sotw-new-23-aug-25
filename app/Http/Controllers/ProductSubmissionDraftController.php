@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\ProductSubmissionDraft;
+use App\Services\SubmissionCoreJobSuggestion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -119,6 +120,9 @@ class ProductSubmissionDraftController extends Controller
         $draft ??= new ProductSubmissionDraft([
             'user_id' => $request->user()->id,
         ]);
+
+        $payload['core_job_suggestion'] = app(SubmissionCoreJobSuggestion::class)
+            ->forDraft($payload['link'] ?? null, $draft);
 
         $draft->fill([
             'name' => filled(trim((string) ($payload['name'] ?? ''))) ? trim((string) $payload['name']) : null,

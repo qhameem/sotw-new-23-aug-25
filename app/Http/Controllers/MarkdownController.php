@@ -18,13 +18,14 @@ class MarkdownController extends Controller
         $canonical = app(SiteIdentity::class)->url('/'.ltrim($path, '/'));
         try {
             $target = '/'.ltrim($path, '/').($request->getQueryString() ? '?'.$request->getQueryString() : '');
+            $includesAlternatives = preg_match('~^/(?:product/|alternatives(?:/|$))~', '/'.ltrim($path, '/')) === 1;
             $page = app(\App\Services\Markdown\CacheVersion::class)->remember(
-                'page:'.$target,
+                ($includesAlternatives ? 'core-job-page:' : 'page:').$target,
                 3600,
                 fn () => app(Registry::class)->render($target)
             );
 
-            return app(Http::class)->response($request, $page);
+            return app(Http::class)->response($request, $page, ttl: $includesAlternatives ? 0 : 3600);
         } catch (\Throwable $e) {
             $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
             $status = $status === 404 ? 404 : 500;

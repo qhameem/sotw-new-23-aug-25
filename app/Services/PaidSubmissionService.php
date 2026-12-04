@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -64,7 +65,10 @@ class PaidSubmissionService
 
         $this->assertRequiredCategoryGroups($request);
 
+        $generation = Cache::get('product_listing:'.hash('sha256', $validated['link']));
         $payload = [
+            'core_job_suggestion' => app(SubmissionCoreJobSuggestion::class)
+                ->forSubmission($validated['link'], $user, $request->input('draft_uuid'), $generation),
             'name' => trim((string) $validated['name']),
             'tagline' => trim((string) $validated['tagline']),
             'product_page_tagline' => trim((string) $validated['product_page_tagline']),
@@ -370,6 +374,7 @@ class PaidSubmissionService
             'pricing_page_url' => filled($payload['pricing_page_url'] ?? null) ? Product::normalizeLink($payload['pricing_page_url']) : null,
             'x_account' => Product::normalizeXAccount($payload['x_account'] ?? null),
             'user_id' => $checkout->user_id,
+            'core_job_suggestion' => $payload['core_job_suggestion'] ?? null,
             'votes_count' => 1,
             'approved' => true,
             'is_published' => $scheduleDateTime ? $scheduleDateTime->isPast() : false,

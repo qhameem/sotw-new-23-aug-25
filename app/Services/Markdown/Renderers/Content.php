@@ -235,7 +235,7 @@ class Content
                         'Category' => $alternative->primary_category_label,
                         'Pricing' => $alternative->pricing_label,
                         'Summary' => $alternative->decision_summary ?: $alternative->match_summary,
-                        'Better fit if' => $alternative->better_for_text ?: 'You want a close category match with a different product approach.',
+                        'Better fit if' => $alternative->better_for_text ?: 'You want a different product approach.',
                         'Watch out if' => $alternative->watch_out_text ?: 'You need a near-identical replacement with no workflow changes.',
                         'Why it matches' => $alternative->match_summary,
                         'Best for' => $alternative->best_for_label,
@@ -243,7 +243,7 @@ class Content
                         'Tradeoffs' => implode(' · ', $alternative->limitations_points ?? []),
                     ]);
                 }
-                $body .= "\n## How we ranked these alternatives\n\nWe prioritize alternatives that overlap with ".$f->escape($data['product']->name)." in specific software category, use case, audience, pricing model, and product positioning.\n";
+                $body .= "\n## How we ranked these alternatives\n\nAutomatic alternatives perform the same primary task as ".$f->escape($data['product']->name).". Editors can also add curated alternatives.\n";
             }
             foreach (['productA', 'productB'] as $key) {
                 if (isset($data[$key])) {

@@ -76,6 +76,13 @@ class ListingGenerationService
             $base['field_errors'] += array_fill_keys(['categories', 'useCases', 'bestFor', 'pricing', 'platforms'], 'Classification failed. Regenerate or select these fields manually.');
         }
 
+        $base['core_job_suggestion'] = $this->stage(
+            'core job classification',
+            fn () => app(CoreJobClassifier::class)->suggest($source),
+            $errors,
+            optional: true,
+        );
+
         foreach (['tagline', 'description', 'SEO'] as $stage) {
             if (isset($errors[$stage])) {
                 $base['field_errors'][$stage === 'SEO' ? 'meta_description' : $stage] = implode(' ', $errors[$stage]);

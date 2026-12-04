@@ -30,6 +30,15 @@
                 </div>
             @endif
 
+            @if($product->approved)
+                <form id="edit-core-job-{{ $product->id }}" action="{{ route('admin.products.core-job.update', $product) }}" method="POST" class="mb-4 flex flex-wrap items-end gap-3">
+                    @csrf
+                    @method('PATCH')
+                    @include('admin.products._core_job', ['formId' => 'edit-core-job-'.$product->id, 'useSuggestion' => false])
+                    <button type="submit" class="rounded bg-slate-800 px-3 py-2 text-sm text-white">Save primary core job</button>
+                </form>
+            @endif
+
             <!-- Simplified Container: Direct flex child, full height/width -->
             <div id="product-submit-app" class="w-full flex-1 flex flex-col h-full" x-ignore
                 data-display-data="{{ json_encode($displayData ?? []) }}"

@@ -11,6 +11,10 @@ class ListingOutputSchema
         $qa = ['type' => 'array', 'items' => $this->object(['question' => $string, 'answer' => $string])];
 
         return match (true) {
+            str_starts_with($prompt, 'Classify the main task people use this product to complete.') => $this->object([
+                'slug' => ['type' => ['string', 'null']],
+                'excerpt' => ['type' => ['string', 'null']],
+            ]),
             str_contains($prompt, 'Write the listing body') => $this->object([
                 'summary' => $string, 'features' => $strings, 'best_for' => $string, 'not_for' => $string,
                 'top_use_cases' => $strings, 'comparisons' => $strings, 'integrations' => $strings,
