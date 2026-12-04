@@ -16,7 +16,7 @@
     if (!catalog || catalog.dataset.editorReady) return;
     catalog.dataset.editorReady = 'true';
 
-    const options = {{ Illuminate\Support\Js::from(['category' => $categories, 'pricing' => $pricing, 'link_type' => $linkTypes]) }};
+    const options = {{ Illuminate\Support\Js::from(['category' => $categories, 'pricing' => $pricing, 'link_type' => \Illuminate\Support\Arr::except($linkTypes, ['conditional'])]) }};
     const token = {{ Illuminate\Support\Js::from(csrf_token()) }};
     const template = document.getElementById('directory-inline-form');
     let closeEditor;
@@ -52,6 +52,9 @@
         }
 
         input.value = value;
+        if (input instanceof HTMLSelectElement && input.selectedIndex === -1) {
+            input.selectedIndex = 0;
+        }
         input.required = ['name', 'website_url', 'priority'].includes(field);
         input.className = 'directory-control directory-edit-input';
         input.setAttribute('aria-label', label);
