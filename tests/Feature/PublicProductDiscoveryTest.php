@@ -327,7 +327,7 @@ class PublicProductDiscoveryTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(
-            '<title>SaaSOffers: Startup Credits Platform | Software on the Web</title>',
+            '<title>SaaSOffers : Startup Credits Platform</title>',
             false
         );
         $response->assertDontSee('Review', false);
@@ -349,11 +349,7 @@ class PublicProductDiscoveryTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(
-            '<title>Cloudbrief: Shared AI meeting notes for remote teams</title>',
-            false
-        );
-        $response->assertDontSee(
-            '<title>Cloudbrief: AI notes for teams | Software on the Web</title>',
+            '<title>Cloudbrief : Shared AI meeting notes for remote teams</title>',
             false
         );
     }
@@ -364,7 +360,8 @@ class PublicProductDiscoveryTest extends TestCase
         $product = Product::factory()->create([
             'name' => 'Bulkmark',
             'slug' => 'bulkmark',
-            'tagline' => 'Auto-tag and organize X bookmarks with AI',
+            'tagline' => 'Auto-tag and organize X bookmarks with AI for researchers managing extensive reading lists.',
+            'seo_title' => 'Bulkmark: Productivity',
             'product_page_tagline' => '',
             'published_at' => now(),
             'votes_count' => 1,
@@ -374,11 +371,11 @@ class PublicProductDiscoveryTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(
-            '<title>Bulkmark: Auto-tag and organize X bookmarks with AI</title>',
+            '<title>Bulkmark : Auto-tag and organize X bookmarks with AI for researchers managing extensive reading lists.</title>',
             false
         );
-        $response->assertDontSee(
-            '<title>Bulkmark: Auto-tag and organize X | Software on the Web</title>',
+        $response->assertSee(
+            '<meta property="og:title" content="Bulkmark : Auto-tag and organize X bookmarks with AI for researchers managing extensive reading lists.">',
             false
         );
     }

@@ -2101,7 +2101,7 @@ class ProductController extends Controller
         $usesProductFacts = $product->usesProductFacts();
 
         $title = $product->name;
-        $pageTitle = $product->seo_title ?: $this->buildProductPageTitle($product, $primaryBreadcrumbCategory, $useCaseCategories, $bestForCategories);
+        $pageTitle = $this->buildProductPageTitle($product);
         $metaDescription = $product->meta_description ?: $this->buildProductMetaDescription($product, $primaryBreadcrumbCategory, $useCaseCategories, $bestForCategories);
         $meta_og_image = $isUnpublishedProduct ? null : app(\App\Services\ProductOgImageService::class)->url($product);
         $meta_og_image_type = 'image/jpeg';
@@ -2565,39 +2565,17 @@ class ProductController extends Controller
         return trim($cleanedHtml) !== '' ? trim($cleanedHtml) : null;
     }
 
-    protected function buildProductPageTitle(
-        Product $product,
-        $primaryBreadcrumbCategory,
-        \Illuminate\Support\Collection $useCaseCategories,
-        \Illuminate\Support\Collection $bestForCategories
-    ): string {
-        $brandSuffix = ' | Software on the Web';
-        $maxLength = 68;
-        $name = $this->cleanSeoText($product->name);
-        $tagline = $this->cleanSeoText($product->product_page_tagline ?: $product->tagline);
-        $fullTitle = $tagline !== '' ? $name.': '.$tagline : $name;
-
-        if (Str::length($fullTitle.$brandSuffix) <= $maxLength) {
-            return $fullTitle.$brandSuffix;
+    protected function buildProductPageTitle(Product $product): string
+    {
+        $name = trim(strip_tags($product->name));
+        $tagline = trim(strip_tags((string) $product->product_page_tagline));
+        if ($tagline === '') {
+            $tagline = trim(strip_tags((string) $product->tagline));
         }
 
-        if (Str::length($fullTitle) <= $maxLength) {
-            return $fullTitle;
-        }
+        $title = $tagline === '' ? $name : $name.' : '.$tagline;
 
-        $categoryName = $this->cleanSeoText($primaryBreadcrumbCategory?->name ?? '');
-        if ($categoryName !== '') {
-            $categoryTitle = $name.': '.$categoryName;
-            if (Str::length($categoryTitle) <= $maxLength) {
-                return $categoryTitle;
-            }
-        }
-
-        if (Str::length($name.$brandSuffix) <= $maxLength) {
-            return $name.$brandSuffix;
-        }
-
-        return $this->trimSeoTextToLength($name, $maxLength);
+        return html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     protected function buildProductMetaDescription(
