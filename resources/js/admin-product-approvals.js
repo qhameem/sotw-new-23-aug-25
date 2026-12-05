@@ -12,6 +12,29 @@ document.addEventListener('submit', event => {
 function initializeApprovalTable() {
     const panel = document.querySelector('[data-approval-table]');
     if (!panel) return;
+    const logoPicker = panel.querySelector('[data-approval-logo-picker]');
+    const logoPickerError = panel.querySelector('[data-approval-logo-error]');
+    let loadLogoPicker;
+    panel.addEventListener('click', async event => {
+        const trigger = event.target.closest('[data-approval-logo-url]');
+        if (!trigger) return;
+
+        logoPickerError.hidden = true;
+        try {
+            loadLogoPicker ??= Promise.all([
+                import('vue'),
+                import('./components/ApprovalLogoPicker.vue'),
+            ]).then(([{ createApp }, { default: ApprovalLogoPicker }]) =>
+                createApp(ApprovalLogoPicker).mount(logoPicker),
+            );
+            const picker = await loadLogoPicker;
+            picker.open(trigger);
+        } catch {
+            loadLogoPicker = null;
+            logoPickerError.textContent = 'Could not open the logo picker. Try again.';
+            logoPickerError.hidden = false;
+        }
+    });
     const detail = panel.querySelector('[data-product-detail]');
     const detailTriggers = [...panel.querySelectorAll('[data-detail-open]')];
     const openDetail = id => {
@@ -56,7 +79,7 @@ function initializeApprovalTable() {
     };
     window.addEventListener('resize', syncDetailMode);
     document.addEventListener('keydown', event => {
-        if (!detail || !panel.classList.contains('has-detail-open')) return;
+        if (!detail || !panel.classList.contains('has-detail-open') || document.querySelector('[data-product-logo-picker]')) return;
         if (event.key === 'Escape' && !panel.querySelector('dialog[open], [data-row-menu]:not([hidden])')) closeDetail();
         if (event.key !== 'Tab' || detail.getAttribute('aria-modal') !== 'true' || panel.querySelector('dialog[open]')) return;
         const content = detail.querySelector('[data-detail-content]:not([hidden])');

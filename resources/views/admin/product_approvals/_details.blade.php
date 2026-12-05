@@ -9,7 +9,7 @@
         <button type="button" data-detail-close aria-label="Close product details" class="approval-icon-button"><x-admin.approval-icon name="close" /></button>
     </header>
     <div class="approval-detail-identity">
-        <img src="{{ $product->logo_url }}" alt="" class="approval-detail-logo" width="76" height="76">
+        <img data-approval-detail-logo src="{{ $product->logo_url }}" alt="" class="approval-detail-logo" width="76" height="76">
         <h3>{{ $product->name }}</h3>
         <p>{{ $product->tagline }}</p>
         <div class="approval-detail-links">

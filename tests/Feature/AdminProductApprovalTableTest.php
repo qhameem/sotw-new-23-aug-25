@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
@@ -152,6 +153,33 @@ class AdminProductApprovalTableTest extends TestCase
         $this->get(route('admin.product-approvals.index'))
             ->assertOk()->assertViewHas('status', null)
             ->assertSee('Live Catalog Product')->assertSee('data-approval-table', false);
+    }
+
+    public function test_admin_can_replace_a_scheduled_product_logo_from_the_table(): void
+    {
+        Storage::fake('public');
+        $product = Product::factory()->create([
+            'name' => 'Scheduled Product',
+            'approved' => true,
+            'is_published' => false,
+            'published_at' => now()->addWeek(),
+        ]);
+        $url = route('admin.products.panel-logo', $product);
+
+        $this->get(route('admin.product-approvals.index', ['status' => 'scheduled']))
+            ->assertOk()
+            ->assertSee('aria-label="Change logo for Scheduled Product"', false)
+            ->assertSee('data-approval-logo-url="'.$url.'"', false);
+
+        $this->postJson($url, [
+            'action' => 'upload',
+            'logo' => UploadedFile::fake()->image('replacement.png'),
+        ])->assertOk()->assertJson(['success' => true]);
+
+        $updated = $product->fresh();
+        Storage::disk('public')->assertExists($updated->logo);
+        $this->assertFalse($updated->is_published);
+        $this->assertTrue($updated->published_at->equalTo($product->published_at));
     }
 
     public function test_bulk_reschedule_changes_only_selected_approved_products(): void

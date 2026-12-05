@@ -47,6 +47,7 @@
             <span>{{ $approvedProducts->firstItem() ?? 0 }}–{{ $approvedProducts->lastItem() ?? 0 }} of {{ number_format($approvedProducts->total()) }} products</span>
             {{ $approvedProducts->withQueryString()->fragment('approved-products')->onEachSide(1)->links('admin.product_approvals.pagination') }}
         </footer>
+        <p data-approval-logo-error role="alert" class="mt-2 text-sm text-red-700" hidden></p>
     </div>
     @if($approvedProducts->isNotEmpty())
         <button type="button" class="approval-detail-backdrop" data-detail-close aria-label="Close product details"></button>
@@ -120,4 +121,5 @@
         </form>
     </dialog>
     <div id="approval-tooltip" data-approval-tooltip role="tooltip" class="pointer-events-none fixed z-50 max-w-sm whitespace-pre-line break-words rounded-lg bg-slate-900 px-3 py-2 text-xs leading-5 text-white shadow-xl" hidden></div>
+    <div data-approval-logo-picker hidden></div>
 </section>

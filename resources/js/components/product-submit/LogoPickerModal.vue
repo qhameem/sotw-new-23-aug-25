@@ -2,10 +2,11 @@
   <Teleport to="body">
     <div
       v-if="show"
+      data-product-logo-picker
       class="fixed inset-0 z-[80] flex items-center justify-center bg-gray-950/45 p-3 sm:p-4"
       @click.self="emit('close')"
     >
-      <div class="flex max-h-[calc(100vh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl sm:max-h-[calc(100vh-2rem)]">
+      <div role="dialog" aria-modal="true" :aria-label="`Change logo for ${productName}`" class="flex max-h-[calc(100vh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl sm:max-h-[calc(100vh-2rem)]">
         <div class="flex items-start justify-between gap-4 border-b border-gray-100 px-4 py-3 sm:px-5 sm:py-4">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Logo Picker</p>
@@ -13,6 +14,7 @@
             <p class="mt-1 text-sm text-gray-500">Choose an extracted logo or upload your own file.</p>
           </div>
           <button
+            ref="closeButton"
             type="button"
             class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-500 transition hover:border-gray-300 hover:text-gray-700"
             @click="emit('close')"
@@ -52,6 +54,7 @@
                   accept="image/jpeg,image/png,image/gif,image/svg+xml,image/webp,image/avif,.jpg,.jpeg,.png,.gif,.svg,.webp,.avif"
                   class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   aria-label="Upload Logo"
+                  :disabled="isSaving"
                   @change="handleFileChange"
                   @input="handleFileChange"
                 >
@@ -59,7 +62,7 @@
               <button
                 type="button"
                 class="inline-flex w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
-                :disabled="isLoading"
+                :disabled="isLoading || isSaving"
                 @click="emit('refresh-logos')"
               >
                 {{ isLoading ? 'Looking for logos...' : 'Find More Logos' }}
@@ -106,6 +109,7 @@
                 type="button"
                 class="group rounded-xl border bg-white p-2.5 text-left transition"
                 :class="option.url === currentLogo ? 'border-sky-500 shadow-sm shadow-sky-100' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'"
+                :disabled="isSaving"
                 @click="emit('select-logo', option.url)"
               >
                 <div class="flex h-16 items-center justify-center rounded-xl bg-gray-50">
@@ -138,7 +142,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 
 const props = defineProps({
   show: {
@@ -166,9 +170,11 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  isSaving: Boolean,
 });
 
 const emit = defineEmits(['close', 'select-logo', 'upload-logo', 'refresh-logos', 'restore-favicon']);
+const closeButton = ref(null);
 
 const logoOptions = computed(() => {
   const seen = new Set();
@@ -206,6 +212,7 @@ watch(
 
     if (isOpen) {
       window.addEventListener('keydown', handleEscape);
+      nextTick(() => closeButton.value?.focus());
     } else {
       window.removeEventListener('keydown', handleEscape);
     }

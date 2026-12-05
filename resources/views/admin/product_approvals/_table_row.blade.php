@@ -16,7 +16,11 @@
     <td @class(['px-4 py-3 align-top', 'border-l-[3px] border-l-red-500' => $failed])>
         <div class="flex items-center gap-3">
             <input type="checkbox" data-row-select value="{{ $product->id }}" aria-label="Select {{ $product->name }}" class="h-4 w-4 shrink-0 rounded border-slate-400 text-indigo-600">
-            <img src="{{ $product->logo ? (Str::startsWith($product->logo, 'http') ? $product->logo : asset('storage/'.$product->logo)) : 'https://www.google.com/s2/favicons?sz=64&domain_url='.urlencode($product->link) }}" alt="" width="32" height="32" loading="lazy" class="h-8 w-8 shrink-0 rounded-lg bg-slate-100 object-cover">
+            <button type="button" data-approval-logo-url="{{ route('admin.products.panel-logo', $product) }}"
+                data-product-name="{{ $product->name }}" aria-label="Change logo for {{ $product->name }}"
+                title="Change logo" aria-haspopup="dialog" class="shrink-0 rounded-lg hover:ring-2 hover:ring-slate-400 focus-visible:ring-2">
+                <img src="{{ $product->logo ? (Str::startsWith($product->logo, 'http') ? $product->logo : asset('storage/'.$product->logo)) : \App\Support\ProductLogo::fallbackUrl($product) }}" alt="" width="32" height="32" loading="lazy" class="h-8 w-8 rounded-lg bg-slate-100 object-cover">
+            </button>
             <div class="min-w-0 flex-1 py-0.5">
                 <button type="button" data-detail-open="{{ $product->id }}" aria-controls="product-detail-{{ $product->id }}" aria-expanded="false" class="approval-product-name" title="{{ $product->name }}">{{ $product->name }}</button>
                 <div class="mt-1.5 flex min-w-0 items-start gap-2">
