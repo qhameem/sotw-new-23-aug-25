@@ -9,7 +9,7 @@ Limits:
  categories: 0 to 3. Exclude Open Source.
  use_cases: choose the strongest match first. Add up to two more only for distinct, central workflows. Return zero when no listed group fits.
  best_for: 0 to 5.
- pricing: every listed pricing model explicitly supported by the source. Empty when no listed model is supported. Do not infer a free plan from a free trial or open-source license.
+ pricing: every listed pricing model explicitly supported by the source. Empty when no listed model is supported. For Freemium, require an ongoing free plan and a paid tier users can buy today. Quote a current nonzero recurring price or explicit availability of a paid plan. A waitlist, a coming-soon tier, or a planned price is not evidence of availability. If only the released free product is supported, select Free. Do not infer a free plan from a free trial or open-source license.
  platforms: only listed platforms explicitly named or described by an unambiguous technical equivalent in the source, such as "runs in your browser" for Web. Empty otherwise. An integration does not establish platform support.
 
 Rules:

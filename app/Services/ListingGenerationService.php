@@ -207,18 +207,29 @@ class ListingGenerationService
                     $picks[$key] = $this->canonicalPicks(self::classificationNames($result[$key]), $available[$key]);
                 }
                 $picks['use_cases'] = array_slice($picks['use_cases'], 0, 3);
+                $pricingEvidence = app(PricingEvidenceService::class);
+                $acceptedPricing = [];
                 foreach ($result['pricing'] as $pick) {
                     if (! is_array($pick)) {
                         continue;
                     }
                     $name = is_string($pick['name'] ?? null) ? $pick['name'] : 'unknown';
                     $quote = is_string($pick['quote'] ?? null) ? $pick['quote'] : '';
-                    $accepted = in_array($name, self::classificationNames([$pick]), true)
-                        && $this->canonicalPicks([$name], $available['pricing']) !== [];
+                    $category = $this->canonicalPicks(self::classificationNames([$pick]), $available['pricing'])[0] ?? null;
+                    $rejection = match (true) {
+                        $category === null => 'category unavailable',
+                        mb_strtolower($category) === 'freemium' && ! $pricingEvidence->supportsCurrentFreemium($source, $quote)
+                            => 'source does not establish a currently available paid tier alongside a free plan',
+                        default => null,
+                    };
+                    if ($rejection === null) {
+                        $acceptedPricing[] = $category;
+                    }
                     \App\Support\ExtractionReport::current()->record('pricing classification evidence',
-                        $name.': '.($accepted ? 'category accepted' : 'rejected; category unavailable').'; quote: '.json_encode($quote, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                        $accepted ? 'info' : 'warning');
+                        $name.': '.($rejection === null ? 'category accepted' : 'rejected; '.$rejection).'; quote: '.json_encode($quote, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        $rejection === null ? 'info' : 'warning');
                 }
+                $picks['pricing'] = array_values(array_unique($acceptedPricing));
                 $picks['platforms'] = $this->canonicalPicks(array_merge($detectedPlatforms, $picks['platforms']), $available['platforms']);
                 $ids = fn ($items) => Category::whereIn('name', $items)->pluck('id')->all();
                 $fieldErrors = [];
@@ -229,6 +240,8 @@ class ListingGenerationService
                         $fieldErrors[$field] = 'No configured options are available. Ask an administrator to configure them.';
                     } elseif ($result[$key] === []) {
                         $fieldErrors[$field] = 'No options were returned. Select an option or add a custom suggestion.';
+                    } elseif ($key === 'pricing') {
+                        $fieldErrors[$field] = 'Returned pricing options were unavailable or lacked supporting evidence. Select a pricing model manually.';
                     } else {
                         $fieldErrors[$field] = 'Returned options did not match the configured options. Select an option or add a custom suggestion.';
                     }

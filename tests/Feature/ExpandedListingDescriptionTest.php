@@ -126,6 +126,92 @@ it('offers the curated submission use cases and returns up to three eligible IDs
         ])->and($result['suggestedUseCases'])->toBe([]);
 });
 
+it('accepts free pricing and rejects a freemium tag backed only by an upcoming pro tier', function () {
+    $type = Type::create(['name' => 'Pricing']);
+    $free = Category::factory()->create(['name' => 'Free']);
+    $freemium = Category::factory()->create(['name' => 'Freemium']);
+    $free->types()->attach($type);
+    $freemium->types()->attach($type);
+
+    $client = Mockery::mock(ListingAiClient::class);
+    $client->shouldReceive('prompt')->andReturn('classify');
+    $client->shouldReceive('json')->twice()->with('classify')->andReturn(
+        [
+            'pricing' => [
+                ['name' => 'Free', 'quote' => 'Free Forever'],
+                ['name' => 'Freemium', 'quote' => 'BrowLytics Pro is coming'],
+            ],
+            'categories' => [], 'use_cases' => [], 'best_for' => [], 'platforms' => [],
+            'suggestions' => ['categories' => [], 'use_cases' => []],
+        ],
+        [
+            'pricing' => [['name' => 'Freemium', 'quote' => 'Pro $9/month']],
+            'categories' => [], 'use_cases' => [], 'best_for' => [], 'platforms' => [],
+            'suggestions' => ['categories' => [], 'use_cases' => []],
+        ],
+    );
+    $service = new ListingGenerationService($client, new FactExtractorService($client), new PlatformDetector, new OutputValidator, new SeoTitleBuilder);
+    $classify = new ReflectionMethod($service, 'classify');
+
+    $future = $classify->invoke($service, '{}', "Add to Chrome — Free Forever. BrowLytics Pro is coming. Join the waitlist.", []);
+    $current = $classify->invoke($service, '{}', 'Free plan. Pro $9/month. Upgrade now.', []);
+
+    expect($future['pricing'])->toBe([$free->id])
+        ->and($future['field_errors']['pricing'])->toBe('')
+        ->and($current['pricing'])->toBe([$freemium->id]);
+});
+
+it('drops only the FAQ entry that fails twice and keeps the repaired body usable', function () {
+    $body = expandedListingBody();
+    $copied = 'Do I have to manually categorize every website?';
+    $valid = ['question' => 'Can I group sites?', 'answer' => 'Yes, the extension sorts them by category.'];
+    $body['faq'] = [
+        ['question' => $copied, 'answer' => 'The extension does that automatically.'],
+        $valid,
+    ];
+    $repaired = $body;
+    $repaired['summary'] = 'This replacement should not overwrite the valid summary.';
+
+    $client = Mockery::mock(ListingAiClient::class)->makePartial();
+    $client->shouldReceive('json')->withArgs(fn ($prompt, $budget) => $budget === 3000)->once()->andReturn($body);
+    $client->shouldReceive('json')->withArgs(fn ($prompt, $budget, $task, $excluded) => str_contains($prompt, 'Rewrite only these sections: faq.') && $task === 'copy')
+        ->once()->andReturn($repaired);
+    app()->instance(ListingAiClient::class, $client);
+
+    $writer = app(DescriptionRewriterService::class);
+    $result = $writer->generateFromFacts('BrowLytics', [], $copied);
+
+    expect($result['faq'])->toBe([$valid])
+        ->and($result['summary'])->toBe($body['summary'])
+        ->and($result)->not->toHaveKey('_generation_warnings')
+        ->and($writer->listingErrors())->toBe([]);
+});
+
+it('replays pinned description providers against identical source and facts', function () {
+    $body = expandedListingBody();
+    $client = Mockery::mock(ListingAiClient::class)->makePartial();
+    $client->shouldReceive('jsonWithProvider')->once()->withArgs(
+        fn ($prompt, $provider) => $provider === 'gemini' && str_contains($prompt, 'Saved guitar source.')
+    )->andReturn($body);
+    $client->shouldReceive('jsonWithProvider')->once()->withArgs(
+        fn ($prompt, $provider) => $provider === 'groq' && str_contains($prompt, 'Saved guitar source.')
+    )->andReturn($body);
+    app()->instance(ListingAiClient::class, $client);
+
+    $fixture = tempnam(sys_get_temp_dir(), 'listing-replay-');
+    try {
+        file_put_contents($fixture, json_encode(['name' => 'Example', 'source' => 'Saved guitar source.', 'facts' => []]));
+        $status = \Illuminate\Support\Facades\Artisan::call('listing:compare-descriptions', ['fixture' => $fixture]);
+        $report = json_decode(\Illuminate\Support\Facades\Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+
+        expect($status)->toBe(0)
+            ->and(array_column($report['results'], 'provider'))->toBe(['gemini', 'groq'])
+            ->and(array_column($report['results'], 'first_pass_accepted'))->toBe([true, true]);
+    } finally {
+        unlink($fixture);
+    }
+});
+
 it('validates expanded output shapes and escapes generated HTML', function () {
     $body = expandedListingBody();
     $validator = new OutputValidator;

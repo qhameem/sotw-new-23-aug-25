@@ -29,6 +29,17 @@ class PricingEvidenceServiceTest extends TestCase
         $this->assertSame([], $service->supportingQuotes('Unknown category', $evidence));
     }
 
+    public function test_current_freemium_requires_source_grounded_paid_evidence(): void
+    {
+        $service = new PricingEvidenceService;
+        $this->assertTrue($service->supportsCurrentFreemium('Free Forever. Pro $9/month. Subscribe now.', 'Pro $9/month'));
+        $this->assertFalse($service->supportsCurrentFreemium('Free Forever. Pro $9/month. Coming soon.', 'Pro $9/month'));
+        $this->assertFalse($service->supportsCurrentFreemium('Free Forever. Pro launches soon.', 'Pro $9/month'));
+        $this->assertFalse($service->supportsCurrentFreemium('Free Forever. No paid plans are available.', 'paid plans are available'));
+        $this->assertTrue($service->supportsCurrentFreemium('Free plan. Paid plans are available.', 'Paid plans are available'));
+        $this->assertFalse($service->supportsCurrentFreemium('Free trial. Pro $9/month.', 'Pro $9/month'));
+    }
+
     public function test_yearly_billing_is_distinct_from_monthly_billing_and_utf8_context_remains_valid(): void
     {
         $service = new PricingEvidenceService;

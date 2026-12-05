@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Str;
+
 class PricingEvidenceService
 {
     public function extract(string $source): array
@@ -13,7 +15,7 @@ class PricingEvidenceService
             $patterns = [
                 'monthly_subscription' => '~(?:[$€£]\s*|\b(?:USD|EUR|GBP)\s+)(\d+(?:[.,]\d+)?)\s*(?:/\s*|per\s+)(?:month|mo)\b~iu',
                 'yearly_subscription' => '~(?:[$€£]\s*|\b(?:USD|EUR|GBP)\s+)(\d+(?:[.,]\d+)?)\s*(?:/\s*|per\s+)(?:year|yr)\b~iu',
-                'free_plan' => '~\bfree\s+(?:plan|tier|mode)\b~iu',
+                'free_plan' => '~\bfree\s+(?:plan|tier|mode|forever)\b~iu',
                 'paid_plan' => '~\bpaid\s+(?:plan|tier|subscription)s?\b~iu',
             ];
             foreach ($patterns as $kind => $pattern) {
@@ -29,6 +31,38 @@ class PricingEvidenceService
         }
 
         return $evidence;
+    }
+
+    public function supportsCurrentFreemium(string $source, string $quote): bool
+    {
+        $quote = Str::squish($quote);
+        if ($quote === '' || ! str_contains(Str::squish($source), $quote)) {
+            return false;
+        }
+
+        $evidence = $this->extract($source);
+        if ($evidence['free_plan'] === []) {
+            return false;
+        }
+
+        foreach (array_merge($evidence['monthly_subscription'], $evidence['yearly_subscription'], $evidence['paid_plan']) as $paid) {
+            if (! str_contains($quote, $paid['quote'])) {
+                continue;
+            }
+
+            if (preg_match('/\b(?:coming soon|coming later|is coming|launch(?:es|ing) soon|wait[ -]?list|pre[ -]?order|planned|upcoming|not (?:yet )?(?:available|launched)|no paid (?:plans?|tiers?|subscriptions?)|will (?:cost|launch|be available))\b/iu', $paid['context'].' '.$quote)) {
+                continue;
+            }
+
+            if (in_array($paid, $evidence['paid_plan'], true)
+                && ! preg_match('/\b(?:paid (?:plans?|tiers?|subscriptions?) (?:are |is )?(?:available(?: now)?|start(?:s)? at)|upgrade to (?:a |the )?paid (?:plan|tier|subscription))\b/iu', $quote)) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     public function supportingQuotes(string $category, array $evidence): array

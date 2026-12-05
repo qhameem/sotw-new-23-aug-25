@@ -33,8 +33,22 @@ class DescriptionRewriterService
         return $this->lastProvider;
     }
 
-    public function generateFromFacts(string $productName, array $facts, string $source = '', string $feedback = '', ?string $provider = null): ?array
+    private int $listingAttempts = 0;
+
+    public function listingAttempts(): int
     {
+        return $this->listingAttempts;
+    }
+
+    public function generateFromFacts(
+        string $productName,
+        array $facts,
+        string $source = '',
+        string $feedback = '',
+        ?string $provider = null,
+        bool $pinProvider = false,
+    ): ?array {
+        $this->listingAttempts = 0;
         $this->listingErrors = [];
         $this->listingProvider = null;
         $client = app(ListingAiClient::class);
@@ -56,9 +70,13 @@ class DescriptionRewriterService
         $retainedProvider = null;
         $retainedErrors = [];
         for ($attempt = 0; $attempt < 2; $attempt++) {
-            $result = $attempt > 0 && $previous !== null
-                ? $client->json($prompt, 3000, 'copy', $repairExclusions)
-                : ($provider ? $client->jsonWithProvider($prompt, $provider, 3000, 'copy') : $client->json($prompt, 3000));
+            $this->listingAttempts++;
+            $result = match (true) {
+                $provider !== null && ($pinProvider || $attempt === 0 || $previous === null)
+                    => $client->jsonWithProvider($prompt, $provider, 3000, 'copy'),
+                $attempt > 0 && $previous !== null => $client->json($prompt, 3000, 'copy', $repairExclusions),
+                default => $client->json($prompt, 3000),
+            };
             if (is_array($result) && is_array($result['features'] ?? null)) {
                 $result['features'] = array_map(self::normalizeListingFeature(...), $result['features']);
             }
@@ -90,7 +108,7 @@ class DescriptionRewriterService
                 }
                 foreach (['editorial_qa', 'faq'] as $field) {
                     foreach ($result[$field] ?? [] as $faq) {
-                        $errors = array_merge($errors, $validator->text($field, $faq['question'], $source), $validator->text($field, $faq['answer'], $source));
+                        $errors = array_merge($errors, $this->questionErrors($validator, $field, $faq, $source));
                     }
                 }
                 if ($errors === []) {
@@ -134,7 +152,7 @@ class DescriptionRewriterService
                 }
                 $repairFields = array_values(array_unique($repairFields));
                 if ($attempt === 0) {
-                    \App\Support\ExtractionReport::current()->record('description repair', 'Rewriting sections: '.implode(', ', $repairFields).'; preserving other sections and using another provider.');
+                    \App\Support\ExtractionReport::current()->record('description repair', 'Rewriting sections: '.implode(', ', $repairFields).'; preserving other sections.');
                 }
                 $prompt .= "\nPrevious body:\n".json_encode($previous, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
                     ."\nRewrite only these sections: ".implode(', ', $repairFields).'. Return the complete JSON body; keep other sections unchanged. Preserve all facts and meaning. Fix formatting and rewrite copied passages in original wording. Do not add claims or remove useful details.';
@@ -145,6 +163,16 @@ class DescriptionRewriterService
 
         if ($previous !== null) {
             $this->listingProvider = $retainedProvider;
+            if ($retainedErrors !== [] && array_filter($retainedErrors, fn (string $error) => ! str_starts_with($error, 'faq ')) === []) {
+                $previous['faq'] = array_values(array_filter(
+                    $previous['faq'],
+                    fn (array $faq) => $this->questionErrors($validator, 'faq', $faq, $source) === [],
+                ));
+                $this->listingErrors = [];
+                \App\Support\ExtractionReport::current()->record('description', 'Omitted optional FAQ items that still failed validation after repair.', 'success');
+
+                return $previous;
+            }
             $this->listingErrors = array_values(array_unique(array_merge($retainedErrors, $this->listingErrors)));
             \App\Support\ExtractionReport::current()->record('description', 'Retained generated content as an editable draft; manual review needed.', 'warning');
 
@@ -152,6 +180,14 @@ class DescriptionRewriterService
         }
 
         return null;
+    }
+
+    private function questionErrors(OutputValidator $validator, string $field, array $item, string $source): array
+    {
+        return array_merge(
+            $validator->text($field, $item['question'], $source),
+            $validator->text($field, $item['answer'], $source),
+        );
     }
 
     private static function normalizeListingFeature(mixed $feature): mixed
