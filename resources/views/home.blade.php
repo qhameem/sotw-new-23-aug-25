@@ -137,7 +137,7 @@
 
     @if($isWeeklyListing)
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-4 pt-2">
-            <h1 class="text-[24px] font-semibold text-gray-900">Top products of the week</h1>
+            <h1 class="text-[24px] font-semibold text-gray-900">{{ request()->routeIs('home') ? 'Top SaaS tools of the week' : 'Top products of the week' }}</h1>
             @if(!empty($nextLaunchTime))
                 @php
                     $remainingSeconds = max(0, strtotime($nextLaunchTime) - time());
@@ -152,15 +152,22 @@
         </div>
     @endif
 
+    @if(request()->routeIs('home'))
+        <p class="max-w-prose px-4 pb-4 text-sm leading-relaxed text-gray-700">
+            Discover and launch SaaS tools on Software on the Web. Browse this week’s launches below.
+            New listings get a chance to be seen, and community activity helps rank established listings.
+            Paid placements are marked as promoted.
+            <a href="{{ route('about') }}#how-rankings-work" class="underline underline-offset-2">How rankings work</a>.
+        </p>
+    @endif
     </div>
 
     @if(!isset($isCategoryPage) || !$isCategoryPage)
         <div @class([
             'z-10 flex-shrink-0 border-b border-gray-100 px-4 py-2 shadow-sm',
-            'xl:sticky xl:top-[var(--site-header-offset,0px)]' => $isWeeklyListing,
         ]) style="background-color: var(--color-body-bg, #ffffff);">
             <div class="flex justify-between items-center text-xs" x-data="weekNavigationScroller()" x-init="init()">
-                <button @click="scroll('left')" class="px-2 text-sm cursor-pointer text-gray-600 hover:text-rose-500">
+                <button type="button" aria-label="Scroll to earlier weeks" @click="scroll('left')" class="min-h-6 min-w-6 px-2 text-sm cursor-pointer text-gray-600 hover:text-rose-500">
                     &larr;
                 </button>
                 <div class="flex-1 flex overflow-x-auto scrollbar-hide mx-4" x-ref="container">
@@ -178,7 +185,7 @@
                         </a>
                     @endforeach
                 </div>
-                <button @click="scroll('right')" class="px-2 cursor-pointer text-sm text-gray-600 hover:text-rose-500">
+                <button type="button" aria-label="Scroll to later weeks" @click="scroll('right')" class="min-h-6 min-w-6 px-2 cursor-pointer text-sm text-gray-600 hover:text-rose-500">
                     &rarr;
                 </button>
             </div>

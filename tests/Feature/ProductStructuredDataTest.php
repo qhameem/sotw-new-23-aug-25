@@ -20,6 +20,7 @@ class ProductStructuredDataTest extends TestCase
         $canonical = route('products.show', $product->slug);
 
         $this->assertSame($canonical, $graph['WebPage']['url']);
+        $this->assertSame($product->name, $graph['WebPage']['name']);
         $this->assertSame($graph['SoftwareApplication']['@id'], $graph['WebPage']['mainEntity']['@id']);
         $this->assertSame($graph['WebPage']['@id'], $graph['SoftwareApplication']['mainEntityOfPage']['@id']);
         $this->assertSame($graph['WebSite']['@id'], $graph['WebPage']['isPartOf']['@id']);
@@ -81,7 +82,13 @@ class ProductStructuredDataTest extends TestCase
         $application = collect(app(ProductStructuredData::class)->graph($product)['@graph'])->firstWhere('@type', 'SoftwareApplication');
         $this->assertSame('0.00', $application['offers']['price']);
         $this->assertArrayNotHasKey('aggregateRating', $application);
-        $this->get(route('products.show', $product))->assertOk()->assertSee('USD 0.00');
+        $product->update([
+            'meta_description' => 'The product validates phone numbers, emails, and IP addresses. '.str_repeat('Additional details about the product. ', 5),
+        ]);
+        $this->get(route('products.show', $product))->assertOk()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertSee('<meta name="description" content="The product validates phone numbers, emails, and IP addresses.">', false)
+            ->assertSee('USD 0.00');
 
         $product->update(['facts_json' => ['price_amount' => null], 'price' => 0]);
         $this->assertNull(app(\App\Services\ProductOffer::class)->forProduct($product));

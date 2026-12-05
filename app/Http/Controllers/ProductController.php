@@ -2105,7 +2105,12 @@ class ProductController extends Controller
 
         $title = $product->name;
         $pageTitle = $this->buildProductPageTitle($product);
-        $metaDescription = $product->meta_description ?: $this->buildProductMetaDescription($product, $primaryBreadcrumbCategory, $useCaseCategories, $bestForCategories);
+        $metaDescription = trim((string) $product->meta_description);
+        if ($metaDescription === '') {
+            $metaDescription = $this->buildProductMetaDescription($product, $primaryBreadcrumbCategory, $useCaseCategories, $bestForCategories);
+        } elseif (Str::length($metaDescription) > 160) {
+            $metaDescription = $this->ensureSentenceEnding($this->extractFirstSeoSentence($metaDescription, 159));
+        }
         $meta_og_image = $isUnpublishedProduct ? null : app(\App\Services\ProductOgImageService::class)->url($product);
         $meta_og_image_type = 'image/jpeg';
         $meta_og_image_width = \App\Services\ProductOgImageService::WIDTH;

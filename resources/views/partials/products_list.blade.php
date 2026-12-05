@@ -151,7 +151,7 @@
                 <a href="{{ $productShowUrl }}" wire:navigate.hover @click.stop class="block">
                     <p @class([
                         'site-body-text mb-0 line-clamp-2',
-                        'text-xs md:text-base' => $isWeeklyListing,
+                        'text-sm md:text-base' => $isWeeklyListing,
                         'text-base' => !$isWeeklyListing,
                     ]) itemprop="description">
                         {{ $product->tagline }}
@@ -178,7 +178,7 @@
                     <meta itemprop="operatingSystem" content="{{ $product->operating_system ?? 'Web' }}" />
 
                     @if(($showMomentumMeta || $isWeeklyPage) && !$isPromoted && $clicksCount > 0)
-                        <div class="flex flex-shrink-0 items-center text-gray-400 text-[10px] mr-2">
+                        <div class="flex flex-shrink-0 items-center text-gray-600 text-xs mr-2">
                             <span class="font-medium">{{ number_format($clicksCount) }} {{ \Illuminate\Support\Str::plural('click', $clicksCount) }}</span>
                         </div>
                     @endif

@@ -17,13 +17,19 @@ test('home route uses configured seo meta title', function () {
         'meta_description' => 'Discover new AI, productivity, and tech tools daily.',
     ]);
 
-    $response = $this->get(route('home'));
+    $response = $this->get(preg_replace('/^http:/', 'https:', route('home')));
 
-    $response->assertOk();
-    $response->assertSeeInOrder(['Top products of the week', 'Weekly heading fixture']);
+    $response->assertOk()
+        ->assertHeader('Strict-Transport-Security', 'max-age=31536000')
+        ->assertHeader('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self'")
+        ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    $response->assertSeeInOrder(['Top SaaS tools of the week', 'Weekly heading fixture']);
     $html = $response->getContent();
 
     expect(preg_match_all('/<h1\b/i', $html))->toBe(1)
+        ->and(preg_match_all('/<title\b/i', $html))->toBe(1)
         ->and($html)->toMatch('/<h2[^>]*>Week \d+<\/h2>/')
         ->toMatch('/<h3[^>]*>[^<]*(?:(?!<\/h3>).)*Weekly heading fixture(?:(?!<\/h3>).)*<\/h3>/s')
         ->not->toMatch('/<h[1-6]\b[^>]*>\s*<\/h[1-6]>/i');

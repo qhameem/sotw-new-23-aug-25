@@ -60,9 +60,9 @@ it('sanitizes article html with the active policy', function () {
 
 it('removes the rel attribute when an embed is forced to dofollow', function () {
     $service = app(OutboundLinkPolicyService::class);
-    $html = '<a href="https://example.com" rel="nofollow sponsored noopener noreferrer">Badge</a>';
+    $html = '<a href="https://example.com" rel="nofollow sponsored noopener noreferrer"><img src="https://example.com/badge.svg"></a>';
 
     expect($service->sanitizeHtml($html, 'footer_embed', true))
-        ->toContain('<a href="https://example.com">Badge</a>')
+        ->toContain('<a href="https://example.com"><img src="https://example.com/badge.svg" loading="lazy" alt="example.com"></a>')
         ->not->toContain('rel=');
 });

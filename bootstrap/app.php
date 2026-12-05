@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend([\App\Http\Middleware\AgentDiscovery::class, \App\Http\Middleware\PreventSharedPageCaching::class]);
         $middleware->web(prepend: [\App\Http\Middleware\MeasureResponsePerformance::class]);
         $middleware->web(append: [
+            \App\Http\Middleware\PublicPageSecurityHeaders::class,
             \App\Http\Middleware\StorePreviousUrl::class,
             \App\Http\Middleware\RedirectMiddleware::class,
         ]);

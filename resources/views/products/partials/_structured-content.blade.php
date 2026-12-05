@@ -34,7 +34,7 @@
     }
 @endphp
 @if($overviewRows)
-    <x-products.detail-section id="overview" title="Overview" tone="sky">
+    <x-products.detail-section id="overview" title="Who it helps and how" tone="sky">
         <div class="product-rows">
             @foreach($overviewRows as $row)
                 <div class="product-overview-row">
@@ -75,7 +75,7 @@
 @unless($product->user->hasRole('admin'))
     <x-products.detail-section id="submitted-by" title="Submitted by" tone="violet">
         <div class="flex items-center gap-3">
-            <img src="{{ $product->user->avatar() }}" alt="" width="36" height="36" class="h-9 w-9 rounded-lg" loading="lazy">
+            <img src="{{ $product->user->avatar() }}" alt="" width="36" decoding="async" height="36" class="h-9 w-9 rounded-lg" loading="lazy">
             <span class="font-medium">{{ $product->user->name }}</span>
         </div>
     </x-products.detail-section>

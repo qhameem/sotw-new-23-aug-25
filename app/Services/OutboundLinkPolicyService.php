@@ -132,6 +132,21 @@ class OutboundLinkPolicyService
             }
         }
 
+        if ($sourceType === 'footer_embed') {
+            foreach ($dom->getElementsByTagName('img') as $image) {
+                if (! $image->hasAttribute('loading')) {
+                    $image->setAttribute('loading', 'lazy');
+                }
+
+                $link = $image->parentNode;
+                if (trim($image->getAttribute('alt')) === '' && $link instanceof DOMElement && $link->tagName === 'a') {
+                    $destination = parse_url($link->getAttribute('href'), PHP_URL_HOST);
+                    $hasLabel = trim($link->getAttribute('aria-label').$link->textContent) !== '' || $link->hasAttribute('aria-labelledby');
+                    $image->setAttribute('alt', $hasLabel ? '' : (string) $destination);
+                }
+            }
+        }
+
         $renderedHtml = $dom->saveHTML() ?: $html;
 
         return preg_replace('/^<\?xml.+?\?>/i', '', $renderedHtml) ?? $renderedHtml;

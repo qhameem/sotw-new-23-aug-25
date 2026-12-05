@@ -42,8 +42,6 @@
                     <g stroke-width="0"></g>
                     <g stroke-linecap="round" stroke-linejoin="round"></g>
                     <g>
-                        <title>plus_circle [#1427]</title>
-                        <desc>Cricled Plus Icon.</desc>
                         <defs></defs>
                         <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
                             <g transform="translate(-179.000000, -600.000000)" fill="currentColor">

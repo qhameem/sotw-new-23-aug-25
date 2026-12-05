@@ -62,8 +62,8 @@
                 @endif
             </div>
 
-            <div class="min-w-0 max-w-4xl">
-                <p class="site-body-text text-[13px] leading-snug text-gray-800 md:text-[15px]">
+            <div class="min-w-0 max-w-prose">
+                <p class="site-body-text text-sm leading-relaxed text-gray-800 md:text-[15px]">
                     @if(isset($isAdminView) && $isAdminView)
                         <span x-show="!editingProductPageTagline" @click="editingProductPageTagline = true"
                             x-text="product_page_tagline"></span>
@@ -94,8 +94,8 @@
             <button
                 type="button"
                 @click="{{ Auth::check() ? "\$dispatch('open-modal', { name: 'product-save-modal' })" : "\$dispatch('open-modal', { name: 'login-required-modal' })" }}"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-md border-2 border-gray-950 bg-white text-gray-900 shadow-[0_4px_0_#030712,0_8px_14px_rgba(15,23,42,0.14)] transition duration-150 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none"
-                :class="saved ? 'bg-gray-100 text-gray-500 hover:bg-gray-200' : 'hover:bg-gray-700 hover:text-white'"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-800 transition-colors"
+                :class="saved ? 'bg-gray-100 hover:bg-gray-200' : 'hover:bg-gray-100'"
                 aria-label="Save product"
             >
                 <svg x-show="!saved" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">

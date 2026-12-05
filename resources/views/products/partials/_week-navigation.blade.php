@@ -11,7 +11,7 @@
     <nav aria-label="Products from week {{ $weekNavigation['week'] }}" class="mt-10 border-t border-gray-100 pt-8 print:hidden">
         <div class="mb-4 flex items-center justify-between gap-4">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">More from this week</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-600">More from this week</p>
                 <p class="mt-1 text-sm text-gray-500">Product {{ $weekNavigation['position'] }} of {{ $weekNavigation['total'] }}</p>
             </div>
             <a href="{{ $weekNavigation['url'] }}"
@@ -36,7 +36,7 @@
                         @endif
                     </span>
                     <span class="min-w-0">
-                        <span class="block text-xs text-gray-400">← Previous product</span>
+                        <span class="block text-xs text-gray-600">← Previous product</span>
                         <span class="mt-0.5 block truncate text-sm font-semibold text-gray-800 group-hover:text-primary-700">{{ $previousProduct->name }}</span>
                     </span>
                 </a>
@@ -51,7 +51,7 @@
                     aria-label="Next product: {{ $nextProduct->name }}"
                     class="product-3d-hover-card group flex min-w-0 items-center justify-end gap-3 rounded-xl border border-gray-200 bg-white p-3 text-right sm:col-start-2">
                     <span class="min-w-0">
-                        <span class="block text-xs text-gray-400">Next product →</span>
+                        <span class="block text-xs text-gray-600">Next product →</span>
                         <span class="mt-0.5 block truncate text-sm font-semibold text-gray-800 group-hover:text-primary-700">{{ $nextProduct->name }}</span>
                     </span>
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-100 bg-gray-50 text-sm font-bold text-gray-600">

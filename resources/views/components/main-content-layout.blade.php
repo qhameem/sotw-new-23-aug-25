@@ -90,7 +90,7 @@
 
             <!-- Right Sidebar -->
             @unless($hideSidebar)
-                <div @class([
+                <aside aria-label="Related information" @class([
                     'site-header-padding w-full md:w-96 flex-shrink-0 order-2 md:order-3 h-auto min-h-0',
                     'md:flex md:flex-col md:h-full' => $lockHeight,
                 ])>
@@ -125,7 +125,7 @@
                             @endunless
                         </div>
                     </div>
-                </div>
+                </aside>
             @endunless
         </div>
     </div>

@@ -108,7 +108,7 @@
                         <template x-for="product in popularSearchContent.products" :key="`popular-product-${product.id}`">
                             <a :href="product.url" @click="queueSearchTracking(searchTerm)" class="flex items-start gap-3 rounded-xl border border-gray-200 px-4 py-4 text-left transition hover:border-gray-300 hover:bg-slate-50">
                                 <template x-if="product.logo_url">
-                                    <img :src="product.logo_url" :alt="product.name"
+                                    <img :src="product.logo_url" alt="" loading="lazy" decoding="async"
                                         x-on:error="if (product.fallback_logo_url && $el.src !== product.fallback_logo_url) { $el.src = product.fallback_logo_url } else { product.logo_url = null }"
                                         class="h-11 w-11 rounded-xl object-cover">
                                 </template>
@@ -134,7 +134,7 @@
                         <template x-for="product in searchResults.products" :key="`search-product-${product.id}`">
                             <a :href="product.url" @click="queueSearchTracking(searchTerm)" class="flex items-start gap-3 rounded-xl border border-gray-200 px-4 py-4 text-left transition hover:border-gray-300 hover:bg-slate-50">
                                 <template x-if="product.logo_url">
-                                    <img :src="product.logo_url" :alt="product.name"
+                                    <img :src="product.logo_url" alt="" loading="lazy" decoding="async"
                                         x-on:error="if (product.fallback_logo_url && $el.src !== product.fallback_logo_url) { $el.src = product.fallback_logo_url } else { product.logo_url = null }"
                                         class="h-11 w-11 rounded-xl object-cover">
                                 </template>

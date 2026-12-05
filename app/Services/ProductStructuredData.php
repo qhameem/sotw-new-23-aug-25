@@ -26,7 +26,7 @@ class ProductStructuredData
             '@type' => 'WebPage',
             '@id' => $canonical.'#webpage',
             'url' => $canonical,
-            'name' => $product->name.' on Software on the Web',
+            'name' => $product->name,
             'description' => $this->text($product->product_page_tagline ?: $product->tagline ?: $description),
             'isPartOf' => ['@id' => $site.'/#website'],
             'publisher' => ['@id' => $site.'/#organization'],

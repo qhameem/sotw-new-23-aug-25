@@ -69,7 +69,7 @@
             </p>
         </section>
 
-        <section class="mb-10">
+        <section id="how-rankings-work" class="mb-10 scroll-mt-32">
             <h2 class="text-2xl font-semibold text-gray-800 mb-2">How Rankings Work</h2>
             <p class="text-gray-700 leading-relaxed">
                 Our rankings are designed to reward genuine interest, not shortcuts. We look at a blend of real engagement signals,
