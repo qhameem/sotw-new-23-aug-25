@@ -78,6 +78,33 @@ class AdminProductApprovalTableTest extends TestCase
             ->assertViewHas('approvedProducts', fn ($products) => $products->total() === 3);
     }
 
+    public function test_scheduled_publish_date_filters_by_utc_day_before_pagination(): void
+    {
+        $attributes = ['name' => 'Launch candidate', 'approved' => true, 'is_published' => false, 'submission_type' => 'free'];
+        $start = Product::factory()->create($attributes + ['published_at' => '2026-10-05 00:00:00']);
+        $end = Product::factory()->create($attributes + ['published_at' => '2026-10-05 23:59:59']);
+        Product::factory()->count(19)->create($attributes + ['published_at' => '2026-10-05 07:00:00']);
+        Product::factory()->create($attributes + ['published_at' => '2026-10-04 23:59:59']);
+        Product::factory()->create($attributes + ['published_at' => '2026-10-06 00:00:00']);
+        Product::factory()->create(array_replace($attributes, ['name' => 'Different name', 'published_at' => '2026-10-05 07:00:00']));
+        $published = Product::factory()->create(array_replace($attributes, ['is_published' => true, 'published_at' => '2026-10-06 07:00:00']));
+
+        $filters = ['status' => 'scheduled', 'scheduled_date' => '2026-10-05', 'search' => 'Launch candidate', 'sort_by' => 'published_at', 'sort_direction' => 'asc'];
+        $firstPage = $this->get(route('admin.product-approvals.index', $filters))
+            ->assertOk()->assertSee('Publish date · Oct 5, 2026')->viewData('approvedProducts');
+        $this->assertSame(21, $firstPage->total());
+        $this->assertSame($start->id, $firstPage->first()->id);
+        $this->assertStringContainsString('scheduled_date=2026-10-05', $firstPage->nextPageUrl());
+
+        $this->get(route('admin.product-approvals.index', $filters + ['page' => 2]))->assertOk()
+            ->assertViewHas('approvedProducts', fn ($products) => $products->pluck('id')->all() === [$end->id]);
+        $this->get(route('admin.product-approvals.index', array_replace($filters, ['status' => 'shown'])))->assertOk()
+            ->assertViewHas('approvedProducts', fn ($products) => $products->pluck('id')->all() === [$published->id])
+            ->assertDontSee('name="scheduled_date"', false);
+        $this->get(route('admin.product-approvals.index', array_replace($filters, ['scheduled_date' => '2026-02-30'])))
+            ->assertOk()->assertSee('Choose a valid publish date.');
+    }
+
     public function test_submitter_type_filter_separates_admin_and_non_admin_products(): void
     {
         $admin = User::role('admin')->firstOrFail();

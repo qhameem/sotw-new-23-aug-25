@@ -43,6 +43,16 @@
 .approval-filters { display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:0 0 20px; }
 .approval-filters select { max-width:100%; min-height:40px; padding:8px 30px 8px 10px; border:1px solid #d9d9d1; border-radius:10px; background-color:transparent; color:var(--approval-ink); font-size:12px; box-shadow:0 1px 2px #11191d03; }
 .approval-sort-controls { display:flex; gap:8px; margin-left:auto; }.approval-sort-controls select { max-width:157px; }
+.approval-date-filter { position:relative; max-width:100%; }
+.approval-date-filter summary { display:flex; align-items:center; gap:7px; min-height:40px; padding:8px 10px; border:1px solid #d9d9d1; border-radius:10px; color:var(--approval-ink); font-size:12px; cursor:pointer; list-style:none; }
+.approval-date-filter summary::-webkit-details-marker { display:none; }
+.approval-date-filter[open] summary { background:#fff; }
+.approval-date-filter-panel { position:absolute; z-index:20; inset-inline-start:0; width:max-content; max-width:min(280px, calc(100vw - 28px)); margin-top:6px; padding:12px; border:1px solid #d9d9d1; border-radius:12px; background:#fff; color:var(--approval-ink); box-shadow:0 6px 18px #11191d12; font-size:12px; }
+.approval-date-filter-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; }
+.approval-date-filter-actions input { min-width:0; padding:6px 8px; border:1px solid #d9d9d1; border-radius:8px; font:inherit; }
+.approval-date-filter-actions a { text-decoration:underline; }
+.approval-date-filter-actions button { padding:7px 10px; border-radius:8px; background:#11191d; color:#fff; }
+@media(max-width:640px) { .approval-filters { position:relative; }.approval-date-filter { position:static; } }
 .approval-search { display:flex; align-items:center; flex:1 1 250px; gap:8px; height:38px; padding:0 9px; border:1px solid var(--approval-line); border-radius:9px; color:var(--approval-muted); }
 .approval-search input { width:100%; min-width:0; padding:0; border:0; background:transparent; font-size:12px; color:var(--approval-ink); box-shadow:none; }
 .approval-search input:focus { box-shadow:none; outline:none; }.approval-search:focus-within { outline:2px solid #747d75; outline-offset:2px; }

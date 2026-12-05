@@ -11,9 +11,11 @@ use App\Services\BadgeVerificationManager; // Added event
 use App\Support\CategoryTypeRegistry; // Added for logging
 use App\Support\ProductMediaSeo; // Added for file operations
 use App\Support\ProductPublishSchedule; // Added for string operations
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class ProductApprovalController extends Controller
@@ -88,8 +90,23 @@ class ProductApprovalController extends Controller
                     });
             });
 
+        $scheduledDate = null;
+        $scheduledDateInvalid = false;
         if ($status === 'scheduled') {
             $approvedProductsQuery->readyForScheduledPublication();
+            $date = $request->input('scheduled_date');
+            if ($date !== null && $date !== '') {
+                $scheduledDateInvalid = Validator::make(
+                    ['scheduled_date' => $date],
+                    ['scheduled_date' => 'date_format:Y-m-d'],
+                )->fails();
+
+                if (! $scheduledDateInvalid) {
+                    $scheduledDate = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'UTC');
+                    $approvedProductsQuery->where('published_at', '>=', $scheduledDate)
+                        ->where('published_at', '<', $scheduledDate->addDay());
+                }
+            }
         } elseif ($status === 'shown') {
             $approvedProductsQuery->where('is_published', true);
         }
@@ -147,6 +164,8 @@ class ProductApprovalController extends Controller
             'scheduledProductsCount',
             'shownProductsCount',
             'failedBadgeProductsCount',
+            'scheduledDate',
+            'scheduledDateInvalid',
             'status',
             'search',
             'submitterType'

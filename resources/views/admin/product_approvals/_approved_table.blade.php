@@ -11,6 +11,28 @@
                 <option value="admin" @selected($submitterType === 'admin')>Admin users</option>
                 <option value="non_admin" @selected($submitterType === 'non_admin')>Non-admin users</option>
             </select></label>
+            @if($status === 'scheduled')
+                <details class="approval-date-filter" @if($scheduledDateInvalid) open @endif>
+                    <summary>
+                        <x-admin.approval-icon name="calendar" width="16" height="16" />
+                        <span>Publish date · {{ $scheduledDate?->format('M j, Y') ?? 'Any date' }}</span>
+                        <x-admin.approval-icon name="chevron-down" width="14" height="14" />
+                    </summary>
+                    <div class="approval-date-filter-panel">
+                        <label for="approval-scheduled-date">Publish date (UTC)</label>
+                        <div class="approval-date-filter-actions">
+                            <input id="approval-scheduled-date" type="date" name="scheduled_date"
+                                value="{{ $scheduledDate?->format('Y-m-d') }}"
+                                @if($scheduledDateInvalid) aria-invalid="true" aria-describedby="approval-date-error" @endif>
+                            <a href="{{ route('admin.product-approvals.index', request()->except(['page', 'scheduled_date'])) }}#approved-products">Clear</a>
+                            <button type="submit">Apply</button>
+                        </div>
+                        @if($scheduledDateInvalid)
+                            <p id="approval-date-error" role="alert" class="mt-2 text-xs text-red-700">Choose a valid publish date.</p>
+                        @endif
+                    </div>
+                </details>
+            @endif
             <div class="approval-sort-controls">
                 <label><span class="sr-only">Sort by</span><select name="sort_by" onchange="this.form.requestSubmit()">
                     @foreach(['published_at' => 'Publish date', 'created_at' => 'Created date', 'name' => 'Name', 'id' => 'Product ID'] as $key => $label)
