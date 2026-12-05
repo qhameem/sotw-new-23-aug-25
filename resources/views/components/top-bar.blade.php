@@ -402,7 +402,8 @@
                     <div class="mr-2">
                         @auth
                         <div id="notification-bell-app">
-                            <notification-bell :user-id="{{ Auth::id() }}"></notification-bell>
+                            <notification-bell :user-id="{{ Auth::id() }}"
+                                :is-admin="@json(Auth::user()->hasRole('admin'))"></notification-bell>
                         </div>
                         @endauth
                     </div>
