@@ -38,9 +38,9 @@
     <td class="px-2 py-3 align-top">
         <form id="date-form-{{ $product->id }}" data-date-form action="{{ route('admin.product-approvals.publish-date.update', $product) }}" method="POST" class="flex items-center gap-1">
             @csrf @method('PATCH')
-            <div class="relative min-w-0 flex-1">
-                <span data-date-label class="block rounded-md px-1 py-2">{{ $product->published_at?->copy()->timezone('UTC')->format('M j, Y') ?? 'Set date' }}</span>
-                <input aria-label="Publish date for {{ $product->name }} (UTC)" type="date" name="published_at" value="{{ $product->published_at?->copy()->timezone('UTC')->format('Y-m-d') }}" required data-date-input class="approval-date absolute inset-0 w-full cursor-pointer rounded-md border-0 bg-transparent text-sm opacity-0 focus:opacity-100">
+            <div class="group relative min-w-0 flex-1">
+                <span data-date-label aria-hidden="true" class="block rounded-md px-1 py-2 underline decoration-dotted underline-offset-4 group-hover:decoration-solid">{{ $product->published_at?->copy()->timezone('UTC')->format('M j, Y') ?? 'Set date' }}</span>
+                <input aria-label="Edit publish date for {{ $product->name }} (UTC)" title="Edit publish date (UTC)" type="date" name="published_at" value="{{ $product->published_at?->copy()->timezone('UTC')->format('Y-m-d') }}" required data-date-input class="approval-date absolute inset-0 w-full cursor-pointer rounded-md border-0 bg-transparent text-sm opacity-0 focus:opacity-100">
             </div>
             <button type="submit" data-date-save hidden aria-label="Save publish date for {{ $product->name }}" class="rounded p-1 text-indigo-600 focus-visible:ring-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg></button>
         </form>

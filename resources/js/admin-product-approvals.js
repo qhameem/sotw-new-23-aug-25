@@ -133,6 +133,17 @@ function initializeApprovalTable() {
         const input = form.querySelector('[data-date-input]');
         const original = input.value;
         const row = form.closest('[data-product-row]');
+        input.addEventListener('click', event => {
+            input.focus();
+            if (!input.showPicker) return;
+
+            try {
+                input.showPicker();
+                event.preventDefault();
+            } catch (error) {
+                if (!(error instanceof DOMException)) throw error;
+            }
+        });
         const updateDate = () => {
             const changed = input.value !== original && input.validity.valid;
             form.querySelector('[data-date-save]').hidden = !changed;
