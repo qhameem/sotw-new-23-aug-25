@@ -33,6 +33,32 @@ class PricingEvidenceService
         return $evidence;
     }
 
+    public function supportsFreeOffer(string $source, string $quote): bool
+    {
+        $quote = Str::squish($quote);
+        if (! preg_match('/\bfree\b|(?:[$€£]|\b(?:USD|EUR|GBP)\s+)\s*0(?:[.,]00)?(?![\d.,])/iu', $quote)
+            || $this->isPreviewOnly($quote)) {
+            return false;
+        }
+
+        $source = Str::squish($source);
+        $offset = 0;
+        while (($match = strpos($source, $quote, $offset)) !== false) {
+            $context = mb_strcut($source, max(0, $match - 55), strlen($quote) + 200, 'UTF-8');
+            if (! $this->isPreviewOnly($context)) {
+                return true;
+            }
+            $offset = $match + strlen($quote);
+        }
+
+        return false;
+    }
+
+    private function isPreviewOnly(string $text): bool
+    {
+        return preg_match('/\b(?:free\s+(?:trial|preview|demo|sample)s?|try (?:it )?for free|watermarked\s+preview|preview\s+only|no\s+downloads?|downloads?\s+(?:require|are only available with)\s+(?:a\s+)?(?:payment|purchase|paid))\b/iu', $text) === 1;
+    }
+
     public function supportsCurrentFreemium(string $source, string $quote): bool
     {
         $quote = Str::squish($quote);
@@ -41,7 +67,7 @@ class PricingEvidenceService
         }
 
         $evidence = $this->extract($source);
-        if ($evidence['free_plan'] === []) {
+        if (! array_filter($evidence['free_plan'], fn (array $free) => ! $this->isPreviewOnly($free['context']))) {
             return false;
         }
 

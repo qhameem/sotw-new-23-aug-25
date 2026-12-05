@@ -11,8 +11,9 @@ class ProductSourceCollector
 {
     private const PATHS = ['pricing', 'faq', 'download', 'docs', 'about'];
 
-    public function collect(string $url, string $html, string $additional = ''): string
+    public function collect(string $url, string $html, string $additional = '', ?array &$recoveredHomepage = null): string
     {
+        $recoveredHomepage = null;
         $report = \App\Support\ExtractionReport::current();
         $report->record('source collection', 'Converting homepage and supporting pages to cleaned Markdown.');
         $markdown = app(ProductPageMarkdown::class);
@@ -34,6 +35,7 @@ class ProductSourceCollector
         if ($firecrawl->insufficient($pages[0]['markdown'])) {
             $result = $fallback($url);
             if ($result) {
+                $recoveredHomepage = $result;
                 $pages[0]['markdown'] = $result['markdown'];
                 $html = $result['html'] ?: $html;
             }

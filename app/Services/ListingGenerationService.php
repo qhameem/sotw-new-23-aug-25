@@ -231,6 +231,8 @@ class ListingGenerationService
                     $category = $this->canonicalPicks(self::classificationNames([$pick]), $available['pricing'])[0] ?? null;
                     $rejection = match (true) {
                         $category === null => 'category unavailable',
+                        mb_strtolower($category) === 'free' && ! $pricingEvidence->supportsFreeOffer($source, $quote)
+                            => 'source does not establish a usable free offer beyond a preview or trial',
                         mb_strtolower($category) === 'freemium' && ! $pricingEvidence->supportsCurrentFreemium($source, $quote)
                             => 'source does not establish a currently available paid tier alongside a free plan',
                         default => null,

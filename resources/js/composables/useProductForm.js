@@ -1340,7 +1340,7 @@ export function useProductForm() {
     }
     const unlockTagline = options.unlockTagline !== false;
 
-    if (typeof data.name === 'string' && data.name.trim() !== '') {
+    if (typeof data.name === 'string' && data.name.trim() !== '' && (!options.preserveName || !form.name?.trim())) {
       form.name = data.name.trim();
       unlockAutofillGroups('name');
       markAutofillFormReady();
@@ -2392,7 +2392,7 @@ export function useProductForm() {
           if (streamData.data?.error) addReport(streamData.data.error, 'error');
           if (isAdmin.value) useExtractionTimer().record(streamData.timing_scope || 'details', streamData.phase_timings || streamData.data?.phase_timings);
           if (streamData.data) {
-            applyAutofillPatch(streamData.data, { forceDescriptionOverwrite });
+            applyAutofillPatch(streamData.data, { forceDescriptionOverwrite, preserveName: true });
 
             if ((streamData.data.tagline && streamData.data.tagline.trim() !== '') || (streamData.data.tagline_detailed && streamData.data.tagline_detailed.trim() !== '')) {
               loadingStates.name = false;
@@ -2452,7 +2452,7 @@ export function useProductForm() {
 
       updateAutofillProgress('Applying extracted data to the form...', 91);
       receiveReport(data, 'details');
-      applyAutofillPatch(data, { forceDescriptionOverwrite });
+      applyAutofillPatch(data, { forceDescriptionOverwrite, preserveName: true });
 
       if (shouldFetchContent) {
         loadingStates.description = false;

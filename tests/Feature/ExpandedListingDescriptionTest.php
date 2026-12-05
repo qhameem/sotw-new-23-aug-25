@@ -209,6 +209,32 @@ it('accepts free pricing and rejects a freemium tag backed only by an upcoming p
         ->and($current['pricing'])->toBe([$freemium->id]);
 });
 
+it('keeps one-time pricing when the free offer is a watermarked preview', function () {
+    $type = Type::create(['name' => 'Pricing']);
+    $free = Category::factory()->create(['name' => 'Free']);
+    $oneTime = Category::factory()->create(['name' => 'One-time Payment']);
+    $free->types()->attach($type);
+    $oneTime->types()->attach($type);
+
+    $client = Mockery::mock(ListingAiClient::class);
+    $client->shouldReceive('prompt')->andReturn('classify');
+    $client->shouldReceive('json')->once()->with('classify')->andReturn([
+        'pricing' => [
+            ['name' => 'Free', 'quote' => 'Free Preview'],
+            ['name' => 'One-time Payment', 'quote' => '$4.99 one-time'],
+        ],
+        'categories' => [], 'use_cases' => [], 'best_for' => [], 'platforms' => [],
+        'suggestions' => ['categories' => [], 'use_cases' => []],
+    ]);
+    $service = new ListingGenerationService($client, new FactExtractorService($client), new PlatformDetector, new OutputValidator, new SeoTitleBuilder);
+    $result = (new ReflectionMethod($service, 'classify'))->invoke(
+        $service, '{}', 'Free Preview. One watermarked preview, no downloads. $4.99 one-time unlocks exports.', []
+    );
+
+    expect($result['pricing'])->toBe([$oneTime->id])
+        ->and($result['field_errors']['pricing'])->toBe('');
+});
+
 it('drops only the FAQ entry that fails twice and keeps the repaired body usable', function () {
     $body = expandedListingBody();
     $copied = 'Do I have to manually categorize every website?';

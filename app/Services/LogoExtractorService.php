@@ -373,7 +373,7 @@ class LogoExtractorService
                                 'Range' => 'bytes=0-32767'
                             ])->timeout(self::IMAGE_PROBE_TIMEOUT)
                                 ->get($c['url']);
-                            if ($response->successful()) {
+                            if ($response->successful() && $response->body() !== '') {
                                 $imageData = @getimagesizefromstring($response->body());
                                 if ($imageData) {
                                     $c['width'] = $imageData[0];
@@ -434,6 +434,9 @@ class LogoExtractorService
         $hasTier = [];
         foreach ($filtered as $c) {
             $hasTier[$c['tier']] = true;
+        }
+        if ($hasTier === []) {
+            return [];
         }
         $bestTierAvailable = min(array_keys($hasTier));
 

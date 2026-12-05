@@ -23,7 +23,7 @@ class ProductLogoResolver
         return $this->discoverReplacementLogoUrl($productUrl);
     }
 
-    public function discoverReplacementLogoUrl(?string $productUrl): ?string
+    public function discoverReplacementLogoUrl(?string $productUrl, ?string $html = null): ?string
     {
         $productUrl = is_string($productUrl) ? trim($productUrl) : null;
 
@@ -31,7 +31,9 @@ class ProductLogoResolver
             return null;
         }
 
-        $logoCandidates = $this->safeExtract(fn () => $this->logoExtractor->extract($productUrl));
+        $logoCandidates = filled($html)
+            ? $this->safeExtract(fn () => $this->logoExtractor->extract($productUrl, $html))
+            : [];
         $resolvedLogo = $this->firstUsableCandidate($logoCandidates);
 
         if ($resolvedLogo) {

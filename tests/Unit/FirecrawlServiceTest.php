@@ -14,7 +14,7 @@ function firecrawlTestResponse(): array
 {
     return ['success' => true, 'data' => [
         'markdown' => str_repeat('Product supports scheduled exports and team collaboration. ', 10),
-        'html' => '<html><title>Product</title><body>Rendered product</body></html>',
+        'rawHtml' => '<html><title>Product</title><body>Rendered product</body></html>',
         'metadata' => ['statusCode' => 200],
     ]];
 }
@@ -28,7 +28,7 @@ it('caches successful scrapes with provenance and authenticates requests', funct
     expect($service->scrape('https://8.8.8.8'))->toBe($first);
     Http::assertSentCount(1);
     Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer test-key')
-        && $request['formats'] === ['markdown', 'html']);
+        && $request['formats'] === ['markdown', 'rawHtml']);
 });
 
 it('does not call the provider when disabled or given a private URL', function () {

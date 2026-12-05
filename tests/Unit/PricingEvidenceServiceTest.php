@@ -29,6 +29,18 @@ class PricingEvidenceServiceTest extends TestCase
         $this->assertSame([], $service->supportingQuotes('Unknown category', $evidence));
     }
 
+    public function test_preview_only_offers_do_not_qualify_as_free(): void
+    {
+        $service = new PricingEvidenceService;
+        $source = "### Free Preview\nFree plan: one watermarked preview. No downloads.\n### Extension Pack\n$4.99 one-time.";
+        $this->assertFalse($service->supportsFreeOffer($source, 'Free Preview'));
+        $this->assertFalse($service->supportsFreeOffer($source, 'Free plan'));
+        $this->assertFalse($service->supportsFreeOffer($source, 'Free Forever'));
+        $this->assertFalse($service->supportsFreeOffer('Try for free.', 'Try for free'));
+        $this->assertTrue($service->supportsFreeOffer('Add to Chrome — Free Forever. Pro is coming.', 'Free Forever'));
+        $this->assertTrue($service->supportsFreeOffer('Free plan includes 5 downloadable assets per month.', 'Free plan'));
+    }
+
     public function test_current_freemium_requires_source_grounded_paid_evidence(): void
     {
         $service = new PricingEvidenceService;

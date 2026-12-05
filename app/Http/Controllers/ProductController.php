@@ -3393,6 +3393,9 @@ class ProductController extends Controller
             $response = $timings->measure('metadata', fn () => Http::timeout(5)->withHeaders([
                 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
             ])->get($url));
+            if (! $response->successful()) {
+                throw new \RuntimeException('Website metadata returned HTTP '.$response->status());
+            }
             $html = $response->body();
             $timings->measure('page validation', fn () => \App\Support\ExtractionPageGuard::assertUsable($html));
 
@@ -3412,7 +3415,7 @@ class ProductController extends Controller
 
             }
 
-            $faviconUrl = \App\Support\ExtractionReport::current()->attempt('initial logo', fn () => $timings->measure('logo', fn () => $this->productLogoResolver->discoverReplacementLogoUrl($url)));
+            $faviconUrl = \App\Support\ExtractionReport::current()->attempt('initial logo', fn () => $timings->measure('logo', fn () => $this->productLogoResolver->discoverReplacementLogoUrl($url, $html)));
 
             return response()->json([
                 'name' => \App\Support\ExtractionReport::current()->attempt('initial name', fn () => $timings->measure('name', fn () => $this->nameExtractor->extractFromHtml($html, $url)), ''),
@@ -4234,16 +4237,63 @@ class ProductController extends Controller
         }, '<html></html>');
     }
 
-    protected function generateSubmissionListing(string $url, string $html, string $name, string $additional): array
+    protected function generateSubmissionListing(string $url, string &$html, string $name, string $additional): array
     {
         $report = \App\Support\ExtractionReport::current();
-        $name = trim($name) ?: $report->attempt('product name', fn () => $this->nameExtractor->extractFromHtml($html, $url), (string) parse_url($url, PHP_URL_HOST));
-        $source = $report->attempt('source collection', fn () => app(\App\Services\ProductSourceCollector::class)->collect($url, $html, $additional), 'Source: '.$url."\n".strip_tags($html)."\n\nSource: Additional resources\n".$additional);
+        $recovered = null;
+        $source = $report->attempt(
+            'source collection',
+            function () use ($url, $html, $additional, &$recovered) {
+                return app(\App\Services\ProductSourceCollector::class)->collect($url, $html, $additional, $recovered);
+            },
+            'Source: '.$url."\n".strip_tags($html)."\n\nSource: Additional resources\n".$additional,
+        );
+        if (filled($recovered['html'] ?? null)) {
+            $html = $recovered['html'];
+        }
 
-        return $report->attempt('listing generation', fn () => app(\App\Services\ListingGenerationService::class)->generate($name, $source), [
+        $submittedName = $name;
+        $recoveredName = null;
+        if (blank($name) && $recovered !== null) {
+            $metadata = $recovered['metadata'] ?? [];
+            $recoveredName = $metadata['ogSiteName'] ?? $metadata['title'] ?? null;
+            if (is_string($recoveredName) && filled($recoveredName) && ! \App\Support\ExtractionPageGuard::isBlockedTitle($recoveredName)) {
+                $recoveredName = filled($metadata['ogSiteName'] ?? null) ? trim($recoveredName) : $this->nameExtractor->extract($recoveredName, $url);
+            } elseif (filled($recovered['html'] ?? null)) {
+                $recoveredName = $report->attempt('recovered product name', fn () => $this->nameExtractor->extractFromHtml($html, $url));
+            } else {
+                $recoveredName = null;
+            }
+        }
+
+        $name = trim($name) ?: ($recoveredName ?: $report->attempt('product name', fn () => $this->nameExtractor->extractFromHtml($html, $url), (string) parse_url($url, PHP_URL_HOST)));
+        $generation = $report->attempt('listing generation', fn () => app(\App\Services\ListingGenerationService::class)->generate($name, $source), [
             'generation_status' => 'draft', 'generation_noindex' => true, 'generation_review_required' => true,
             'generation_errors' => ['Listing generation failed; media and technology extraction continued.'],
         ]);
+
+        if ($recovered !== null && blank($submittedName)) {
+            $factName = $generation['facts_json']['product_name'] ?? null;
+            if (($recoveredName === null || $recoveredName === $this->nameExtractor->extract('', $url))
+                && is_string($factName) && filled($factName) && ! \App\Support\ExtractionPageGuard::isBlockedTitle($factName)) {
+                $recoveredName = trim($factName);
+            }
+            if (filled($recoveredName)) {
+                $generation['name'] = $recoveredName;
+                $report->record('recovered product name', 'Recovered a name for the submission form.', 'success');
+            }
+        }
+
+        $icon = $recovered['metadata']['favicon'] ?? null;
+        if (is_string($icon) && filled($icon)) {
+            $generation['favicon'] = $report->attempt('recovered favicon', function () use ($url, $icon) {
+                $resolved = app(\App\Services\ProductPageMarkdown::class)->resolveUrl($url, $icon);
+
+                return $resolved === null ? null : PublicUrlGuard::sanitizePublicHttpUrl($resolved);
+            });
+        }
+
+        return $generation;
     }
 
     public function discoverLogos(Request $request)
@@ -4320,10 +4370,10 @@ class ProductController extends Controller
             try {
                 $sendUpdate('Connecting to website...', 5, null, $fetchContent ? 'Analyzing page structure' : 'Finding additional logo options and links');
                 $htmlContent = $this->readSubmissionHomepage($url, $timings);
+                $generation = $fetchContent ? $this->generateSubmissionListing($url, $htmlContent, (string) $name, $additionalResourcesContext) : [];
                 $doc = new DOMDocument;
                 @$doc->loadHTML($htmlContent);
                 $autofillLinks = \App\Support\ExtractionReport::current()->attempt('pricing, social, and resource links', fn () => $this->extractAutofillLinksFromDocument($doc, $url), ['pricing_page_url' => null, 'x_account' => null, 'maker_links' => []]);
-                $generation = $fetchContent ? $this->generateSubmissionListing($url, $htmlContent, (string) $name, $additionalResourcesContext) : [];
                 foreach (($generation['field_errors'] ?? []) as $field => $issue) {
                     if ($issue) {
                         $report->record($field, $issue, 'warning');
@@ -4470,10 +4520,10 @@ class ProductController extends Controller
         try {
             // 3. Fetch HTML for content extraction with timeout
             $htmlContent = $this->readSubmissionHomepage($url, $timings);
+            $generation = $fetchContent ? $this->generateSubmissionListing($url, $htmlContent, (string) $name, $additionalResourcesContext) : [];
             $doc = new DOMDocument;
             @$doc->loadHTML($htmlContent);
             $autofillLinks = \App\Support\ExtractionReport::current()->attempt('pricing, social, and resource links', fn () => $this->extractAutofillLinksFromDocument($doc, $url), ['pricing_page_url' => null, 'x_account' => null, 'maker_links' => []]);
-            $generation = $fetchContent ? $this->generateSubmissionListing($url, $htmlContent, (string) $name, $additionalResourcesContext) : [];
             if ($generation !== []) {
                 \App\Support\ExtractionReport::current()->attempt('listing cache', fn () => \Illuminate\Support\Facades\Cache::put('product_listing:'.hash('sha256', Product::normalizeLink($url)), $generation, now()->addHour()));
             }

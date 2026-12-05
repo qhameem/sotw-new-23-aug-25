@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\ProductController;
 use App\Services\CategoryClassifier;
+use App\Services\ListingGenerationService;
 use App\Services\LogoExtractorService;
 use App\Services\ProductLogoResolver;
 use App\Services\ScreenshotService;
@@ -24,6 +25,62 @@ class ProductAutofillProgressTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('SaveGenie', $response->getData(true)['name']);
+    }
+
+    public function test_blocked_homepage_autofill_reuses_firecrawl_for_name_and_logo_in_both_responses(): void
+    {
+        config(['services.firecrawl.enabled' => true, 'services.firecrawl.api_key' => 'test-key']);
+        $url = 'https://8.8.8.8';
+        $icon = $url.'/brand.svg';
+        $recovered = '<html><head><title>StorePix | Store images</title><link rel="icon" href="/brand.svg"></head><body>StorePix</body></html>';
+        Http::fake([
+            'api.firecrawl.dev/*' => Http::response(['success' => true, 'data' => [
+                'markdown' => str_repeat('Design extension store screenshots. ', 15),
+                'rawHtml' => $recovered,
+                'metadata' => ['statusCode' => 200, 'ogSiteName' => 'StorePix'],
+            ]]),
+            $icon => Http::response('<svg xmlns="http://www.w3.org/2000/svg"></svg>', 200, ['Content-Type' => 'image/svg+xml']),
+            $url.'/' => Http::response('Access denied', 403),
+            $url => Http::response('Access denied', 403),
+            '*' => Http::response('', 404),
+        ]);
+        $this->mock(ListingGenerationService::class, fn ($mock) => $mock->shouldReceive('generate')->twice()
+            ->with('StorePix', \Mockery::on(fn ($source) => str_contains($source, 'Design extension store screenshots.')))
+            ->andReturn(['description' => '<p>Design screenshots for extension stores.</p>']));
+        $this->mock(TechStackDetectorService::class, fn ($mock) => $mock->shouldReceive('detect')->andReturn([]));
+
+        $request = fn () => Request::create('/', 'POST', ['url' => $url]);
+        $jsonResponse = app(ProductController::class)->processUrl($request());
+        $this->assertSame(200, $jsonResponse->getStatusCode());
+        $json = $jsonResponse->getData(true);
+
+        $stream = app(ProductController::class)->processUrlStream($request());
+        $output = '';
+        ob_start(function ($chunk) use (&$output) {
+            $output .= $chunk;
+
+            return '';
+        }, 1);
+        try {
+            $stream->sendContent();
+        } finally {
+            ob_end_clean();
+        }
+        $events = array_map(fn ($line) => json_decode($line, true, 512, JSON_THROW_ON_ERROR), explode("\n", trim($output)));
+        $streamed = end($events)['data'];
+        foreach ([$json, $streamed] as $data) {
+            $this->assertSame('StorePix', $data['name']);
+            $this->assertStringStartsWith('data:image/svg+xml;base64,', $data['logos'][0]);
+        }
+
+        $this->assertCount(1, Http::recorded(fn ($request) => str_contains($request->url(), 'api.firecrawl.dev')));
+    }
+
+    public function test_empty_logo_candidates_return_an_empty_list(): void
+    {
+        Http::fake(['*' => Http::response('', 404)]);
+
+        $this->assertSame([], app(LogoExtractorService::class)->extract('https://8.8.8.8', '<html></html>'));
     }
 
     public function test_progress_announces_media_work_before_the_service_runs(): void
