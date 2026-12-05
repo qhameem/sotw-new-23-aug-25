@@ -10,9 +10,6 @@ final class ProductSubmissionCategories
     private static function queries(): array
     {
         return [
-            'regularCategories' => Category::whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::SOFTWARE));
-            })->orderBy('name'),
             'pricingCategories' => Category::whereHas('types', function ($query) {
                 $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::PRICING));
             })->orderBy('name'),
@@ -47,9 +44,20 @@ final class ProductSubmissionCategories
             })
             ->all();
 
-        $groups['useCaseCategories'] = self::useCases($curated);
+        return [
+            'regularCategories' => self::softwareCategories($curated),
+            ...$groups,
+            'useCaseCategories' => self::useCases($curated),
+        ];
+    }
 
-        return $groups;
+    public static function softwareCategories(bool $curated): Collection
+    {
+        return Category::whereHas('types', fn ($types) => $types->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::SOFTWARE)))
+            ->availableForSubmission($curated)
+            ->orderBy('name')
+            ->get()
+            ->map(self::option(...));
     }
 
     public static function useCases(bool $curated): Collection

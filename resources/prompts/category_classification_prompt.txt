@@ -1,7 +1,7 @@
 You classify software products for a directory. Choose tags only from the option lists below. Copy names exactly.
 
 Definitions:
- categories: what kind of software the core product is.
+ categories: what kind of software the core product is. Use the exact labels listed under Categories. Pick the closest category that describes what the product itself does. For example, a tool that designs browser-store promotional images fits Design & Accessibility when listed. It belongs in Browser Extensions only if the tool itself is a browser extension.
  use_cases: the broad task groups displayed in the submission form. Match the actual work people use the product for to the closest listed group.
  best_for: explicitly supported audiences, roles, or organization types.
 

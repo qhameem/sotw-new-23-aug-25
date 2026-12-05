@@ -3,6 +3,7 @@
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Type;
+use App\Models\User;
 use App\Services\DescriptionRewriterService;
 use App\Services\FactExtractorService;
 use App\Services\ListingAiClient;
@@ -11,9 +12,11 @@ use App\Services\OutputValidator;
 use App\Services\PlatformDetector;
 use App\Services\SeoTitleBuilder;
 use App\Services\TaglineRewriterService;
+use App\Support\ExtractionReport;
 use App\Support\ListingDescription;
 use App\Support\ProductSubmissionCategories;
 use Database\Seeders\BroadUseCaseSeeder;
+use Spatie\Permission\Models\Role;
 
 function expandedListingBody(): array
 {
@@ -94,6 +97,51 @@ it('explains empty classification results and clears diagnostics for supported m
     $result = $method->invoke($service, '{}', 'Create football profiles. Free plan.', []);
     expect($result['field_errors'])->toBe(['categories' => '', 'useCases' => '', 'pricing' => '']);
     expect($result['categories'])->toHaveCount(1);
+});
+
+it('classifies categories using the eligible form labels and reports selected IDs', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::firstOrCreate(['name' => 'admin']));
+    request()->setUserResolver(fn () => $admin);
+
+    $type = Type::create(['name' => 'Software Categories']);
+    $formLabels = [
+        'Design' => 'Design & Accessibility',
+        'Marketing' => 'Marketing',
+        'Content Creation' => 'Content Creation',
+        'Photo & Video' => 'Photo & Video',
+        'Open-Source' => 'Open Source',
+    ];
+    foreach ($formLabels as $name => $label) {
+        Category::factory()->create(['name' => $name, 'submit_label' => $label, 'in_submission_plan' => true])
+            ->types()->attach($type);
+    }
+    Category::factory()->create(['name' => 'Screenshot Tools'])->types()->attach($type);
+    Category::factory()->create(['name' => 'Hidden Design', 'in_submission_plan' => true, 'submittable' => false])
+        ->types()->attach($type);
+    $options = ProductSubmissionCategories::load(curated: true)['regularCategories']->pluck('id', 'name');
+
+    $ranked = ['Screenshot Tools', 'Hidden Design', 'Open Source', 'Design & Accessibility', 'Content Creation', 'Marketing'];
+    $client = Mockery::mock(ListingAiClient::class);
+    $client->shouldReceive('prompt')->once()->withArgs(
+        fn ($file, $bindings) => $file === 'category_classification_prompt.txt'
+            && $bindings['{categories}'] === $options->except('Open Source')->keys()->implode(', ')
+    )->andReturn('classify');
+    $client->shouldReceive('json')->once()->with('classify')->andReturn([
+        'categories' => array_map(fn ($name) => ['name' => $name, 'quote' => 'Design store promotional images'], $ranked),
+        'use_cases' => [], 'best_for' => [], 'pricing' => [], 'platforms' => [],
+        'suggestions' => ['categories' => [], 'use_cases' => []],
+    ]);
+
+    $service = new ListingGenerationService($client, new FactExtractorService($client), new PlatformDetector, new OutputValidator, new SeoTitleBuilder);
+    $result = (new ReflectionMethod($service, 'classify'))->invoke($service, '{}', 'Design store promotional images.', []);
+    $report = ExtractionReport::current()->payload(request());
+
+    expect($result['categories'])->toBe([$options['Design & Accessibility'], $options['Content Creation'], $options['Marketing']])
+        ->and($report['extraction_report'][0]['stage'])->toBe('category classification')
+        ->and($report['extraction_report'][0]['message'])->toContain(
+            json_encode(['name' => 'Design & Accessibility', 'id' => $options['Design & Accessibility']])
+        );
 });
 
 it('offers the curated submission use cases and returns up to three eligible IDs in ranked order', function () {

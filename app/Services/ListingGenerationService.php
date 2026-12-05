@@ -183,9 +183,13 @@ class ListingGenerationService
         $names = function (string $type): array {
             return Category::whereHas('types', fn ($q) => $q->whereIn('name', CategoryTypeRegistry::namesFor($type)))->pluck('name')->all();
         };
-        $useCaseOptions = ProductSubmissionCategories::useCases(curated: Category::hasSubmissionPlan())->pluck('id', 'name');
+        $curated = Category::hasSubmissionPlan();
+        $categoryOptions = ProductSubmissionCategories::softwareCategories($curated)
+            ->reject(fn (array $option) => preg_replace('/[-_\s]+/u', ' ', mb_strtolower(trim($option['name']))) === 'open source')
+            ->pluck('id', 'name');
+        $useCaseOptions = ProductSubmissionCategories::useCases($curated)->pluck('id', 'name');
         $available = [
-            'categories' => $names(CategoryTypeRegistry::SOFTWARE), 'use_cases' => $useCaseOptions->keys()->all(),
+            'categories' => $categoryOptions->keys()->all(), 'use_cases' => $useCaseOptions->keys()->all(),
             'best_for' => $names(CategoryTypeRegistry::BEST_FOR), 'pricing' => $names(CategoryTypeRegistry::PRICING),
             'platforms' => $names(CategoryTypeRegistry::PLATFORM),
         ];
@@ -207,6 +211,15 @@ class ListingGenerationService
                     $picks[$key] = $this->canonicalPicks(self::classificationNames($result[$key]), $available[$key]);
                 }
                 $picks['use_cases'] = array_slice($picks['use_cases'], 0, 3);
+                $selectedCategories = array_map(
+                    fn (string $name) => ['name' => $name, 'id' => $categoryOptions->get($name)],
+                    $picks['categories'],
+                );
+                \App\Support\ExtractionReport::current()->record(
+                    'category classification',
+                    'Selected: '.json_encode($selectedCategories, JSON_UNESCAPED_UNICODE),
+                    $selectedCategories === [] ? 'warning' : 'success',
+                );
                 $pricingEvidence = app(PricingEvidenceService::class);
                 $acceptedPricing = [];
                 foreach ($result['pricing'] as $pick) {
@@ -248,7 +261,7 @@ class ListingGenerationService
                 }
 
                 return [
-                    'categories' => $ids($picks['categories']), 'useCases' => array_map(fn (string $name) => $useCaseOptions->get($name), $picks['use_cases']),
+                    'categories' => array_column($selectedCategories, 'id'), 'useCases' => array_map(fn (string $name) => $useCaseOptions->get($name), $picks['use_cases']),
                     'bestFor' => $ids($picks['best_for']), 'pricing' => $ids($picks['pricing']),
                     'platforms' => $ids($picks['platforms']),
                     'field_errors' => $fieldErrors,

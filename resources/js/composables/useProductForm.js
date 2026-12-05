@@ -1224,9 +1224,14 @@ export function useProductForm() {
 
   const applyTaxonomyAutofill = (data) => {
     if (curatedSubmission.value) {
+      const categories = availableCategoryIds(data.categories, globalFormState.allCategories.value);
+      const dropped = (data.categories || []).filter((id) => !categories.includes(id));
+      if (dropped.length) {
+        addReport(`Skipped category IDs unavailable in the form: ${dropped.join(', ')}`, 'warning');
+      }
       data = {
         ...data,
-        categories: availableCategoryIds(data.categories, globalFormState.allCategories.value),
+        categories,
         platforms: availableCategoryIds(data.platforms, globalFormState.allPlatforms.value),
         useCases: availableCategoryIds(data.useCases, globalFormState.allUseCases.value),
         bestFor: [],
@@ -1236,6 +1241,11 @@ export function useProductForm() {
     if (data.categories && data.categories.length > 0 && (!form.categories || form.categories.length === 0)) {
       form.categories = data.categories;
       console.log('Applied autofill categories:', data.categories);
+      const applied = data.categories.map((id) => {
+        const option = globalFormState.allCategories.value.find((category) => String(category.id) === String(id));
+        return option ? `${option.name} (#${id})` : `#${id}`;
+      });
+      addReport(`Applied categories: ${applied.join(', ')}`, 'success');
     }
 
     if (data.useCases && data.useCases.length > 0 && (!form.useCases || form.useCases.length === 0)) {
