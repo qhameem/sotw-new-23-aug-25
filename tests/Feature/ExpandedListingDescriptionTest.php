@@ -12,6 +12,8 @@ use App\Services\PlatformDetector;
 use App\Services\SeoTitleBuilder;
 use App\Services\TaglineRewriterService;
 use App\Support\ListingDescription;
+use App\Support\ProductSubmissionCategories;
+use Database\Seeders\BroadUseCaseSeeder;
 
 function expandedListingBody(): array
 {
@@ -50,6 +52,7 @@ it('maps expanded generation to the editor and persists every section without re
     $service = new ListingGenerationService($client, new FactExtractorService($client), new PlatformDetector, new OutputValidator, new SeoTitleBuilder);
     $generated = $service->generate('Example', 'Football career profiles.', ['platforms' => []]);
     expect($generated['description'])->toBe(ListingDescription::html($body));
+    expect($generated['tagline_detailed'])->toBe($generated['tagline']);
     expect($generated['generation_status'])->toBe('ready');
     expect($requestedPrompts)->toBe(['seo_fields_prompt.txt', 'category_classification_prompt.txt']);
     $stored = array_intersect_key($generated, array_flip(['summary', 'features', 'best_for_text', 'not_for_text', 'faq', 'description']));
@@ -91,6 +94,36 @@ it('explains empty classification results and clears diagnostics for supported m
     $result = $method->invoke($service, '{}', 'Create football profiles. Free plan.', []);
     expect($result['field_errors'])->toBe(['categories' => '', 'useCases' => '', 'pricing' => '']);
     expect($result['categories'])->toHaveCount(1);
+});
+
+it('offers the curated submission use cases and returns up to three eligible IDs in ranked order', function () {
+    $this->seed(BroadUseCaseSeeder::class);
+    $useCaseType = Type::where('name', 'Use Case')->firstOrFail();
+    $legacy = Category::factory()->create(['name' => 'Stem Separation', 'in_submission_plan' => true]);
+    $legacy->types()->attach($useCaseType);
+    Category::where('slug', 'audio-video-use-cases')->update(['submit_label' => 'Audio & Video Work']);
+    Category::where('slug', 'desktop-customization')->update(['submittable' => false]);
+    $formOptions = ProductSubmissionCategories::load(curated: true)['useCaseCategories']->pluck('id', 'name');
+
+    $rankedNames = ['Stem Separation', 'Desktop Customization', 'Writing & Editing', 'Audio & Video Work', 'Software Development', 'Sales & Outreach'];
+    $client = Mockery::mock(ListingAiClient::class);
+    $client->shouldReceive('prompt')->once()->withArgs(function ($file, $bindings) use ($formOptions) {
+        return $file === 'category_classification_prompt.txt'
+            && $bindings['{useCases}'] === $formOptions->keys()->implode(', ');
+    })->andReturn('classify');
+    $client->shouldReceive('json')->once()->with('classify')->andReturn([
+        'categories' => [], 'best_for' => [], 'pricing' => [], 'platforms' => [],
+        'use_cases' => array_map(fn ($name) => ['name' => $name, 'quote' => 'Guitar practice'], $rankedNames),
+        'suggestions' => ['categories' => [], 'use_cases' => ['Music Practice']],
+    ]);
+
+    $service = new ListingGenerationService($client, new FactExtractorService($client), new PlatformDetector, new OutputValidator, new SeoTitleBuilder);
+    $result = (new ReflectionMethod($service, 'classify'))->invoke($service, '{}', 'Guitar practice', []);
+
+    expect($formOptions)->toHaveCount(12)
+        ->and($result['useCases'])->toBe([
+            $formOptions['Writing & Editing'], $formOptions['Audio & Video Work'], $formOptions['Software Development'],
+        ])->and($result['suggestedUseCases'])->toBe([]);
 });
 
 it('validates expanded output shapes and escapes generated HTML', function () {

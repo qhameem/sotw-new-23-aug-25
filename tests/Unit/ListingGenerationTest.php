@@ -9,20 +9,32 @@ use App\Services\OutputValidator;
 use App\Services\PlatformDetector;
 use App\Services\ProductSourceCollector;
 use App\Services\SeoTitleBuilder;
+use App\Services\TaglineRewriterService;
 use App\Support\ProductDescriptionTemplates;
 use Illuminate\Support\Facades\Http;
 
-it('validates generated taglines against the 140 character limit', function () {
+it('accepts short taglines and enforces the generation ceiling separately', function () {
     $validator = new OutputValidator;
 
-    foreach ([40, 70, 72, 75, 140] as $length) {
-        expect($validator->text('tagline', str_repeat('a', $length)))->toBe([]);
-    }
+    expect($validator->text('generated_tagline', 'Monitor website uptime'))->toBe([])
+        ->and($validator->text('generated_tagline', str_repeat('é', 60)))->toBe([])
+        ->and($validator->text('generated_tagline', str_repeat('é', 61)))->not->toBeEmpty()
+        ->and($validator->text('generated_tagline', '  '))->not->toBeEmpty()
+        ->and($validator->text('tagline', 'Monitor website uptime'))->toBe([])
+        ->and($validator->text('tagline', str_repeat('a', 140)))->toBe([])
+        ->and($validator->text('tagline', str_repeat('a', 141)))->not->toBeEmpty();
+});
 
-    foreach ([39, 141] as $length) {
-        expect($validator->text('tagline', str_repeat('a', $length)))
-            ->toContain("tagline must be 40 to 140 characters; got $length.");
-    }
+it('skips copied Markdown headings and overlong tagline candidates', function () {
+    $client = Mockery::mock(ListingAiClient::class)->makePartial();
+    $client->shouldReceive('json')->once()
+        ->withArgs(fn ($prompt) => str_contains($prompt, 'at most 60 characters'))
+        ->andReturn(['candidates' => ['Website uptime monitoring', str_repeat('a', 61), 'Monitor website uptime']]);
+    app()->instance(ListingAiClient::class, $client);
+
+    expect(app(TaglineRewriterService::class)->rewriteFromFacts(
+        'Example', ['evidence' => ['purpose' => 'Monitor website availability']], "# Website uptime monitoring\n"
+    ))->toBe('Monitor website uptime');
 });
 
 it('accepts ending words while still rejecting banned copy', function () {

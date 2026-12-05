@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Support\CategoryTypeRegistry;
+use App\Support\ProductSubmissionCategories;
 
 class ListingGenerationService
 {
@@ -39,6 +40,7 @@ class ListingGenerationService
         if ($tagline !== null) {
             $report->record('tagline', 'Validated tagline: '.$tagline, 'success');
             $base['tagline'] = $tagline;
+            $base['tagline_detailed'] = $tagline;
             $provider = $taglineService->listingProvider();
             if ($provider) {
                 $base['tagline_generation'] = $this->generationAttribution($provider);
@@ -123,7 +125,7 @@ class ListingGenerationService
             if ($errors === []) {
                 if ($kind === 'tagline') {
                     foreach ($result['candidates'] as $candidate) {
-                        if (is_string($candidate) && $this->validator->text('tagline', $candidate, $source) === []) {
+                        if (is_string($candidate) && $this->validator->text('generated_tagline', $candidate, $source) === []) {
                             return $candidate;
                         }
                     }
@@ -181,8 +183,9 @@ class ListingGenerationService
         $names = function (string $type): array {
             return Category::whereHas('types', fn ($q) => $q->whereIn('name', CategoryTypeRegistry::namesFor($type)))->pluck('name')->all();
         };
+        $useCaseOptions = ProductSubmissionCategories::useCases(curated: Category::hasSubmissionPlan())->pluck('id', 'name');
         $available = [
-            'categories' => $names(CategoryTypeRegistry::SOFTWARE), 'use_cases' => $names(CategoryTypeRegistry::USE_CASE),
+            'categories' => $names(CategoryTypeRegistry::SOFTWARE), 'use_cases' => $useCaseOptions->keys()->all(),
             'best_for' => $names(CategoryTypeRegistry::BEST_FOR), 'pricing' => $names(CategoryTypeRegistry::PRICING),
             'platforms' => $names(CategoryTypeRegistry::PLATFORM),
         ];
@@ -203,6 +206,7 @@ class ListingGenerationService
                     }
                     $picks[$key] = $this->canonicalPicks(self::classificationNames($result[$key]), $available[$key]);
                 }
+                $picks['use_cases'] = array_slice($picks['use_cases'], 0, 3);
                 foreach ($result['pricing'] as $pick) {
                     if (! is_array($pick)) {
                         continue;
@@ -231,7 +235,7 @@ class ListingGenerationService
                 }
 
                 return [
-                    'categories' => $ids($picks['categories']), 'useCases' => $ids($picks['use_cases']),
+                    'categories' => $ids($picks['categories']), 'useCases' => array_map(fn (string $name) => $useCaseOptions->get($name), $picks['use_cases']),
                     'bestFor' => $ids($picks['best_for']), 'pricing' => $ids($picks['pricing']),
                     'platforms' => $ids($picks['platforms']),
                     'field_errors' => $fieldErrors,

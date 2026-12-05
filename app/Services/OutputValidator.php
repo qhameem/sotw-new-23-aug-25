@@ -4,11 +4,22 @@ namespace App\Services;
 
 class OutputValidator
 {
+    public const GENERATED_TAGLINE_MAX = 60;
+
     public function text(string $field, string $value, string $source = ''): array
     {
         $errors = [];
         $length = mb_strlen($value);
-        $limits = ['tagline' => [40, 140], 'seo_title' => [50, 70]];
+        $limits = ['seo_title' => [50, 70]];
+        if (in_array($field, ['tagline', 'generated_tagline'], true)) {
+            $max = $field === 'generated_tagline' ? self::GENERATED_TAGLINE_MAX : 140;
+            if (blank($value)) {
+                $errors[] = 'tagline must not be blank.';
+            } elseif ($length > $max) {
+                $errors[] = "tagline must be at most {$max} characters; got {$length}.";
+            }
+            $field = 'tagline';
+        }
         if (isset($limits[$field]) && ($length < $limits[$field][0] || $length > $limits[$field][1])) {
             $errors[] = "$field must be {$limits[$field][0]} to {$limits[$field][1]} characters; got $length.";
         }

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Category;
+use Illuminate\Support\Collection;
 
 final class ProductSubmissionCategories
 {
@@ -11,9 +12,6 @@ final class ProductSubmissionCategories
         return [
             'regularCategories' => Category::whereHas('types', function ($query) {
                 $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::SOFTWARE));
-            })->orderBy('name'),
-            'useCaseCategories' => Category::whereHas('types', function ($query) {
-                $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::USE_CASE));
             })->orderBy('name'),
             'pricingCategories' => Category::whereHas('types', function ($query) {
                 $query->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::PRICING));
@@ -29,14 +27,13 @@ final class ProductSubmissionCategories
 
     public static function load(bool $curated): array
     {
-        return collect(self::queries())
+        $groups = collect(self::queries())
             ->map(function ($query, $group) use ($curated) {
                 if ($curated && $group === 'bestForCategories') {
                     return collect();
                 }
 
-                $categories = $query->availableForSubmission($curated && $group !== 'pricingCategories')->when($curated && $group === 'useCaseCategories', fn ($options) => $options
-                    ->whereIn('categories.slug', array_keys(BroadUseCases::GROUPS)))->get();
+                $categories = $query->availableForSubmission($curated && $group !== 'pricingCategories')->get();
                 if ($group === 'pricingCategories') {
                     $categories->loadCount('products');
                     $categories = $categories->sort(function ($a, $b) {
@@ -46,11 +43,27 @@ final class ProductSubmissionCategories
                     })->values();
                 }
 
-                return $categories->map(fn (Category $category) => [
-                    'id' => $category->id,
-                    'name' => $category->submission_name,
-                ]);
+                return $categories->map(self::option(...));
             })
             ->all();
+
+        $groups['useCaseCategories'] = self::useCases($curated);
+
+        return $groups;
+    }
+
+    public static function useCases(bool $curated): Collection
+    {
+        return Category::whereHas('types', fn ($types) => $types->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::USE_CASE)))
+            ->availableForSubmission($curated)
+            ->when($curated, fn ($options) => $options->whereIn('categories.slug', array_keys(BroadUseCases::GROUPS)))
+            ->orderBy('name')
+            ->get()
+            ->map(self::option(...));
+    }
+
+    private static function option(Category $category): array
+    {
+        return ['id' => $category->id, 'name' => $category->submission_name];
     }
 }

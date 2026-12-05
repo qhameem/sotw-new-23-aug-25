@@ -2716,6 +2716,7 @@ export function useProductForm() {
 
       const { data } = await axios.post('/api/generate-tagline', {
         url: linkValue,
+        name: form.name || '',
         description: (descriptionText || form.tagline || form.name || 'Product website').slice(0, 5000),
         draft_uuid: draftUuid,
         ...(isAdmin.value && provider ? { provider } : {}),
@@ -2725,7 +2726,8 @@ export function useProductForm() {
         throw new Error('The tagline response was empty.');
       }
 
-      form.tagline = data.tagline.slice(0, 140);
+      form.tagline = data.tagline;
+      form.tagline_detailed = data.tagline;
       if (data.ai_provider && data.ai_model) {
         form.tagline_generation = {
           provider: data.ai_provider,
