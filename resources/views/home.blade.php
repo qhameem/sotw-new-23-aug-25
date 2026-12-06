@@ -137,7 +137,7 @@
 
     @if($isWeeklyListing)
         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-4 pt-2">
-            <h1 class="text-[24px] font-semibold text-gray-900">{{ request()->routeIs('home') ? 'Top SaaS tools of the week' : 'Top products of the week' }}</h1>
+            <h1 class="text-[24px] font-semibold text-gray-900">Top products of the week</h1>
             @if(!empty($nextLaunchTime))
                 @php
                     $remainingSeconds = max(0, strtotime($nextLaunchTime) - time());
@@ -153,10 +153,8 @@
     @endif
 
     @if(request()->routeIs('home'))
-        <p class="max-w-prose px-4 pb-4 text-sm leading-relaxed text-gray-700">
+        <p class="px-4 pb-4 text-sm leading-relaxed text-gray-700">
             Discover and launch SaaS tools on Software on the Web. Browse this week’s launches below.
-            New listings get a chance to be seen, and community activity helps rank established listings.
-            Paid placements are marked as promoted.
             <a href="{{ route('about') }}#how-rankings-work" class="underline underline-offset-2">How rankings work</a>.
         </p>
     @endif

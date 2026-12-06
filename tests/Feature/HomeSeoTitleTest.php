@@ -25,7 +25,7 @@ test('home route uses configured seo meta title', function () {
         ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    $response->assertSeeInOrder(['Top SaaS tools of the week', 'Weekly heading fixture']);
+    $response->assertSeeInOrder(['Top products of the week', 'Weekly heading fixture']);
     $html = $response->getContent();
 
     expect(preg_match_all('/<h1\b/i', $html))->toBe(1)
