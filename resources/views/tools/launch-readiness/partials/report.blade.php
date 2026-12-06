@@ -1,33 +1,11 @@
 @php
     $summary = $report['summary'] ?? [];
-    $scoreClasses = static function (?int $score): string {
-        if ($score === null) {
-            return 'border-slate-200 bg-slate-50 text-slate-900';
-        }
-
-        return match (true) {
-            $score >= 90 => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-            $score >= 75 => 'border-amber-200 bg-amber-50 text-amber-700',
-            default => 'border-[#f4d4a2] bg-[#fff8eb] text-[#cf7f08]',
-        };
-    };
-
-    $launchScore = isset($report['launch_score']) ? (int) $report['launch_score'] : null;
-    $seoScore = isset($report['seo_score']) ? (int) $report['seo_score'] : null;
-    $aiScore = isset($report['ai_score']) ? (int) $report['ai_score'] : null;
-    $awaitingScan = empty($summary['final_url']);
-    $topScoreClasses = static function (?int $score, bool $awaitingScan): string {
-        if ($awaitingScan || $score === null) {
-            return 'border-[3px] border-solid border-gray-200 bg-slate-50 text-slate-500';
-        }
-
-        return match (true) {
-            $score >= 90 => 'border-[3px] border-solid border-emerald-700 bg-emerald-50 text-emerald-700',
-            $score >= 75 => 'border-[3px] border-solid border-amber-600 bg-amber-50 text-amber-700',
-            $score >= 55 => 'border-[3px] border-solid border-orange-500 bg-orange-50 text-orange-600',
-            default => 'border-[3px] border-solid border-rose-500 bg-rose-50 text-rose-600',
-        };
-    };
+    $launchScore = $report['launch_score'] ?? null;
+    $categoryScores = [
+        'SEO' => $report['seo_score'] ?? null,
+        'AI content signals' => $report['ai_score'] ?? null,
+        'Trust' => $report['trust_score'] ?? null,
+    ];
     $completedChecks = (int) (($report['passed_checks'] ?? 0) + ($report['warning_checks'] ?? 0) + ($report['failed_checks'] ?? 0));
     $scannedAt = !empty($summary['scanned_at']) ? \Illuminate\Support\Carbon::parse($summary['scanned_at']) : null;
     $totalTestTimeSeconds = isset($summary['total_test_time_seconds']) ? (float) $summary['total_test_time_seconds'] : null;
@@ -137,48 +115,38 @@
         </section>
     @else
     <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-200/60 sm:p-6">
-        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div class="flex min-w-0 flex-1 items-center gap-4">
-                <div class="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-full {{ $topScoreClasses($launchScore, $awaitingScan) }} text-3xl font-bold">
-                    {{ $launchScore ?? 0 }}
-                    <span class="text-xs font-medium">/ 100</span>
-                </div>
-                <div class="min-w-0">
-                    <p x-cloak x-show="submitting" class="text-lg font-semibold text-slate-900">Running tests...</p>
-                    <p x-show="!submitting" class="text-lg font-semibold text-slate-900">{{ $report['status_label'] ?? 'Awaiting scan' }}</p>
-                    <p x-cloak x-show="submitting" class="mt-0.5 text-xs leading-5 text-slate-400">
-                        Fetching the page and running checks…
-                    </p>
-                    <p x-show="!submitting" class="mt-0.5 text-xs leading-5 text-slate-400">
-                        {{ ($summary['fatal_error'] ?? null) ?: ($postScanSummary !== '' ? $postScanSummary : 'Enter a URL and run an audit.') }}
-                    </p>
-                    @if(!empty($summary['final_url']))
-                        @isset($summary['html_bytes'], $summary['page_fetch_seconds'])
-                            <p class="mt-1 text-xs text-slate-600">Page fetch {{ $summary['page_fetch_seconds'] }}s · HTML {{ number_format($summary['html_bytes'] / 1024, 1) }} KiB</p>
-                        @endisset
-                        <p class="mt-1 break-all text-xs text-slate-600">Submitted: {{ $summary['submitted_url'] ?? $summary['normalized_url'] ?? $summary['final_url'] }}</p>
-                        <p class="mt-1 break-all text-xs text-slate-600">Final: {{ $summary['final_url'] }}</p>
-                    @endif
-                </div>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-3 sm:flex-nowrap">
+            <x-launch-readiness-score-gauge :score="$launchScore" label="Overall launch score" prominent />
+            <div class="min-w-0">
+                <p x-cloak x-show="submitting" class="text-lg font-semibold text-slate-900">Running tests...</p>
+                <p x-show="!submitting" class="text-lg font-semibold text-slate-900">{{ $report['status_label'] ?? 'Awaiting scan' }}</p>
+                <p x-cloak x-show="submitting" class="mt-0.5 text-xs leading-5 text-slate-400">
+                    Fetching the page and running checks…
+                </p>
+                <p x-show="!submitting" class="mt-0.5 text-xs leading-5 text-slate-400">
+                    {{ ($summary['fatal_error'] ?? null) ?: ($postScanSummary !== '' ? $postScanSummary : 'Enter a URL and run an audit.') }}
+                </p>
+                @if(!empty($summary['final_url']))
+                    @isset($summary['html_bytes'], $summary['page_fetch_seconds'])
+                        <p class="mt-1 text-xs text-slate-600">Page fetch {{ $summary['page_fetch_seconds'] }}s · HTML {{ number_format($summary['html_bytes'] / 1024, 1) }} KiB</p>
+                    @endisset
+                    <p class="mt-1 break-all text-xs text-slate-600">Submitted: {{ $summary['submitted_url'] ?? $summary['normalized_url'] ?? $summary['final_url'] }}</p>
+                    <p class="mt-1 break-all text-xs text-slate-600">Final: {{ $summary['final_url'] }}</p>
+                @endif
             </div>
-
         </div>
 
         @if(!empty($summary['final_url']))
-            <div class="mt-5 grid gap-2.5 sm:grid-cols-3">
-                <div class="rounded-xl border px-3 py-2.5 {{ $scoreClasses($launchScore) }}">
-                    <p class="text-[11px] uppercase tracking-[0.18em] text-slate-400">Launch</p>
-                    <p class="mt-1.5 text-xl font-semibold">{{ $launchScore }}</p>
-                </div>
-                <div class="rounded-xl border px-3 py-2.5 {{ $scoreClasses($seoScore) }}">
-                    <p class="text-[11px] uppercase tracking-[0.18em] text-slate-400">SEO</p>
-                    <p class="mt-1.5 text-xl font-semibold">{{ $seoScore }}</p>
-                </div>
-                <div class="rounded-xl border px-3 py-2.5 {{ $scoreClasses($aiScore) }}">
-                    <p class="text-[11px] uppercase tracking-[0.18em] text-slate-400">AI content signals</p>
-                    <p class="mt-1.5 text-xl font-semibold">{{ $aiScore }}</p>
-                </div>
-            </div>
+            <dl class="mt-5 grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-200 pt-4">
+                @foreach($categoryScores as $label => $score)
+                    <div class="flex min-w-0 flex-col items-center justify-between gap-2 px-2 text-center sm:px-4">
+                        <dt class="text-xs font-semibold text-slate-700 sm:text-sm">{{ $label }}</dt>
+                        <dd class="flex w-full justify-center">
+                            <x-launch-readiness-score-gauge :score="$score" :label="$label" />
+                        </dd>
+                    </div>
+                @endforeach
+            </dl>
 
         @endif
     </section>
