@@ -4,8 +4,8 @@
             $check['id'] = "readiness-check-{$categoryIndex}-{$checkIndex}";
             $check['category_index'] = $categoryIndex;
             $check['category_label'] = $category['label'];
-            $check['empty_alt'] = 0;
-            if (($check['key'] ?? null) === 'image_alt_text' && preg_match('/^0 of \d+ images have no alt attribute\. (\d+) have empty alt text\./', $check['summary'] ?? '', $matches)) {
+            $check['empty_alt'] = (int) ($check['meta']['empty_alt_to_review'] ?? 0);
+            if (($check['key'] ?? null) === 'image_alt_text' && !isset($check['meta']['empty_alt_to_review']) && preg_match('/^0 of \d+ images have no alt attribute\. (\d+) have empty alt text\./', $check['summary'] ?? '', $matches)) {
                 $check['empty_alt'] = (int) $matches[1];
             }
             $check['broken_links'] = collect($check['meta']['evidence'] ?? [])
@@ -21,11 +21,13 @@
         'fail' => 'fail',
         'warning' => 'warning',
         'pass' => 'pass',
+        'info' => 'info',
         default => 'pending',
     });
     $warnings = $groups->get('warning', collect())->sortByDesc('broken_links')->values();
     $errors = $groups->get('fail', collect());
     $passed = $groups->get('pass', collect());
+    $info = $groups->get('info', collect());
     $pending = $groups->get('pending', collect());
     $blockers = $checks->filter(fn ($check) => !empty($check['meta']['launch_blocker']));
     $priority = $errors->concat($warnings)
@@ -165,8 +167,8 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by check status">
-            @foreach(['all' => ['All', $checks], 'warning' => ['Warnings', $warnings], 'fail' => ['Errors', $errors], 'pass' => ['Passed', $passed], 'pending' => ['Incomplete', $pending]] as $value => [$label, $items])
-                @continue($value === 'pending' && $items->isEmpty())
+            @foreach(['all' => ['All', $checks], 'warning' => ['Warnings', $warnings], 'fail' => ['Errors', $errors], 'pass' => ['Passed', $passed], 'info' => ['Info', $info], 'pending' => ['Incomplete', $pending]] as $value => [$label, $items])
+                @continue(in_array($value, ['info', 'pending'], true) && $items->isEmpty())
                 <button type="button" @click="status = @js($value)" :aria-pressed="status === @js($value)"
                     class="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white">
                     {{ $label }} {{ $items->count() }}
@@ -181,7 +183,7 @@
         </select>
     </div>
 
-    @foreach(['fail' => ['Errors', $errors], 'warning' => ['Warnings', $warnings], 'pending' => ['Incomplete checks', $pending]] as $value => [$label, $items])
+    @foreach(['fail' => ['Errors', $errors], 'warning' => ['Warnings', $warnings], 'info' => ['Informational checks', $info], 'pending' => ['Incomplete checks', $pending]] as $value => [$label, $items])
         @continue($items->isEmpty())
         <section x-show="(status === 'all' || status === @js($value)) && (!category || @js($items->pluck('category_index')->map(fn ($index) => (string) $index)->unique()->values()->all()).includes(category))"
             class="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -221,7 +223,7 @@
         </section>
     @endif
 
-    <p x-cloak x-show="!@js($checks->map(fn ($check) => [(string) $check['category_index'], in_array($check['status'] ?? null, ['pass', 'warning', 'fail'], true) ? $check['status'] : 'pending'])->values()->all()).some(([index, result]) => (!category || category === index) && (status === 'all' || status === result))"
+    <p x-cloak x-show="!@js($checks->map(fn ($check) => [(string) $check['category_index'], in_array($check['status'] ?? null, ['pass', 'warning', 'fail', 'info'], true) ? $check['status'] : 'pending'])->values()->all()).some(([index, result]) => (!category || category === index) && (status === 'all' || status === result))"
         class="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">No checks match these filters.</p>
 
     @if($socialImage)

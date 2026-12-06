@@ -57,38 +57,39 @@
 
         @include('tools.launch-readiness.partials.analyze-form', ['submittedUrl' => old('url')])
 
-        @if(($recentHistory ?? collect())->isNotEmpty())
-            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600" x-data
-                x-init="
-                    const row = $el;
-                    const fifth = $refs.fifthScan;
-                    if (fifth) {
-                        const update = () => {
-                            fifth.hidden = false;
-                            fifth.hidden = fifth.offsetTop !== row.firstElementChild.offsetTop
-                                && fifth.getBoundingClientRect().top >= row.firstElementChild.getBoundingClientRect().bottom;
-                        };
-                        const observer = new ResizeObserver(update);
-                        observer.observe(row);
-                        document.fonts.ready.then(update);
-                    }
-                ">
-                <a href="{{ route('launch-readiness.history', ['toolSlug' => $toolSlug]) }}" class="font-semibold underline underline-offset-2">Recent public scans</a>
-                @foreach($recentHistory->take(5) as $scan)
-                    @php
-                        $host = parse_url($scan->final_url ?: $scan->submitted_url, PHP_URL_HOST);
-                        $label = preg_replace('/^www\./i', '', $host ?: $scan->submitted_url);
-                    @endphp
-                    <span @if($loop->iteration === 5) x-ref="fifthScan" hidden @endif
-                        class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 [&[hidden]]:hidden">
-                        <span class="h-3.5 w-3.5 shrink-0">
-                            @include('tools.launch-readiness.partials.scan-favicon', ['iconScan' => $scan])
-                        </span>
-                        <span class="truncate">{{ $label }}</span>
-                        @include('tools.launch-readiness.partials.score-ring', ['score' => $scan->launch_score, 'compact' => true])
-                    </span>
-                @endforeach
-            </div>
+        @if($recentHistory->isNotEmpty())
+            <section aria-labelledby="recent-public-scans">
+                <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                    <h2 id="recent-public-scans" class="text-base font-semibold text-slate-900">Recent public scans</h2>
+                    <a href="{{ route('launch-readiness.history', ['toolSlug' => $toolSlug]) }}"
+                        class="text-sm font-medium text-slate-700 underline underline-offset-4 hover:text-slate-950">View all scans</a>
+                </div>
+
+                <ul class="grid gap-3 md:grid-cols-3">
+                    @foreach($recentHistory as $scan)
+                        @php
+                            $host = parse_url($scan->final_url ?: $scan->submitted_url, PHP_URL_HOST);
+                            $domain = preg_replace('/^www\./i', '', $host ?: $scan->submitted_url);
+                            $pageTitle = trim((string) ($scan->audit_payload['summary']['page_title'] ?? ''));
+                        @endphp
+                        <li class="min-w-0">
+                            <a href="{{ route('launch-readiness.results.show', ['toolSlug' => $toolSlug, 'toolScan' => $scan]) }}"
+                                class="group flex h-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600">
+                                <span class="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
+                                    @include('tools.launch-readiness.partials.scan-favicon', ['iconScan' => $scan])
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-semibold text-slate-900 group-hover:underline">{{ $pageTitle ?: $domain }}</span>
+                                    @if($pageTitle !== '' && strcasecmp($pageTitle, $domain) !== 0)
+                                        <span class="block truncate text-xs text-slate-600">{{ $domain }}</span>
+                                    @endif
+                                </span>
+                                @include('tools.launch-readiness.partials.score-ring', ['score' => $scan->launch_score])
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
         @endif
 
         <p x-cloak x-show="submitting" role="status" class="sr-only">Analyzing...</p>

@@ -40,7 +40,7 @@
 
         <div x-ref="reportContainer" x-show="!submitting" aria-live="polite">
             @unless($scan?->status_label === 'Waiting to render')
-                @include('tools.launch-readiness.partials.report', ['report' => $report])
+                @include('tools.launch-readiness.partials.report', ['report' => $report, 'markdownUrl' => route('launch-readiness.results.markdown', ['toolSlug' => request()->route('toolSlug'), 'toolScan' => $scan])])
             @endunless
         </div>
 

@@ -77,6 +77,45 @@ class LaunchReadinessToolTest extends TestCase
         $response->assertSee('Meta Information');
     }
 
+    public function test_launch_readiness_homepage_shows_three_latest_completed_public_sites(): void
+    {
+        $slug = app(ToolSettings::class)->slug(ToolSettings::LAUNCH_READINESS_KEY);
+
+        foreach ([
+            ['fourth', 'fourth.example', 'Good score', true],
+            ['older', 'first.example', 'Good score', true],
+            ['third', 'third.example', 'Good score', true],
+            ['second', 'second.example', 'Good score', true],
+            ['first', 'www.first.example', 'Good score', true],
+            ['unlisted', 'unlisted.example', 'Good score', false],
+            ['pending', 'first.example', 'Waiting to render', true],
+        ] as $index => [$token, $host, $status, $public]) {
+            ToolScan::query()->create([
+                'tool_key' => ToolSettings::LAUNCH_READINESS_KEY,
+                'result_token' => $token.'-homepage-scan-token',
+                'submitted_url' => 'https://'.$host,
+                'normalized_url' => 'https://'.$host,
+                'final_url' => 'https://'.$host,
+                'final_host' => $host,
+                'status_label' => $status,
+                'save_to_history' => $public,
+                'launch_score' => 86,
+                'audit_payload' => ['summary' => ['page_title' => ucfirst($token).' site']],
+                'scanned_at' => now()->subMinutes(10 - $index),
+            ]);
+        }
+
+        $response = $this->get(route('launch-readiness.index', ['toolSlug' => $slug]))->assertOk();
+        $response->assertSeeInOrder(['Recent public scans', 'First site', 'Second site', 'Third site']);
+        $response->assertSee(route('launch-readiness.results.show', [
+            'toolSlug' => $slug,
+            'toolScan' => 'first-homepage-scan-token',
+        ]));
+        foreach (['fourth', 'older', 'unlisted', 'pending'] as $token) {
+            $response->assertDontSee($token.'-homepage-scan-token');
+        }
+    }
+
     public function test_launch_readiness_homepage_links_checks_to_guide_pages(): void
     {
         $slug = app(ToolSettings::class)->slug(ToolSettings::LAUNCH_READINESS_KEY);
@@ -158,6 +197,14 @@ class LaunchReadinessToolTest extends TestCase
         $resultResponse->assertSee('Filter by category');
         $resultResponse->assertSee('Fix prompt');
         $resultResponse->assertSee('Copy prompt');
+        $resultResponse->assertSee('Download Markdown');
+        $this->get(route('launch-readiness.results.markdown', ['toolSlug' => $slug, 'toolScan' => $scan]))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/markdown; charset=UTF-8')
+            ->assertHeader('Content-Disposition', 'attachment; filename="launch-readiness-examplecom.md"')
+            ->assertSee('## Fix priorities', false)
+            ->assertSee('### Rendered text contrast — Not measured', false)
+            ->assertSee('HTTP 404 · https://example.com/pricing', false);
         $resultResponse->assertSee('Fix issues with an LLM');
         $resultResponse->assertSee('Act as a senior web engineer specializing in technical SEO', false);
     }
@@ -215,10 +262,10 @@ class LaunchReadinessToolTest extends TestCase
         $report = app(\App\Services\LaunchReadinessAuditService::class)->run('https://example.com');
         $checks = collect($report['categories'])->pluck('checks')->collapse()->keyBy('key');
 
-        foreach (['compression', 'security_headers', 'form_labels', 'image_alt_text'] as $key) {
+        foreach (['compression', 'form_labels', 'image_alt_text'] as $key) {
             $this->assertSame('pass', $checks[$key]['status'], $key);
         }
-        foreach (['heading_hierarchy', 'structured_data'] as $key) {
+        foreach (['heading_hierarchy', 'structured_data', 'security_headers'] as $key) {
             $this->assertSame('warning', $checks[$key]['status'], $key);
         }
         $this->assertSame('fail', $checks['indexability']['status']);
@@ -226,6 +273,55 @@ class LaunchReadinessToolTest extends TestCase
         $this->assertLessThan(55, $report['launch_score']);
         Http::assertSent(fn ($request) => $request->url() === 'https://example.com'
             && $request->hasHeader('Accept-Encoding', 'gzip, deflate'));
+    }
+
+    public function test_extended_audit_distinguishes_fast_and_measured_checks(): void
+    {
+        config(['services.launch_readiness.renderer_url' => 'https://renderer.example/audit']);
+        $html = <<<'HTML'
+        <html lang="en"><head><title>Analytics reporting</title>
+        <script type="application/ld+json">{"@type":"Product","name":"Invisible Widget"}</script>
+        </head><body><main><h1>Independent coffee roasters</h1>
+        <img src="http://example.com/photo.png" alt="" role="presentation">
+        <form action="http://example.com/send"><input aria-label="Email"></form>
+        </main></body></html>
+        HTML;
+
+        Http::fake([
+            'https://renderer.example/audit' => Http::response([
+                'html' => $html,
+                'measurements' => [
+                    'viewports' => [
+                        ['name' => 'Desktop', 'contrast' => ['count' => 1, 'evidence' => ['h1 · 2.5:1']], 'axe' => ['count' => 0],
+                            'layout' => ['width' => 1366, 'overflow' => 0, 'blocked' => []]],
+                        ['name' => 'Mobile', 'contrast' => ['count' => 0], 'axe' => ['count' => 0],
+                            'layout' => ['width' => 390, 'overflow' => 40, 'blocked' => []]],
+                    ],
+                    'performance' => ['domContentLoadedMs' => 850, 'requests' => 12, 'lcpMs' => 1100, 'thirdPartyOriginCount' => 2],
+                    'errors' => ['TypeError'],
+                ],
+            ]),
+            'https://example.com' => Http::response($html),
+            'https://example.com/robots.txt' => Http::response("User-agent: *\nDisallow: /\nUser-agent: Googlebot\nAllow: /"),
+            'https://example.com/sitemap.xml' => Http::response('<urlset><url><loc>relative-path</loc></url></urlset>'),
+            'https://example.com/llms.txt' => Http::response('# Example'),
+            'https://example.com/*' => Http::response('', 404),
+        ]);
+
+        $report = app(\App\Services\LaunchReadinessAuditService::class)->run('https://example.com');
+        $checks = collect($report['categories'])->pluck('checks')->collapse()->keyBy('key');
+
+        $this->assertCount(40, $checks);
+        foreach (['topic_alignment', 'robots_txt', 'sitemap_xml', 'structured_data', 'text_contrast', 'responsive_layout', 'browser_errors'] as $key) {
+            $this->assertSame('warning', $checks[$key]['status'], $key);
+        }
+        $this->assertSame(['* · Disallow: /', 'bingbot · Disallow: /'], $checks['robots_txt']['meta']['evidence']);
+        $this->assertSame('fail', $checks['insecure_destinations']['status']);
+        $this->assertSame('info', $checks['llms_txt']['status']);
+        $this->assertSame('info', $checks['browser_performance']['status']);
+        $this->assertSame('pass', $checks['axe_accessibility']['status']);
+        $this->assertSame([], $checks['image_alt_text']['meta']['evidence']);
+        $this->assertCount(1, Http::recorded(fn ($request) => $request->url() === 'https://renderer.example/audit'));
     }
 
     public function test_audit_excludes_inline_script_text_and_other_bot_indexing_rules(): void

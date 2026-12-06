@@ -112,8 +112,15 @@ class LaunchReadinessAuditService
             $finalUrl,
             isset($siteRoot) ? $siteRoot : $this->siteRoot($finalUrl)
         );
+        $pageChecks = new LaunchReadinessPageChecks;
+        $auditXPath = $domState['xpath'];
         $initialContent = $content;
-        $needsRendering = $content['script_count'] > 0;
+        $renderedHtml = null;
+        $browserMeasurements = [];
+        $visibleText = null;
+        $needsRendering = $content['script_count'] > 0
+            || filled(config('services.launch_readiness.renderer_url'))
+            || filled(config('services.launch_readiness.browserless_token'));
 
         $renderRequest = null;
         if ($needsRendering) {
@@ -132,16 +139,18 @@ class LaunchReadinessAuditService
         }
         $robotsResponse = $this->fetchOptional($siteRoot.'/robots.txt');
         $sitemapResponse = $this->fetchOptional($siteRoot.'/sitemap.xml');
+        $llmsResponse = $this->fetchOptional($siteRoot.'/llms.txt', timeout: 4);
 
         if ($needsRendering) {
             if ($progress !== null) {
                 $progress('loading the page in a browser');
             }
-            $renderedHtml = $this->resolveRenderedHtml($renderRequest);
+            [$renderedHtml, $browserMeasurements, $visibleText] = $this->resolveRenderedPage($renderRequest);
 
             if ($renderedHtml !== null) {
                 $renderedPage = $this->parseHtml($renderedHtml);
-                $content = $this->extractContentState($renderedPage['xpath'], $finalHost, $finalUrl, $siteRoot);
+                $auditXPath = $renderedPage['xpath'];
+                $content = $this->extractContentState($auditXPath, $finalHost, $finalUrl, $siteRoot);
             }
         }
 
@@ -169,9 +178,10 @@ class LaunchReadinessAuditService
             $progress('checking headings and image descriptions');
         }
         $resultsByKey += [
+            'topic_alignment' => $pageChecks->topicAlignment($auditXPath, $content['title'], $finalUrl),
             'h1_tag' => $this->h1Result($content['h1_count']),
             'heading_hierarchy' => $this->headingHierarchyResult($content['h1_count'], $content['heading_levels']),
-            'image_alt_text' => $this->imageAltResult($content['images_count'], $content['images_with_alt'], $content['images_with_empty_alt'], $content['image_evidence']),
+            'image_alt_text' => $this->imageAltResult($content['images_count'], $content['images_with_alt'], $content['images_with_empty_alt'], $content['decorative_images'], $content['image_evidence']),
         ];
 
         if ($progress !== null) {
@@ -182,8 +192,10 @@ class LaunchReadinessAuditService
             'indexability' => $this->indexabilityResult(array_merge($initialContent['robots_meta'], $content['robots_meta']), $headers['x-robots-tag'] ?? []),
             'security_headers' => $this->securityHeadersResult($headers),
             'compression' => $this->compressionResult($headers),
-            'robots_txt' => $this->simpleFileResult($robotsResponse, 'robots.txt'),
-            'sitemap_xml' => $this->simpleFileResult($sitemapResponse, 'sitemap.xml'),
+            'robots_txt' => $pageChecks->robots($robotsResponse, $finalUrl),
+            'sitemap_xml' => $pageChecks->sitemap($sitemapResponse),
+            'insecure_destinations' => $pageChecks->insecureDestinations($domState['xpath'], $finalUrl),
+            'llms_txt' => $pageChecks->llmsText($llmsResponse),
         ];
 
         if ($progress !== null) {
@@ -201,7 +213,11 @@ class LaunchReadinessAuditService
             'open_graph_basics' => $this->openGraphBasicsResult($content['og']),
             'open_graph_image' => $this->openGraphImageResult($content['og']['image'] ?? null),
             'twitter_card' => $this->twitterCardResult($content['twitter_card']),
-            'structured_data' => $this->structuredDataResult($content['structured_data_count'], $content['invalid_structured_data_count']),
+            'structured_data' => $this->structuredDataResult(
+                $content['structured_data_count'],
+                $content['invalid_structured_data_count'],
+                $pageChecks->schemaEvidence($content['schema_entities'], $visibleText ?? $content['page_text']),
+            ),
         ];
 
         if ($progress !== null) {
@@ -225,11 +241,11 @@ class LaunchReadinessAuditService
             'javascript_dependency' => $this->javascriptDependencyResult($content['page_text'], $content['script_count']),
         ];
 
-        $renderedChecks = ['h1_tag', 'heading_hierarchy', 'image_alt_text', 'form_labels', 'landmarks',
+        $renderedChecks = ['h1_tag', 'heading_hierarchy', 'image_alt_text', 'form_labels', 'landmarks', 'topic_alignment',
             'internal_links', 'external_links', 'privacy_contact', 'primary_cta', 'unique_viewpoint',
             'content_clarity', 'media_support'];
 
-        $partial = $needsRendering && $renderedHtml === null;
+        $partial = $initialContent['script_count'] > 0 && $renderedHtml === null;
 
         if ($partial) {
             foreach ([...$renderedChecks, 'title_tag', 'meta_description', 'canonical_url', 'viewport_meta',
@@ -248,7 +264,7 @@ class LaunchReadinessAuditService
                         .'Browser rendering couldn’t finish. Only the initial HTML was checked.',
                 ];
             }
-        } elseif ($needsRendering) {
+        } elseif ($renderedHtml !== null) {
             foreach ($renderedChecks as $key) {
                 if (! isset($resultsByKey[$key])) {
                     continue;
@@ -269,6 +285,7 @@ class LaunchReadinessAuditService
                 : $this->pass('The browser check did not detect substantial content added by JavaScript.');
         }
 
+        $resultsByKey += LaunchReadinessBrowserChecks::results($browserMeasurements);
         $categories = [];
         $passed = 0;
         $warnings = 0;
@@ -385,14 +402,14 @@ class LaunchReadinessAuditService
 
     private function assertSafeHost(string $url): void
     {
-        $host = Str::lower((string) parse_url($url, PHP_URL_HOST));
+        $host = rtrim(trim(Str::lower((string) parse_url($url, PHP_URL_HOST)), '[]'), '.');
 
         if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal') || str_ends_with($host, '.test')) {
             throw new RuntimeException('Please enter a publicly accessible URL.');
         }
 
         if (filter_var($host, FILTER_VALIDATE_IP)) {
-            if (! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            if (! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE)) {
                 throw new RuntimeException('Private or reserved IP addresses are not allowed.');
             }
 
@@ -402,7 +419,7 @@ class LaunchReadinessAuditService
         $resolvedIps = gethostbynamel($host) ?: [];
 
         foreach ($resolvedIps as $ip) {
-            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE)) {
                 throw new RuntimeException('Private or reserved destinations are not allowed.');
             }
         }
@@ -415,23 +432,31 @@ class LaunchReadinessAuditService
             ->timeout(12)
             ->connectTimeout(6)
             ->withOptions([
-                'allow_redirects' => ['max' => 5, 'track_redirects' => true],
+                'allow_redirects' => [
+                    'max' => 5,
+                    'track_redirects' => true,
+                    'on_redirect' => fn ($request, $response, $uri) => $this->assertSafeHost((string) $uri),
+                ],
                 'http_errors' => false,
             ])
             ->get($url);
     }
 
-    private function fetchOptional(string $url): ?Response
+    private function fetchOptional(string $url, int $timeout = 8): ?Response
     {
         try {
-            return Http::timeout(8)
-                ->connectTimeout(4)
+            return Http::timeout($timeout)
+                ->connectTimeout(min(4, $timeout))
                 ->withOptions([
-                    'allow_redirects' => ['max' => 3, 'track_redirects' => true],
+                    'allow_redirects' => [
+                        'max' => 3,
+                        'track_redirects' => true,
+                        'on_redirect' => fn ($request, $response, $uri) => $this->assertSafeHost((string) $uri),
+                    ],
                     'http_errors' => false,
                 ])
                 ->get($url);
-        } catch (ConnectionException) {
+        } catch (ConnectionException | RuntimeException) {
             return null;
         }
     }
@@ -462,7 +487,7 @@ class LaunchReadinessAuditService
 
     private function extractContentState(DOMXPath $xpath, ?string $host = null, ?string $finalUrl = null, ?string $siteRoot = null): array
     {
-        $title = trim((string) $xpath->evaluate('string(//title[1])'));
+        $title = trim((string) $xpath->evaluate('string((/html/head/title)[1])'));
         $metaDescription = trim((string) $xpath->evaluate('string((//meta[translate(@name,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")="description"]/@content)[1])'));
         $canonical = trim((string) $xpath->evaluate('string((//link[translate(@rel,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")="canonical"]/@href)[1])'));
         $favicon = trim((string) $xpath->evaluate('string((//link[contains(translate(@rel,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"icon")]/@href)[1])'));
@@ -489,11 +514,26 @@ class LaunchReadinessAuditService
         $twitterCard = trim((string) $xpath->evaluate('string((//meta[@name="twitter:card"]/@content)[1])'));
         $structuredDataCount = 0;
         $invalidStructuredDataCount = 0;
+        $schemaEntities = [];
         foreach ($xpath->query('//script[@type="application/ld+json"]') as $node) {
             $structuredDataCount++;
             $decoded = json_decode($node->textContent);
             if (! is_object($decoded) && (! is_array($decoded) || $decoded === [] || count(array_filter($decoded, 'is_object')) !== count($decoded))) {
                 $invalidStructuredDataCount++;
+
+                continue;
+            }
+            $queue = is_object($decoded) ? [$decoded] : $decoded;
+            for ($i = 0; $i < min(count($queue), 100); $i++) {
+                $entity = (array) $queue[$i];
+                if (count($schemaEntities) >= 100) {
+                    break;
+                }
+                $schemaEntities[] = $entity;
+                foreach (['@graph', 'mainEntity'] as $key) {
+                    $nested = $entity[$key] ?? [];
+                    array_push($queue, ...array_slice(is_object($nested) ? [$nested] : (is_array($nested) ? $nested : []), 0, 100));
+                }
             }
         }
         $h1Count = (int) $xpath->evaluate('count(//h1)');
@@ -515,6 +555,7 @@ class LaunchReadinessAuditService
         $imagesCount = 0;
         $imagesWithAlt = 0;
         $imagesWithEmptyAlt = 0;
+        $decorativeImages = 0;
         $imageEvidence = [];
         $linkTargets = [];
         $inputsCount = 0;
@@ -529,13 +570,20 @@ class LaunchReadinessAuditService
         foreach ($nodes ?: [] as $node) {
             $imagesCount++;
             $alt = $node->attributes?->getNamedItem('alt');
-            if ($alt === null || trim($alt->nodeValue) === '') {
+            $empty = $alt !== null && trim($alt->nodeValue) === '';
+            $decorative = $empty && (
+                in_array(strtolower($node->getAttribute('role')), ['none', 'presentation'], true)
+                || $node->getAttribute('aria-hidden') === 'true'
+                || (bool) $xpath->evaluate('boolean(ancestor::a[@aria-label or @aria-labelledby or normalize-space(.) != ""])', $node)
+            );
+            $decorativeImages += (int) $decorative;
+            if ($alt === null || ($empty && ! $decorative)) {
                 $imageEvidence[] = ($alt === null ? 'Missing alt attribute' : 'Empty alt text')
                     .' · '.Str::limit($node->getAttribute('src') ?: 'Image without src', 240);
             }
             if ($alt !== null) {
                 $imagesWithAlt++;
-                $imagesWithEmptyAlt += (int) (trim($alt->nodeValue) === '');
+                $imagesWithEmptyAlt += (int) $empty;
             }
         }
 
@@ -649,6 +697,7 @@ class LaunchReadinessAuditService
             'og' => $og,
             'twitter_card' => $twitterCard,
             'structured_data_count' => $structuredDataCount,
+            'schema_entities' => $schemaEntities,
             'h1_count' => $h1Count,
             'heading_levels' => $headingLevels,
             'invalid_structured_data_count' => $invalidStructuredDataCount,
@@ -662,6 +711,7 @@ class LaunchReadinessAuditService
             'images_count' => $imagesCount,
             'images_with_alt' => $imagesWithAlt,
             'images_with_empty_alt' => $imagesWithEmptyAlt,
+            'decorative_images' => $decorativeImages,
             'image_evidence' => array_slice(array_merge(
                 array_filter($imageEvidence, fn ($item) => Str::startsWith($item, 'Missing')),
                 array_filter($imageEvidence, fn ($item) => Str::startsWith($item, 'Empty')),
@@ -829,7 +879,7 @@ class LaunchReadinessAuditService
         return $this->pass('The heading order does not skip levels.');
     }
 
-    private function imageAltResult(int $imagesCount, int $imagesWithAlt, int $imagesWithEmptyAlt, array $evidence): array
+    private function imageAltResult(int $imagesCount, int $imagesWithAlt, int $imagesWithEmptyAlt, int $decorativeImages, array $evidence): array
     {
         if ($imagesCount === 0) {
             return $this->pass('No images require an alt text check.');
@@ -838,12 +888,15 @@ class LaunchReadinessAuditService
         $missing = $imagesCount - $imagesWithAlt;
         $finding = "{$missing} of {$imagesCount} images have no alt attribute.";
         $finding .= " {$imagesWithEmptyAlt} have empty alt text.";
-        if ($imagesWithEmptyAlt > 0) {
-            $finding .= ' Check that images with empty alt text are decorative.';
+        if ($decorativeImages > 0) {
+            $finding .= " {$decorativeImages} appear decorative or already have adjacent link text.";
+        }
+        if ($imagesWithEmptyAlt > $decorativeImages) {
+            $finding .= ' Review the remaining empty alternatives in context.';
         }
 
         if ($missing === 0) {
-            return $this->pass($finding, ['evidence' => $evidence]);
+            return $this->pass($finding, ['evidence' => $evidence, 'empty_alt_to_review' => $imagesWithEmptyAlt - $decorativeImages]);
         }
 
         if ($imagesWithAlt > 0) {
@@ -899,23 +952,42 @@ class LaunchReadinessAuditService
 
     private function securityHeadersResult(array $headers): array
     {
-        $present = collect([
-            'strict-transport-security',
-            'content-security-policy',
-            'x-content-type-options',
-            'x-frame-options',
-            'referrer-policy',
-        ])->filter(fn (string $header) => ! empty($headers[$header]))->count();
-
-        if ($present >= 3) {
-            return $this->pass('Several useful security headers are present.');
+        $first = fn (string $name): string => trim(implode(', ', $headers[$name] ?? []));
+        $csp = $first('content-security-policy');
+        $hsts = $first('strict-transport-security');
+        $frameOptions = $first('x-frame-options');
+        $referrer = $first('referrer-policy');
+        preg_match('/(?:^|;)\s*script-src\s+([^;,]+)/i', $csp, $scriptPolicy);
+        preg_match('/(?:^|;)\s*default-src\s+([^;,]+)/i', $csp, $defaultPolicy);
+        $sources = preg_split('/\s+/', strtolower(trim($scriptPolicy[1] ?? $defaultPolicy[1] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+        $hasResourcePolicy = $sources !== [] && ! in_array('*', $sources, true)
+            && ! (in_array("'unsafe-inline'", $sources, true) && in_array("'unsafe-eval'", $sources, true));
+        $controls = [
+            'Strict-Transport-Security' => [$hsts !== '', preg_match('/(?:^|;)\s*max-age\s*=\s*[1-9][0-9]*/i', $hsts)],
+            'Content-Security-Policy' => [$csp !== '', $hasResourcePolicy],
+            'X-Content-Type-Options' => [$first('x-content-type-options') !== '', strcasecmp($first('x-content-type-options'), 'nosniff') === 0],
+            'Frame protection' => [$frameOptions !== '' || stripos($csp, 'frame-ancestors') !== false,
+                in_array(strtoupper($frameOptions), ['DENY', 'SAMEORIGIN'], true) || preg_match('/(?:^|;)\s*frame-ancestors\s+(?!\*)[^;]+/i', $csp)],
+            'Referrer-Policy' => [$referrer !== '', (bool) array_intersect(
+                array_map('trim', explode(',', strtolower($referrer))),
+                ['no-referrer', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin'],
+            )],
+        ];
+        $fixes = [
+            'Strict-Transport-Security' => 'Set a positive max-age on HTTPS responses.',
+            'Content-Security-Policy' => 'Review default-src or script-src and restrict the sources the page can load.',
+            'X-Content-Type-Options' => 'Set nosniff.',
+            'Frame protection' => 'Set a restricted frame-ancestors policy or use DENY or SAMEORIGIN.',
+            'Referrer-Policy' => 'Set a policy such as strict-origin-when-cross-origin.',
+        ];
+        $evidence = [];
+        foreach ($controls as $name => [$present, $usable]) {
+            $evidence[] = $usable ? 'Detected · '.$name : ($present ? 'Weak or narrow' : 'Missing').' · '.$name.'. '.$fixes[$name];
         }
+        $usable = count(array_filter($controls, fn ($control) => $control[1]));
+        $summary = "{$usable} of 5 baseline browser protections detected with usable values.";
 
-        if ($present >= 1) {
-            return $this->warning('Some security headers are present, but coverage is limited.');
-        }
-
-        return $this->warning('No common security headers were detected.');
+        return $usable === 5 ? $this->pass($summary, ['evidence' => $evidence]) : $this->warning($summary, ['evidence' => $evidence]);
     }
 
     private function compressionResult(array $headers): array
@@ -926,28 +998,6 @@ class LaunchReadinessAuditService
         return array_intersect(['br', 'gzip', 'deflate', 'zstd'], $encoding)
             ? $this->pass('Response compression is enabled.')
             : $this->warning('The page response used no recognized compression after gzip and deflate were requested.');
-    }
-
-    private function simpleFileResult(?Response $response, string $label): array
-    {
-        if ($response === null) {
-            return $this->warning("Unable to verify {$label}. No HTTP response was received.");
-        }
-
-        $status = $response->status();
-
-        if (! $response->successful()) {
-            return $this->warning("{$label} returned HTTP {$status}.");
-        }
-
-        $body = ltrim($response->body(), "\xEF\xBB\xBF \t\r\n");
-        $valid = $label === 'robots.txt'
-            ? ! str_contains($body, '<') && preg_match('/^\s*(?:user-agent|allow|disallow|sitemap)\s*:/im', $body)
-            : in_array((@simplexml_load_string($body, options: LIBXML_NONET) ?: null)?->getName(), ['urlset', 'sitemapindex'], true);
-
-        return $valid
-            ? $this->pass("{$label} returned HTTP {$status} with the expected format.")
-            : $this->warning("{$label} returned HTTP {$status}, but its content did not match the expected format.");
     }
 
     private function formLabelsResult(int $labeledInputs, int $inputsCount): array
@@ -1035,10 +1085,14 @@ class LaunchReadinessAuditService
             : $this->warning('Missing or empty tag: twitter:card.');
     }
 
-    private function structuredDataResult(int $count, int $invalid): array
+    private function structuredDataResult(int $count, int $invalid, array $evidence): array
     {
         if ($invalid > 0) {
             return $this->warning("{$invalid} of {$count} JSON-LD blocks contain invalid JSON or lack a JSON-LD object.");
+        }
+
+        if ($evidence !== []) {
+            return $this->warning('JSON-LD parsed, but some structured names need a visible-content review.', ['evidence' => $evidence]);
         }
 
         return $count > 0
@@ -1179,16 +1233,24 @@ class LaunchReadinessAuditService
     private function requestRenderedHtml(string $url): ?PromiseInterface
     {
         $endpoint = config('services.launch_readiness.renderer_url');
-
         $token = config('services.launch_readiness.browserless_token');
         $payload = ['url' => $url];
         $query = [];
+        $timeout = 12;
 
         if (blank($endpoint) && filled($token)) {
-            $endpoint = 'https://production-sfo.browserless.io/content';
-            $query = ['token' => $token, 'timeout' => 10000];
-            $payload['gotoOptions'] = ['waitUntil' => 'domcontentloaded', 'timeout' => 6500];
-            $payload['waitForTimeout'] = 2500;
+            $code = file_get_contents(base_path('scripts/launch-readiness/browser-audit.mjs'));
+            $axePath = base_path('node_modules/axe-core/axe.min.js');
+            $endpoint = 'https://production-sfo.browserless.io/function';
+            $query = ['token' => $token, 'timeout' => 15000];
+            $payload = [
+                'code' => $code,
+                'context' => [
+                    'url' => $url,
+                    'axeSource' => is_readable($axePath) ? file_get_contents($axePath) : null,
+                ],
+            ];
+            $timeout = 18;
         }
 
         if (! is_string($endpoint) || ! str_starts_with($endpoint, 'https://')) {
@@ -1197,36 +1259,36 @@ class LaunchReadinessAuditService
 
         return Http::withOptions(['allow_redirects' => false])
             ->connectTimeout(3)
-            ->timeout(12)
+            ->timeout($timeout)
             ->withQueryParameters($query)
             ->async()
             ->post($endpoint, $payload);
     }
 
-    private function resolveRenderedHtml(?PromiseInterface $request): ?string
+    private function resolveRenderedPage(?PromiseInterface $request): array
     {
         if ($request === null) {
-            return null;
+            return [null, [], null];
         }
 
         try {
             $response = $request->wait();
-
-            if (! $response instanceof Response) {
-                return null;
-            }
-
-            $html = $response->body();
-
-            return $response->successful()
-                && str_contains(strtolower($response->header('Content-Type') ?? ''), 'text/html')
-                && strlen($html) <= 2_000_000
-                && preg_match('/<body\b/i', $html)
-                    ? $html
-                    : null;
         } catch (ConnectionException) {
-            return null;
+            return [null, [], null];
         }
+
+        if (! $response instanceof Response || ! $response->successful() || strlen($response->body()) > 2_200_000) {
+            return [null, [], null];
+        }
+
+        $type = strtolower($response->header('Content-Type') ?? '');
+        $data = str_contains($type, 'application/json') ? $response->json() : null;
+        $html = str_contains($type, 'text/html') ? $response->body() : ($data['html'] ?? null);
+        $measurements = $data['measurements'] ?? [];
+        $visibleText = $data['visibleText'] ?? null;
+        $validHtml = is_string($html) && strlen($html) <= 2_000_000 && preg_match('/<body\b/i', $html);
+
+        return [$validHtml ? $html : null, is_array($measurements) ? $measurements : [], is_string($visibleText) ? Str::substr($visibleText, 0, 60000) : null];
     }
 
     private function javascriptDependencyResult(string $pageText, int $scriptCount): array
@@ -1446,6 +1508,7 @@ class LaunchReadinessAuditService
             'content_structure' => [
                 'label' => 'Content Structure',
                 'checks' => [
+                    'topic_alignment' => ['label' => 'Title, H1 and URL alignment', 'description' => 'Compares the topic words in the title, primary heading, and URL.', 'fix' => 'Use a descriptive title and heading that agree on the page topic. Review word differences in context.'],
                     'h1_tag' => ['label' => 'H1 Tag', 'description' => 'Checks for a primary heading.', 'fix' => 'Add one clear H1 that states the page topic or value proposition.'],
                     'heading_hierarchy' => ['label' => 'Heading Hierarchy', 'description' => 'Checks whether the page uses multiple heading levels.', 'fix' => 'Organize the page with a single H1 and supporting H2/H3 sections so the content is easier to scan.'],
                     'image_alt_text' => ['label' => 'Image Alt Text', 'description' => 'Checks whether images include alt text coverage.', 'fix' => 'Add short descriptive alt text to meaningful images and keep decorative images empty with alt="".'],
@@ -1458,6 +1521,8 @@ class LaunchReadinessAuditService
                     'https' => ['label' => 'HTTPS', 'description' => 'Checks whether the final page is served over HTTPS.', 'fix' => 'Enable SSL and force the canonical version of the page to load over HTTPS.'],
                     'https_redirects' => ['label' => 'HTTPS Redirect', 'description' => 'Checks whether the submitted URL resolves cleanly to HTTPS.', 'fix' => 'Redirect all HTTP versions of the page to the matching HTTPS URL with a clean 301 redirect.'],
                     'indexability' => ['label' => 'Indexability', 'description' => 'Checks whether noindex directives are present.', 'fix' => 'Remove noindex directives from production pages that should appear in search and AI discovery.'],
+                    'insecure_destinations' => ['label' => 'Mixed content and form security', 'description' => 'Looks for HTTP assets on HTTPS pages and insecure form destinations.', 'fix' => 'Serve resources over HTTPS and update insecure form destinations to HTTPS.'],
+                    'llms_txt' => ['label' => 'Optional llms.txt', 'description' => 'Reports whether the site serves readable text at /llms.txt.'],
                     'security_headers' => ['label' => 'Security Headers', 'description' => 'Checks for common hardening headers on the response.', 'fix' => 'Add headers such as Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, and X-Frame-Options where appropriate.'],
                     'compression' => ['label' => 'Compression', 'description' => 'Checks whether the page response appears compressed.', 'fix' => 'Enable Brotli or gzip compression on the web server for HTML, CSS, JS, and other text responses.'],
                     'robots_txt' => ['label' => 'robots.txt', 'description' => 'Checks whether robots.txt is available at the site root.', 'fix' => 'Publish a robots.txt file at the site root and make sure it does not block important launch pages.'],
@@ -1498,6 +1563,10 @@ class LaunchReadinessAuditService
                     'crawlable_content' => ['label' => 'Crawlable Content', 'description' => 'Checks whether useful text is present in the HTML response.', 'fix' => 'Make sure the main page copy is present in the server-rendered HTML and not only injected after JavaScript loads.'],
                     'javascript_dependency' => ['label' => 'JavaScript Dependency', 'description' => 'Checks whether the page looks too dependent on JS for visible content.', 'fix' => 'Reduce reliance on client-side rendering for key homepage content or add server-side rendering/prerendering for the important sections.'],
                 ],
+            ],
+            'browser' => [
+                'label' => 'Browser measurements',
+                'checks' => LaunchReadinessBrowserChecks::catalog(),
             ],
         ];
     }

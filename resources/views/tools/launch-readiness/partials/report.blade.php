@@ -83,6 +83,14 @@
     ]);
 @endphp
 
+@if(!empty($markdownUrl) && ($report['status_label'] ?? null) !== 'Waiting to render')
+    <div class="mb-4 flex justify-end">
+        <a href="{{ $markdownUrl }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+            Download Markdown
+        </a>
+    </div>
+@endif
+
 @if(($report['status_label'] ?? null) === 'Waiting to render')
     <div hidden
         x-data

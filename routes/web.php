@@ -491,6 +491,7 @@ Route::prefix('tools/{toolSlug}')
         Route::get('/privacy-policy', [LaunchReadinessController::class, 'policy'])
             ->defaults('policy', 'privacy')->name('policies.privacy');
         Route::get('/results/{toolScan:result_token}', [LaunchReadinessController::class, 'show'])->name('results.show');
+        Route::get('/results/{toolScan:result_token}/markdown', [LaunchReadinessController::class, 'downloadMarkdown'])->name('results.markdown');
 
         Route::middleware('guest:tool_user')->group(function () {
             Route::get('/login', [ToolAuthController::class, 'create'])->name('auth.login');

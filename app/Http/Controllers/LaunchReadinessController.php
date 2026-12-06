@@ -6,6 +6,7 @@ use App\Jobs\RenderReadinessScan;
 use App\Models\ToolScan;
 use App\Models\ToolUser;
 use App\Services\LaunchReadinessAuditService;
+use App\Services\LaunchReadinessMarkdown;
 use App\Support\LaunchReadinessGuestSession;
 use App\Support\LaunchReadinessPageData;
 use App\Support\LaunchReadinessGuideLibrary;
@@ -23,6 +24,8 @@ use Illuminate\View\View;
 
 class LaunchReadinessController extends Controller
 {
+    private const INCOMPLETE_SCAN_STATUSES = ['Scan incomplete', 'Waiting to render', 'Partial report'];
+
     public function __construct(
         private readonly LaunchReadinessAuditService $auditService,
         private readonly ToolSettings $toolSettings,
@@ -41,7 +44,7 @@ class LaunchReadinessController extends Controller
             'recentHistory' => $this->recentHistory(),
             'toolTablesReady' => $tablesReady,
             'completedScanCount' => $tablesReady
-                ? ToolScan::query()->where('tool_key', ToolSettings::LAUNCH_READINESS_KEY)->whereNotIn('status_label', ['Scan incomplete', 'Waiting to render', 'Partial report'])->count()
+                ? ToolScan::query()->where('tool_key', ToolSettings::LAUNCH_READINESS_KEY)->whereNotIn('status_label', self::INCOMPLETE_SCAN_STATUSES)->count()
                 : null,
         ]));
     }
@@ -135,6 +138,10 @@ class LaunchReadinessController extends Controller
                 'report_html' => view('tools.launch-readiness.partials.report', [
                     'report' => $report,
                     'pendingResultUrl' => $resultUrl,
+                    'markdownUrl' => route('launch-readiness.results.markdown', [
+                        'toolSlug' => $this->toolSettings->slug(ToolSettings::LAUNCH_READINESS_KEY),
+                        'toolScan' => $scan,
+                    ]),
                 ])->render(),
             ])->header('Cache-Control', 'no-store');
     }
@@ -150,9 +157,23 @@ class LaunchReadinessController extends Controller
         return view('tools.launch-readiness.show', $this->pageData->merge([
             'report' => $toolScan->audit_payload,
             'scan' => $toolScan,
-            'recentHistory' => $this->recentHistory(),
             'toolTablesReady' => $this->toolTablesReady(),
         ]));
+    }
+
+    public function downloadMarkdown(string $toolSlug, ToolScan $toolScan, LaunchReadinessMarkdown $markdown): \Illuminate\Http\Response
+    {
+        abort_unless($toolScan->tool_key === ToolSettings::LAUNCH_READINESS_KEY, 404);
+
+        $host = Str::slug((string) $toolScan->final_host) ?: 'website';
+
+        return response($markdown->render($toolScan->audit_payload ?? []), 200, [
+            'Content-Type' => 'text/markdown; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="launch-readiness-'.Str::limit($host, 100, '').'.md"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Robots-Tag' => 'noindex',
+        ]);
     }
 
     public function policy(string $toolSlug, string $policy): View
@@ -267,11 +288,13 @@ class LaunchReadinessController extends Controller
         return ToolScan::query()
             ->where('tool_key', ToolSettings::LAUNCH_READINESS_KEY)
             ->where('save_to_history', true)
+            ->whereNotIn('status_label', self::INCOMPLETE_SCAN_STATUSES)
             ->whereNotExists(function ($query) use ($siteKey) {
                 $query->selectRaw('1')
                     ->from('tool_scans as newer')
                     ->whereColumn('newer.tool_key', 'tool_scans.tool_key')
                     ->where('newer.save_to_history', true)
+                    ->whereNotIn('newer.status_label', self::INCOMPLETE_SCAN_STATUSES)
                     ->whereRaw($siteKey('newer').' = '.$siteKey('tool_scans'))
                     ->where(function ($query) {
                         $query->whereColumn('newer.scanned_at', '>', 'tool_scans.scanned_at')
@@ -283,7 +306,7 @@ class LaunchReadinessController extends Controller
             })
             ->latest('scanned_at')
             ->latest('id')
-            ->limit(8)
+            ->limit(3)
             ->get();
     }
 

@@ -3,11 +3,12 @@
     $checkerSlug = request()->route('toolSlug') ?? app(\App\Support\ToolSettings::class)->slug(\App\Support\ToolSettings::LAUNCH_READINESS_KEY);
     $categoryDetails = [
         'meta_information' => ['document', 'Title, description, canonical URL, favicon, viewport, and language.'],
-        'content_structure' => ['list', 'Main heading, heading hierarchy, and image alt text.'],
-        'technical_optimization' => ['settings', 'Page status, HTTPS, redirects, indexability, headers, compression, robots.txt, and sitemap.'],
+        'content_structure' => ['list', 'Main heading, topic alignment, heading hierarchy, and image alt text.'],
+        'technical_optimization' => ['settings', 'Page status, HTTPS, security headers, crawl directives, discovery files, and compression.'],
         'accessibility_basics' => ['view', 'Form labels and page landmarks.'],
         'social_and_rich_results' => ['share', 'Open Graph tags and image, Twitter Card, and structured data.'],
         'links_analysis' => ['link', 'Internal, external, and trust links.'],
+        'browser' => ['view', 'Contrast, accessible controls, mobile layout, load timings, and runtime errors.'],
         'ai_and_launch_signals' => ['ai', 'Calls to action, content clarity, original perspective, media, crawlability, and JavaScript dependence.'],
     ];
 @endphp
@@ -90,7 +91,7 @@
         </details>
         <details class="rounded-xl border border-slate-200 bg-white p-4">
             <summary class="cursor-pointer font-semibold text-slate-900">What should I verify manually?</summary>
-            <p>The checker reads the public homepage response. Verify content added by JavaScript in a browser, and manually test tasks such as keyboard navigation, form submission, and checkout.</p>
+            <p>The checker inspects the public page and reports browser measurements when available. Manually test keyboard navigation, form submission, and checkout.</p>
         </details>
         <details class="rounded-xl border border-slate-200 bg-white p-4">
             <summary class="cursor-pointer font-semibold text-slate-900">Who can see my scan?</summary>

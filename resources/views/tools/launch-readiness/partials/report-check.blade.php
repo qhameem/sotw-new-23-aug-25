@@ -8,6 +8,8 @@
         @class(['flex cursor-pointer list-none items-center gap-2 text-sm text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden', 'px-3 py-2' => $passedCheck, 'px-5 py-3 font-semibold' => !$passedCheck])>
         @if($passedCheck)
             <span aria-hidden="true" class="font-bold text-emerald-700">✓</span>
+        @elseif(($check['status'] ?? null) === 'not_measured')
+            <span class="text-xs font-normal text-slate-600">Not measured</span>
         @elseif(in_array($check['status'] ?? null, ['warning', 'fail'], true))
             <span aria-hidden="true" @class(['h-2.5 w-2.5 shrink-0 rounded-full', 'bg-amber-600' => $check['status'] === 'warning', 'bg-rose-600' => $check['status'] === 'fail'])></span>
         @endif
