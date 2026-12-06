@@ -302,7 +302,7 @@ class LaunchReadinessAuditService
                     'description' => $check['description'],
                     'status' => $result['status'],
                     'summary' => $result['summary'],
-                    'fix' => in_array($result['status'], ['warning', 'fail'], true) ? ($check['fix'] ?? null) : null,
+                    'fix' => in_array($result['status'], ['warning', 'fail'], true) ? ($result['fix'] ?? $check['fix'] ?? null) : null,
                     'meta' => $result['meta'] ?? [],
                 ];
 

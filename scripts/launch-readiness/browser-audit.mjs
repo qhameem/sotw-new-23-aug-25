@@ -100,25 +100,56 @@ export default async function auditPage({ page, context }) {
         if (axeReady) {
             accessibility = await realm.evaluate(async () => {
                 const rules = ['color-contrast', 'button-name', 'link-name', 'input-button-name', 'aria-command-name', 'label', 'target-size'];
-                const formatNodes = (items, rule) => items
-                    .filter(item => rule === 'color-contrast' ? item.id === rule : item.id !== 'color-contrast')
+                const reviewReasons = {
+                    bgImage: 'Background image',
+                    bgGradient: 'Background gradient',
+                    imgNode: 'Image behind the text',
+                    bgOverlap: 'Overlapping element',
+                    complexTextShadows: 'Complex text shadows',
+                    fgAlpha: 'Unresolved foreground transparency',
+                    elmPartiallyObscured: 'Text is partially obscured',
+                    elmPartiallyObscuring: 'Element partially overlaps other content',
+                    outsideViewport: 'Outside the measured viewport',
+                    equalRatio: 'Text and background may be the same color',
+                    shortTextContent: 'Text is too short to classify automatically',
+                    emptyValue: 'Control has no value to measure',
+                    nonBmp: 'Non-text characters',
+                    pseudoContent: 'Generated content affects the colors',
+                    colorParse: 'Color format could not be resolved',
+                };
+                const formatNodes = (items, contrast, review) => items
+                    .filter(item => (item.id === 'color-contrast') === contrast)
                     .flatMap(item => item.nodes.map(node => {
-                        const target = node.target.flat(Infinity).filter(value => typeof value === 'string').join(' → ').slice(0, 220);
+                        const target = node.target.flat(Infinity).filter(value => typeof value === 'string').join(' → ').slice(0, 160);
+                        const label = item.id + ' · ' + target;
+                        if (!contrast) return review ? label + ' · Manual review' : label;
+
                         const detail = node.any[0]?.data;
-                        const ratio = typeof detail?.contrastRatio === 'number' ? ' · ' + detail.contrastRatio + ':1' : '';
-                        return item.id + ' · ' + target + ratio;
+                        if (review) {
+                            const reason = reviewReasons[detail?.messageKey] || 'Foreground or background could not be verified';
+                            return label + ' · Manual review: ' + reason;
+                        }
+
+                        const ratio = detail?.contrastRatio;
+                        const measuredRatio = Number.isFinite(ratio) && ratio >= 1 && ratio <= 21 ? ratio + ':1' : null;
+                        const requiredRatio = ['3:1', '4.5:1'].includes(detail?.expectedContrastRatio) ? detail.expectedContrastRatio : null;
+                        const color = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+                        const colors = color(detail?.fgColor) && color(detail?.bgColor)
+                            ? detail.fgColor + ' on ' + detail.bgColor
+                            : null;
+                        return [label, measuredRatio, requiredRatio && 'minimum ' + requiredRatio, colors].filter(Boolean).join(' · ');
                     }));
                 try {
                     const results = await Promise.race([
                         window.axe.run(document, { runOnly: { type: 'rule', values: rules }, iframes: false }),
                         new Promise((_, reject) => setTimeout(() => reject(new Error('axe timed out')), 2200)),
                     ]);
-                    const measured = rule => {
-                        const violations = formatNodes(results.violations, rule);
-                        const incomplete = formatNodes(results.incomplete, rule);
+                    const measured = contrast => {
+                        const violations = formatNodes(results.violations, contrast, false);
+                        const incomplete = formatNodes(results.incomplete, contrast, true);
                         return { count: violations.length, needsReview: incomplete.length, evidence: [...violations, ...incomplete].slice(0, 10) };
                     };
-                    return { contrast: measured('color-contrast'), axe: measured('controls') };
+                    return { contrast: measured(true), axe: measured(false) };
                 } catch {
                     return null;
                 }

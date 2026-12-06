@@ -42,9 +42,21 @@ class LaunchReadinessBrowserChecks
                 }
             }
             if ($measured > 0) {
-                $status = $count > 0 || $review > 0 ? 'warning' : ($measured === 2 ? 'pass' : 'not_measured');
-                $results[$key] = self::result($status,
-                    "Measured {$measured} of 2 viewports. {$count} affected samples and {$review} results needing manual review.", $evidence);
+                $status = match (true) {
+                    $metric === 'contrast' && $count > 0 => 'fail',
+                    $count > 0 || $review > 0 => 'warning',
+                    $measured === 2 => 'pass',
+                    default => 'not_measured',
+                };
+                $finding = $metric === 'contrast'
+                    ? $count.' confirmed contrast '.Str::plural('failure', $count)
+                    : $count.' affected '.Str::plural('sample', $count);
+                $reviewSummary = $review === 1 ? '1 sample needs manual review.' : "{$review} samples need manual review.";
+                $summary = $finding.'. '.$reviewSummary;
+                $results[$key] = self::result($status, "Measured {$measured} of 2 viewports. ".$summary, $evidence);
+                if ($metric === 'contrast' && $count === 0 && $review > 0) {
+                    $results[$key]['fix'] = 'Check the text against its actual background in a browser before changing any colors.';
+                }
             }
         }
 

@@ -312,11 +312,19 @@ class LaunchReadinessToolTest extends TestCase
         $checks = collect($report['categories'])->pluck('checks')->collapse()->keyBy('key');
 
         $this->assertCount(40, $checks);
-        foreach (['topic_alignment', 'robots_txt', 'sitemap_xml', 'structured_data', 'text_contrast', 'responsive_layout', 'browser_errors'] as $key) {
+        foreach (['topic_alignment', 'robots_txt', 'sitemap_xml', 'structured_data', 'responsive_layout', 'browser_errors'] as $key) {
             $this->assertSame('warning', $checks[$key]['status'], $key);
         }
         $this->assertSame(['* · Disallow: /', 'bingbot · Disallow: /'], $checks['robots_txt']['meta']['evidence']);
         $this->assertSame('fail', $checks['insecure_destinations']['status']);
+        $this->assertSame('fail', $checks['text_contrast']['status']);
+        $this->assertSame('Measured 2 of 2 viewports. 1 confirmed contrast failure. 0 samples need manual review.', $checks['text_contrast']['summary']);
+        $manual = \App\Services\LaunchReadinessBrowserChecks::results([
+            'viewports' => [['name' => 'Mobile', 'contrast' => ['count' => 0, 'needsReview' => 1]]],
+        ])['text_contrast'];
+        $this->assertSame('warning', $manual['status']);
+        $this->assertStringContainsString('0 confirmed contrast failures', $manual['summary']);
+        $this->assertStringContainsString('before changing any colors', $manual['fix']);
         $this->assertSame('info', $checks['llms_txt']['status']);
         $this->assertSame('info', $checks['browser_performance']['status']);
         $this->assertSame('pass', $checks['axe_accessibility']['status']);
