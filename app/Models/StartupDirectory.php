@@ -35,6 +35,19 @@ class StartupDirectory extends Model
 
     protected $casts = ['dr' => 'integer', 'priority' => 'integer', 'verified_on' => 'date:Y-m-d'];
 
+    public function faviconUrl(): ?string
+    {
+        $domain = strtolower($this->domain());
+
+        return match ($domain) {
+            '' => null,
+            'fmhy.pages.dev' => 'https://fmhy.pages.dev/fmhy.ico',
+            'vibeshelf.pages.dev' => 'https://vibeshelf.pages.dev/favicon.svg',
+            'aitoolhouse.gumroad.com' => 'https://www.aitoolhouse.com/illustrations/nav-icon.ico',
+            default => 'https://www.google.com/s2/favicons?sz=32&domain='.rawurlencode($domain),
+        };
+    }
+
     public function domain(): string
     {
         return Str::replaceStart('www.', '', parse_url($this->website_url, PHP_URL_HOST) ?? '');

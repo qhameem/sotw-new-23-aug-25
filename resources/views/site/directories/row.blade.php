@@ -4,6 +4,7 @@
     $categories = \App\Models\StartupDirectory::CATEGORIES;
     $label = $directory->name;
     $domain = $directory->domain();
+    $faviconUrl = $directory->faviconUrl();
     $rating = $directory->dr;
     $pricingType = $pricing[$directory->pricing] ?? null;
     $linkLabel = $linkTypes[$directory->link_type] ?? 'Unknown';
@@ -16,8 +17,8 @@
 <tr id="directory-{{ $directory->id }}" @if($editable) data-directory-url="{{ route('admin.startup-directories.update', $directory) }}" @endif>
     <td data-label="Directory">
         <div class="directory-name">
-            @if($domain !== '')
-                <img class="directory-favicon" src="https://www.google.com/s2/favicons?sz=32&domain={{ rawurlencode($domain) }}"
+            @if($faviconUrl)
+                <img class="directory-favicon" src="{{ $faviconUrl }}"
                     width="16" height="16" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
             @endif
             <x-directory-cell :editable="$editable" field="name" :value="$label" :label="'name for '.$label">@foreach($nameParts as $index => $part)@if($index % 2)<mark>{{ $part }}</mark>@else {{ $part }}@endif @endforeach</x-directory-cell>
