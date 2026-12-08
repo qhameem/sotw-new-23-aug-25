@@ -18,7 +18,16 @@ class DomainRatingService
 
     public function get(): ?float
     {
-        return Cache::get($this->cacheKey());
+        $cached = Cache::get($this->cacheKey());
+
+        return is_array($cached) ? $cached['rating'] : $cached;
+    }
+
+    public function refreshedToday(): bool
+    {
+        $cached = Cache::get($this->cacheKey());
+
+        return ($cached['refreshed_on'] ?? null) === today()->toDateString();
     }
 
     public function refresh(): bool
@@ -42,7 +51,10 @@ class DomainRatingService
             return false;
         }
 
-        return Cache::forever($this->cacheKey(), (float) $rating);
+        return Cache::forever($this->cacheKey(), [
+            'rating' => (float) $rating,
+            'refreshed_on' => today()->toDateString(),
+        ]);
     }
 
     public function fetchBatch(array $domains): array

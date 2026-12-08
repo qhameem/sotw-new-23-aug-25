@@ -67,8 +67,8 @@ Artisan::command('seo:refresh-domain-rating', function (DomainRatingService $dom
 })->purpose('Refresh the cached Ahrefs Domain Rating for the site');
 
 Schedule::command('seo:refresh-domain-rating')
-    ->dailyAt('05:15')
-    ->when(fn () => filled(config('services.ahrefs.api_key')))
+    ->cron('15 5-23 * * *')
+    ->when(fn () => filled(config('services.ahrefs.api_key')) && ! app(DomainRatingService::class)->refreshedToday())
     ->withoutOverlapping()
     ->onOneServer();
 
