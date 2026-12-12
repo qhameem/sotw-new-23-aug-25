@@ -24,7 +24,9 @@
         @if($loop->last)
             <button type="button" class="week-trigger" x-ref="trigger" aria-controls="week-picker-list"
                 :aria-expanded="open" @click="open = !open; if (open) $nextTick(() => updateFade())">
-                {{ $formatRange($startOfWeek, $endOfWeek) }} <span aria-hidden="true">⌄</span>
+                {{ $formatRange($startOfWeek, $endOfWeek) }} <svg class="shrink-0" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
             </button>
         @endif
         @if($neighbor)
