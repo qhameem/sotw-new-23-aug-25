@@ -153,17 +153,8 @@
                             <span class="weekly-price" data-price="{{ strtolower($model) }}">{{ $model }}</span>
                         @endforeach
                     @endif
-                    @if(!$isPromoted)
-                        <a href="{{ route('products.click', ['product' => $product->slug, 'surface' => 'product_list']) }}"
-                            target="_blank" rel="{{ \App\Support\OutboundLink::rel($product->link, 'product_link') }}" @click.stop
-                            class="ml-2 p-1 opacity-0 group-hover:opacity-100 transition-all duration-200 rounded-full text-gray-600 hover:text-rose-500 hover:bg-rose-50"
-                            aria-label="Open product link in new tab">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor" stroke-width="2.5">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                        </a>
+                    @if(!$isWeeklyListing && !$isPromoted)
+                        @include('partials.product-visit-link')
                     @endif
                 </{{ $productHeadingTag }}>
                 <a href="{{ $productShowUrl }}" wire:navigate.hover @click.stop class="block">
@@ -242,6 +233,9 @@
 
             @if($isWeeklyListing)
                 <div x-cloak @click.stop class="weekly-actions">
+                    @if(!$isPromoted)
+                        @include('partials.product-visit-link')
+                    @endif
                     <button type="button" x-show="!comparing" @click="save({{ $product->id }})"
                         :aria-pressed="saved.includes({{ $product->id }})" aria-label="Save {{ $product->name }}" title="Save on this browser">
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"/></svg>

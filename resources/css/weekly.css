@@ -85,8 +85,13 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 .weekly-price { background:#eef0f4; color:#505a6d; border-radius:5px; font-size:11px; font-weight:500; padding:3px 6px }
 .weekly-price[data-price=free] { background:#def7eb; color:#086942 }
 .weekly-price[data-price=freemium] { background:#edf0ff; color:#4055aa }
-.weekly-actions button { display:grid; place-items:center; width:36px; height:36px; border-radius:8px; color:#647185; cursor:pointer }
-.weekly-actions button:hover, .weekly-actions [aria-pressed=true] { background:color-mix(in srgb, var(--weekly-accent) 8%, white); color:var(--weekly-accent) }
+.weekly-actions { display:flex; align-items:center; align-self:center; gap:12px }
+.weekly-visit { transition:opacity .15s ease }
+@media (hover:hover) and (pointer:fine) {
+    .weekly-rows .product-card:not(:hover):not(:focus-within) .weekly-visit { opacity:0; pointer-events:none }
+}
+.weekly-actions :is(button, .weekly-visit) { display:grid; place-items:center; width:36px; height:36px; border-radius:8px; color:#647185; cursor:pointer }
+.weekly-actions :is(button, .weekly-visit):hover, .weekly-actions [aria-pressed=true] { background:color-mix(in srgb, var(--weekly-accent) 8%, white); color:var(--weekly-accent) }
 .weekly-actions [aria-pressed=true] svg { fill:currentColor }
 .weekly-actions button:disabled { opacity:.4 }
 .weekly-actions button span { font-size:20px; border:1px solid; border-radius:6px; width:26px; line-height:24px }
@@ -142,7 +147,6 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 }
 .weekly-status a { border-radius:7px; background:var(--weekly-accent); color:white; padding:7px 12px }
 .weekly-status button { overflow-wrap:anywhere }
-.weekly-rows .product-card h3 a[target="_blank"] { position:absolute; right:58px; top:9px; background:white }
 @media (max-width:1023px) {
     body:is([data-route-name="home"],[data-route-name="products.byWeek"]) [data-site-content-layout] > div:first-child > div { flex-direction:column }
     body:is([data-route-name="home"],[data-route-name="products.byWeek"]) [aria-label="Related information"] { margin-inline:auto; padding-top:0; max-width:100% }
@@ -151,7 +155,6 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 @media (max-width:767px) {
     .weekly-comparing .weekly-controls { top:var(--startupbar-top,0px) }
     .weekly-search { width:calc(100% - 32px) }
-    .weekly-rows .product-card h3 a[target="_blank"] { display:none }
     .weekly-rows .product-card h3 { margin-bottom:4px }
     .weekly-rows .product-card h3 > a:first-child { width:100% }
     .weekly-rows .product-card .flex-wrap a:not(.site-heading-text) { min-height:18px }
