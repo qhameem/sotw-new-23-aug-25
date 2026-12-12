@@ -2850,6 +2850,12 @@ export function useProductForm() {
         globalFormState.premiumLaunchPriceCents.value = parseInt(element.getAttribute('data-premium-launch-price-cents') || '1200', 10) || 1200;
         globalFormState.freeLaunchQueueMonths.value = parseInt(element.getAttribute('data-free-launch-queue-months') || '6', 10) || 0;
         globalFormState.productPublishTime.value = element.getAttribute('data-product-publish-time') || '07:00';
+        const plan = new URLSearchParams(window.location.search).get('plan');
+        if (!element.dataset.activeDraftId && ['free', 'premium'].includes(plan)) {
+          form.submission_type = plan === 'free' ? 'free' : 'paid';
+          form.submissionOption = form.submission_type;
+          form.badge_opt_in = plan === 'free';
+        }
         loadDraftContextFromElement(element);
         form.free_schedule_date = getDefaultFreeScheduleDate(globalFormState.freeLaunchQueueMonths.value);
         syncAdminSandboxAvailability();
