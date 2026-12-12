@@ -65,15 +65,23 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
     background-color:white;
 }
 .weekly-title select { width:152px }
-.weekly-controls { margin:0 16px }
-.weekly-tabs { gap:22px; border-bottom:1px solid var(--weekly-line); margin-top:8px }
+.weekly-controls {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    column-gap:16px;
+    margin:8px 16px 0;
+    border-bottom:1px solid var(--weekly-line);
+}
+.weekly-tabs { gap:22px }
 .weekly-tabs button { font-size:14px; font-weight:550; color:#5d6879; padding:12px 0; cursor:pointer }
 .weekly-tabs button[aria-pressed=true] { color:var(--weekly-accent); box-shadow:0 2px currentColor }
-.weekly-filters { padding:16px 0 6px }
-.weekly-filters select { max-width:23% }
+.weekly-filters { flex:1 1 320px; min-width:0; padding:4px 0 }
+.weekly-filters select, .weekly-filters button { height:30px }
+.weekly-filters select { max-width:min(25%, 9rem) }
 .weekly-filters button { display:flex; align-items:center; gap:6px; margin-left:auto }
 .weekly-filters button[aria-pressed=true], .weekly-filters select:focus { border-color:var(--weekly-accent) }
-.weekly-status { font-size:13px; color:#596375; flex-wrap:wrap; padding:10px 0 }
+.weekly-status { flex-basis:100%; font-size:13px; color:#596375; flex-wrap:wrap; padding:10px 0 }
 .weekly-status :is(button,a) { color:var(--weekly-accent); font-weight:600; cursor:pointer }
 .weekly-rows { display:flex; flex-direction:column }
 .weekly-rows .product-card { align-items:center; margin:0; border-bottom:1px solid var(--weekly-line); padding:15px 16px }
@@ -125,9 +133,9 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
     .weekly-title { padding-top:16px; gap:7px }
     .weekly-title h1 { font-size:clamp(17px,4.9vw,22px) }
     .weekly-title select { width:108px; font-size:12px; padding:0; border:none; height:30px }
-    .weekly-tabs { justify-content:space-between; gap:4px }
+    .weekly-tabs { flex-basis:100%; justify-content:space-between; gap:4px }
     .weekly-tabs button { font-size:13px }
-    .weekly-filters { gap:5px; flex-wrap:wrap; padding-top:12px }
+    .weekly-filters { gap:5px; flex-wrap:wrap; padding:8px 0 }
     .weekly-filters select, .weekly-filters button { font-size:12px; padding:0 4px; flex:1; max-width:none }
     .weekly-filters button { flex:none }
     .weekly-filters svg { display:none }
