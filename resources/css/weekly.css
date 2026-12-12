@@ -75,10 +75,10 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 .weekly-tabs { gap:22px }
 .weekly-tabs button { font-size:14px; font-weight:550; color:#5d6879; padding:12px 0; cursor:pointer }
 .weekly-tabs button[aria-pressed=true] { color:var(--weekly-accent); box-shadow:0 2px currentColor }
-.weekly-filters { flex:1 1 320px; min-width:0; padding:4px 0 }
+.weekly-filters { flex:1 1 320px; min-width:0; justify-content:flex-end; padding:4px 0 }
 .weekly-filters select, .weekly-filters button { height:30px }
 .weekly-filters select { max-width:min(25%, 9rem) }
-.weekly-filters button { display:flex; align-items:center; gap:6px; margin-left:auto }
+.weekly-filters button { display:flex; align-items:center; gap:6px }
 .weekly-filters button[aria-pressed=true], .weekly-filters select:focus { border-color:var(--weekly-accent) }
 .weekly-status { flex-basis:100%; font-size:13px; color:#596375; flex-wrap:wrap; padding:10px 0 }
 .weekly-status :is(button,a) { color:var(--weekly-accent); font-weight:600; cursor:pointer }
@@ -241,3 +241,40 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
     .weekly-title h1 { flex-basis:100% }
     .week-menu { inset-inline:0 auto }
 }
+
+.weekly-filter {
+    position:relative;
+    display:grid;
+    place-items:center;
+    width:36px;
+    height:30px;
+    border:1px solid #dde1e6;
+    border-radius:9px;
+    background:white;
+    color:#354051;
+}
+.weekly-filter select {
+    position:absolute;
+    inset:0;
+    width:100%;
+    max-width:none;
+    opacity:0;
+}
+.weekly-filter-active, .weekly-filter:focus-within {
+    border-color:var(--weekly-accent);
+    color:var(--weekly-accent);
+}
+.weekly-filter-tooltip {
+    display:none;
+    position:absolute;
+    bottom:100%;
+    inset-inline-end:0;
+    z-index:10;
+    padding:4px 8px;
+    border-radius:6px;
+    background:#111827;
+    color:white;
+    font-size:12px;
+    pointer-events:none;
+}
+.weekly-filter:is(:hover, :focus-within) .weekly-filter-tooltip { display:block }
