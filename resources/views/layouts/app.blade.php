@@ -475,7 +475,7 @@
             </div>
         </div>
     </div>
-    @include('partials._global-search-modal')
+    <div id="searchModalContent" data-url="{{ route('search.modal-content') }}"></div>
     <x-feedback-modal />
 
     @livewireScripts

@@ -238,7 +238,7 @@
                     @endif
                     <button type="button" x-show="!comparing" @click="save({{ $product->id }})"
                         :aria-pressed="saved.includes({{ $product->id }})" aria-label="Save {{ $product->name }}" title="Save on this browser">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"/></svg>
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><use href="{{ asset('images/product-actions-v1.svg') }}#bookmark" /></svg>
                     </button>
                     <button type="button" x-show="comparing" @click="compare(@js($product->slug))"
                         :disabled="selected.length === 2 && !selected.includes(@js($product->slug))"

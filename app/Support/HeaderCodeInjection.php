@@ -33,6 +33,10 @@ class HeaderCodeInjection
             ) ?? $code;
         }
 
-        return trim($code);
+        return trim(preg_replace(
+            '~<script\b(?![^>]*\s(?:async|defer)(?=[\s=>]))(?=[^>]*\ssrc\s*=\s*["\x27]https://(?:pagead2\.googlesyndication\.com|news\.google\.com)/)~i',
+            '<script defer',
+            $code,
+        ) ?? $code);
     }
 }

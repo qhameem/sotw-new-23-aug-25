@@ -12,6 +12,12 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Artisan::command('agent:warm-discovery', function () {
+    app(\App\Services\Markdown\Discovery::class)->documents();
+})->purpose('Pre-generate the public LLM discovery documents');
+
+Schedule::command('agent:warm-discovery')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
 Schedule::command('ai-crawlers:import')
     ->everyTenMinutes()
     ->withoutOverlapping()

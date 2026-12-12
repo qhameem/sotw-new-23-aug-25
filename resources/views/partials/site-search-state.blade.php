@@ -1,6 +1,6 @@
 x-data="{
         searchModalOpen: false,
-        searchModalLoaded: true,
+        searchModalLoaded: false,
         searchModalLoading: false,
         searchModalError: '',
         open: false, // For mobile navigation
@@ -91,12 +91,28 @@ x-data="{
                 console.error('Search tracking error:', error);
             }
         },
-        loadSearchModalContent() {
+        async loadSearchModalContent() {
+            const container = document.getElementById('searchModalContent');
+            if (this.searchModalLoading) return;
+
             this.searchModalError = '';
-            this.searchModalLoaded = true;
+            if (container && !container.firstElementChild) {
+                this.searchModalLoaded = false;
+                this.searchModalLoading = true;
+                try {
+                    const response = await fetch(container.dataset.url);
+                    if (!response.ok) throw new Error('Search unavailable');
+                    container.innerHTML = await response.text();
+                    this.searchModalLoaded = true;
+                } catch {
+                    if (this.searchModalOpen) this.searchModalError = 'Search could not load. Close it and try again.';
+                } finally {
+                    this.searchModalLoading = false;
+                }
+            }
 
             this.$nextTick(() => {
-                document.getElementById('globalSearchInput')?.focus();
+                if (this.searchModalOpen) document.getElementById('globalSearchInput')?.focus();
             });
         },
         openSearchModal() {

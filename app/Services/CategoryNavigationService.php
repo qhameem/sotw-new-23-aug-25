@@ -224,14 +224,13 @@ class CategoryNavigationService
 
     public function getMenuGroupSummaries(): array
     {
-        $softwareGroups = $this->buildSoftwareGroups();
+        $groupCounts = $this->softwareCategories(true)
+            ->countBy(fn (Category $category) => $this->resolveGroupKey($category->name));
         $allCategoriesCount = $this->submittableCategories()->count();
 
         return collect(self::GROUPS)
-            ->map(function (array $group, string $key) use ($softwareGroups, $allCategoriesCount) {
-                $itemCount = $key === 'view-all'
-                    ? $allCategoriesCount
-                    : ($softwareGroups[$key]?->count() ?? 0);
+            ->map(function (array $group, string $key) use ($groupCounts, $allCategoriesCount) {
+                $itemCount = $key === 'view-all' ? $allCategoriesCount : $groupCounts->get($key, 0);
 
                 return [
                     'key' => $key,
