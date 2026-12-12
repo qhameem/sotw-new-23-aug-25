@@ -155,14 +155,7 @@
     @if($isWeeklyListing)
         <div class="weekly-title">
             <h1 class="text-[24px] font-semibold text-gray-900">Top products of the week</h1>
-            <select aria-label="Browse weeks" x-data @change="if ($el.value) window.location.assign($el.value)">
-                <option value="">{{ $startOfWeek->format('M j') }} – {{ $endOfWeek->format('M j') }}</option>
-                @foreach(array_reverse($weekNavigationItems ?? []) as $item)
-                    @continue($item['isSelected'])
-                    @php $date = now()->setISODate($item['year'], $item['week']); @endphp
-                    <option value="{{ $item['url'] }}">{{ $date->format('M j') }} – {{ $date->addDays(6)->format('M j, Y') }}</option>
-                @endforeach
-            </select>
+            @include('partials.week-picker')
             <h2 class="sr-only">Week {{ $weekOfYear }}</h2>
             @if(!empty($nextLaunchTime))
                 @php

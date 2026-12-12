@@ -51,7 +51,7 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 }
 .weekly-title { justify-content:space-between; flex-wrap:wrap; padding:22px 16px 6px }
 .weekly-title h1 { font-size:clamp(22px,2.1vw,30px); letter-spacing:-.035em; line-height:1.2 }
-.weekly-title select, .weekly-filters select, .weekly-filters button {
+.weekly-filters select, .weekly-filters button {
     font:inherit;
     font-size:13px;
     font-weight:500;
@@ -64,7 +64,6 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
     border-radius:9px;
     background-color:white;
 }
-.weekly-title select { width:152px }
 .weekly-controls {
     display:flex;
     flex-wrap:wrap;
@@ -132,7 +131,6 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
     .weekly-search { margin:12px 16px 0; display:flex; gap:10px; padding:12px; background:#f5f6f8; border-radius:10px; color:#546071; font-size:14px; align-items:center }
     .weekly-title { padding-top:16px; gap:7px }
     .weekly-title h1 { font-size:clamp(17px,4.9vw,22px) }
-    .weekly-title select { width:108px; font-size:12px; padding:0; border:none; height:30px }
     .weekly-tabs { flex-basis:100%; justify-content:space-between; gap:4px }
     .weekly-tabs button { font-size:13px }
     .weekly-filters { gap:5px; flex-wrap:wrap; padding:8px 0 }
@@ -189,4 +187,57 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 @media (max-width:370px) {
     .weekly-filters select { padding-right:0; background-image:none; text-align:center }
     .weekly-title h1 { font-size:16px }
+}
+.week-picker { position:relative; display:flex; align-items:center; gap:6px; font-size:13px }
+.week-picker :is(.week-trigger, .week-arrow) {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    min-height:34px;
+    padding:0 9px;
+    border:1px solid var(--weekly-line);
+    border-radius:8px;
+    background:var(--color-body-bg, white);
+}
+.week-arrow { min-width:30px; font-size:20px; line-height:1 }
+.week-arrow:disabled { opacity:.4 }
+.week-menu {
+    position:absolute;
+    inset-block-start:calc(100% + 6px);
+    inset-inline-end:0;
+    width:min(260px, calc(100vw - 32px));
+    background:var(--color-body-bg, white);
+    border:1px solid var(--weekly-line);
+    border-radius:12px;
+    box-shadow:0 8px 24px #0002;
+    overflow:hidden;
+}
+.week-list { max-height:min(310px, 45vh); overflow-y:auto }
+.week-list h3 {
+    position:sticky;
+    top:0;
+    padding:8px 12px 5px;
+    background:var(--color-body-bg, white);
+    font-weight:600;
+}
+.week-list a {
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    padding:8px 12px;
+    border-top:1px solid var(--weekly-line);
+}
+.week-list a:is(:hover, :focus-visible, [aria-current]) { background:#8882 }
+.week-list a span { font-size:12px; opacity:.8 }
+.week-fade {
+    position:absolute;
+    inset:auto 10px 0 0;
+    height:24px;
+    background:linear-gradient(transparent, var(--color-body-bg, white));
+    pointer-events:none;
+}
+@media (max-width:767px) {
+    .weekly-title h1 { flex-basis:100% }
+    .week-menu { inset-inline:0 auto }
 }
