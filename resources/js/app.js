@@ -1,5 +1,6 @@
 // Components will be dynamically imported
 import axios from 'axios';
+import weeklyDiscovery from './weeklyDiscovery';
 import homeHeroRotation from './homeHeroRotation';
 
 function syncSiteHeaderOffset() {
@@ -179,6 +180,7 @@ function normalizeCollectionOptions(collections) {
 }
 
 function registerAlpineComponents(Alpine) {
+    Alpine.data('weeklyDiscovery', weeklyDiscovery);
     Alpine.data('homeHeroRotation', homeHeroRotation);
     Alpine.data('upvote', (
         isUpvoted,

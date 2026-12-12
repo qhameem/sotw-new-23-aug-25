@@ -1,5 +1,5 @@
 @php use App\Support\ProductLogo; @endphp
-<div class="md:space-y-2">
+<div class="{{ request()->routeIs('home', 'products.byWeek') ? 'weekly-rows' : 'md:space-y-2' }}">
     @php
         $groupProductsByPublication = request()->routeIs('categories.show*', 'use-cases.show*', 'best-for.show*', 'platforms.show*', 'software-groups.show', 'software-groups.page');
         $productHeadingTag = $groupProductsByPublication || request()->routeIs('home', 'products.byWeek') ? 'h3' : 'h2';
@@ -48,6 +48,7 @@
             $isWeeklyListing = $isHomePage || $isWeeklyPage;
             $isCategoryPage = request()->routeIs('categories.show*', 'use-cases.show*', 'best-for.show*', 'platforms.show*', 'software-groups.show', 'software-groups.page', 'pseo.builtWith');
             $showMomentumMeta = $isHomePage || $isCategoryPage;
+            $facets = $isWeeklyListing ? \App\Support\WeeklyDiscovery::facets($product) : [];
             $logoSize = $isWeeklyListing ? 40 : 48;
             $votesCount = max(1, (int) ($product->votes_count ?? 0));
             $outboundClicksCount = max(0, (int) ($product->outbound_clicks_count ?? 0));
@@ -94,6 +95,12 @@
         <article
             class="product-card p-4 md:p-4 flex items-start gap-3 md:gap-3 transition relative group cursor-pointer"
             data-product-id="{{ $product->id }}"
+            @if($isWeeklyListing)
+                data-slug="{{ $product->slug }}"
+                data-facets="{{ json_encode($facets) }}"
+                data-clicks="{{ $clicksCount }}"
+                data-published="{{ ($product->published_at ?? $product->created_at)?->timestamp }}"
+            @endif
             data-track-impression="true"
             data-impression-surface="{{ $impressionSurface }}"
             itemscope itemtype="https://schema.org/SoftwareApplication" x-data="{}" @if($isPromoted)
@@ -101,8 +108,14 @@
             @else
                 @click="const link = $el.querySelector('[data-product-detail-link]'); if (link) { link.click(); }"
             @endif>
+            @if($isWeeklyListing && $itemNumber)
+                <span class="weekly-rank">{{ $itemNumber }}</span>
+            @endif
             <meta itemprop="url" content="{{ $productShowUrl }}" />
             <a href="{{ $productShowUrl }}" wire:navigate.hover data-product-detail-link @click.stop class="flex-shrink-0">
+                @if($isWeeklyListing && filled($product->description))
+                    <span class="weekly-preview">{{ \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish(html_entity_decode(strip_tags($product->description))), 185) }}</span>
+                @endif
                 @if($productLogo)
                     <img src="{{ $productLogo }}" alt="{{ $product->name }} logo"
                         @class([
@@ -130,11 +143,16 @@
                 <{{ $productHeadingTag }} class="site-heading-text text-base font-semibold leading-tight flex items-center">
                     <a href="{{ $productShowUrl }}" wire:navigate.hover @click.stop
                         class="site-heading-text text-left hover:underline flex items-center gap-1">
-                        @if(!$isPromoted && $itemNumber)
+                        @if(!$isWeeklyListing && !$isPromoted && $itemNumber)
                             <span class="site-heading-text text-left text-base font-semibold text-black">{{ $itemNumber }}.</span>
                         @endif
                         <span itemprop="name" class="site-heading-text text-left">{{ $product->name }}</span>
                     </a>
+                    @if($isWeeklyListing && !empty($facets['pricing']))
+                        @foreach($facets['pricing'] as $model)
+                            <span class="weekly-price" data-price="{{ strtolower($model) }}">{{ $model }}</span>
+                        @endforeach
+                    @endif
                     @if(!$isPromoted)
                         <a href="{{ route('products.click', ['product' => $product->slug, 'surface' => 'product_list']) }}"
                             target="_blank" rel="{{ \App\Support\OutboundLink::rel($product->link, 'product_link') }}" @click.stop
@@ -187,7 +205,7 @@
                         <time datetime="{{ $publicationDate->toDateString() }}" class="text-xs text-gray-600">{{ $publicationDate->format('M j, Y') }}</time>
                     @endif
 
-                    <x-product-category-tags :categories="$product->categories" :withCounts="true" :hideOnMobile="true" />
+                    <x-product-category-tags :categories="$product->categories" :withCounts="true" :hideOnMobile="!$isWeeklyListing" />
                 </div>
 
                 <!-- <div class="text-xs text-gray-600  mt-1" itemprop="brand" itemscope itemtype="https://schema.org/Organization">
@@ -222,6 +240,20 @@
                 </div>
             </div>
 
+            @if($isWeeklyListing)
+                <div x-cloak @click.stop class="weekly-actions">
+                    <button type="button" x-show="!comparing" @click="save({{ $product->id }})"
+                        :aria-pressed="saved.includes({{ $product->id }})" aria-label="Save {{ $product->name }}" title="Save on this browser">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"/></svg>
+                    </button>
+                    <button type="button" x-show="comparing" @click="compare(@js($product->slug))"
+                        :disabled="selected.length === 2 && !selected.includes(@js($product->slug))"
+                        :aria-pressed="selected.includes(@js($product->slug))" aria-label="Compare {{ $product->name }}">
+                        <span x-text="selected.includes(@js($product->slug)) ? '✓' : '+'"></span>
+                    </button>
+                </div>
+            @endif
+
             @if($showProductEngagement && !$isHomePage && !$isWeeklyPage)
                 <div class="flex items-center gap-2">
                     @include('partials.product-upvote-button', [
@@ -233,7 +265,9 @@
         </article>
 
         @if($shouldDisplayAd && !$adDisplayed && $belowProductListingAdPosition == $loopIndex)
+            @if($isWeeklyListing)<div style="order: {{ $loopIndex - 1 }}">@endif
             @include('partials.render_ad_block', ['ad' => $belowProductListingAd, 'zoneSlug' => 'below-product-listing'])
+            @if($isWeeklyListing)</div>@endif
             @php $adDisplayed = true; @endphp
         @endif
     @empty

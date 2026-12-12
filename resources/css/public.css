@@ -1,4 +1,5 @@
 @import "./public-foundation.css";
+@import "./weekly.css";
 
 @config "../../tailwind.public.config.js";
 

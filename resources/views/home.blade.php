@@ -1,7 +1,8 @@
-@extends('layouts.app', ['mainContentMaxWidth' => 'max-w-4xl', 'containerMaxWidth' => 'max-w-[96rem]', 'headerPadding' => 'px-4 md:pt-4'])
+@extends('layouts.app', ['mainPadding' => request()->routeIs('home', 'products.byWeek') ? 'px-0 lg:px-4' : 'px-4 sm:px-6 lg:px-8', 'mainContentMaxWidth' => 'max-w-4xl', 'containerMaxWidth' => 'max-w-[96rem]', 'headerPadding' => 'px-4 md:pt-4'])
 
 @php
     $isWeeklyListing = request()->routeIs('home', 'products.byWeek');
+    $weeklyNavigation = $isWeeklyListing ? app(\App\Services\CategoryNavigationService::class)->getMenuGroupSummaries() : [];
     $taxonomyRoutes = [
         'categories.show', 'categories.show.page',
         'use-cases.show', 'use-cases.show.page',
@@ -96,6 +97,12 @@
     @section('robots', 'noindex, follow')
 @endif
 
+@if(request()->routeIs('home'))
+    @section('weekly_leaders')
+        @include('partials.weekly-leaders')
+    @endsection
+@endif
+
 @section('content')
     {{-- Homepage hero disabled. Restore this block to reinstate it.
     @if(request()->routeIs('home'))
@@ -108,6 +115,9 @@
         <a href="{{ route('home') }}" wire:navigate.hover class="min-w-0 md:hidden" aria-label="{{ config('app.name', 'Software on the Web') }} home">
             <x-application-logo class="block h-9 w-auto max-w-full object-contain object-left fill-current text-gray-800" />
         </a>
+        @if($isWeeklyListing)
+            <a class="weekly-submit md:hidden" href="{{ route('products.create') }}">+ Submit</a>
+        @endif
         <button type="button" @click="filtersOpen = true"
             class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-sm">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -128,6 +138,13 @@
     </div>
     @endif
 
+    @if($isWeeklyListing)
+        <button type="button" x-data @click="$dispatch('open-search-modal')" class="weekly-search md:hidden">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            Search tools and categories
+        </button>
+    @endif
+
     <div class="flex-shrink-0 z-10 relative" style="background-color: var(--color-body-bg, #ffffff);">
     @guest
         @if(request()->routeIs('products.byMonth', 'products.byYear'))
@@ -136,15 +153,24 @@
     @endguest
 
     @if($isWeeklyListing)
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-4 pt-2">
+        <div class="weekly-title">
             <h1 class="text-[24px] font-semibold text-gray-900">Top products of the week</h1>
+            <select aria-label="Browse weeks" x-data @change="if ($el.value) window.location.assign($el.value)">
+                <option value="">{{ $startOfWeek->format('M j') }} – {{ $endOfWeek->format('M j') }}</option>
+                @foreach(array_reverse($weekNavigationItems ?? []) as $item)
+                    @continue($item['isSelected'])
+                    @php $date = now()->setISODate($item['year'], $item['week']); @endphp
+                    <option value="{{ $item['url'] }}">{{ $date->format('M j') }} – {{ $date->addDays(6)->format('M j, Y') }}</option>
+                @endforeach
+            </select>
+            <h2 class="sr-only">Week {{ $weekOfYear }}</h2>
             @if(!empty($nextLaunchTime))
                 @php
                     $remainingSeconds = max(0, strtotime($nextLaunchTime) - time());
                     $remainingDays = intdiv($remainingSeconds, 86400);
                     $remainingTime = sprintf('%02dh %02dm %02ds', intdiv($remainingSeconds, 3600) % 24, intdiv($remainingSeconds, 60) % 60, $remainingSeconds % 60);
                 @endphp
-                <p class="whitespace-nowrap text-sm tabular-nums text-gray-600" x-data="nextLaunchCountdown()">
+                <p class="w-full text-xs tabular-nums text-gray-600" x-data="nextLaunchCountdown()">
                     Next launch in
                     <time x-ref="launchTime" datetime="{{ $nextLaunchTime }}" class="font-mono font-semibold text-gray-900">{{ $remainingDays > 0 ? $remainingDays.'d '.$remainingTime : $remainingTime }}</time>
                 </p>
@@ -153,49 +179,14 @@
     @endif
 
     @if(request()->routeIs('home'))
-        <p class="px-4 pb-4 text-sm leading-relaxed text-gray-700">
-            Discover and launch SaaS tools on Software on the Web. Browse this week’s launches below.
+        <p class="hidden md:block px-4 text-sm leading-relaxed text-gray-700">
+            Discover new SaaS tools and compare weekly launches.
             <a href="{{ route('about') }}#how-rankings-work" class="underline underline-offset-2">How rankings work</a>.
         </p>
     @endif
     </div>
 
-    @if(!isset($isCategoryPage) || !$isCategoryPage)
-        <div @class([
-            'z-10 flex-shrink-0 border-b border-gray-100 px-4 py-2 shadow-sm',
-        ]) style="background-color: var(--color-body-bg, #ffffff);">
-            <div class="flex justify-between items-center text-xs" x-data="weekNavigationScroller()" x-init="init()">
-                <button type="button" aria-label="Scroll to earlier weeks" @click="scroll('left')" class="min-h-6 min-w-6 px-2 text-sm cursor-pointer text-gray-600 hover:text-rose-500">
-                    &larr;
-                </button>
-                <div class="flex-1 flex overflow-x-auto scrollbar-hide mx-4" x-ref="container">
-                    @foreach(($weekNavigationItems ?? []) as $weekItem)
-                        <a href="{{ $weekItem['url'] }}" wire:navigate.hover
-                           id="week-{{ $weekItem['year'] }}-{{ $weekItem['week'] }}"
-                           @if($weekItem['isSelected']) aria-current="page" @endif
-                           @class([
-                               'flex-shrink-0 w-[25%] md:w-[14.2857%] py-1 rounded text-center',
-                               'bg-gray-200 text-gray-700 font-bold' => $weekItem['isSelected'],
-                               'text-primary-500 font-bold' => $weekItem['isCurrent'] && !$weekItem['isSelected'],
-                               'hover:bg-gray-100' => !$weekItem['isSelected'] && !$weekItem['isCurrent'],
-                           ])>
-                            <span>{{ $weekItem['label'] }}</span>
-                        </a>
-                    @endforeach
-                </div>
-                <button type="button" aria-label="Scroll to later weeks" @click="scroll('right')" class="min-h-6 min-w-6 px-2 cursor-pointer text-sm text-gray-600 hover:text-rose-500">
-                    &rarr;
-                </button>
-            </div>
-        </div>
-    @endif
-
     <div class="flex-shrink-0" style="background-color: var(--color-body-bg, #ffffff);">
-
-    @if(isset($weekOfYear) && isset($year))
-        <x-week-header :week="$weekOfYear" :year="$year" :start-date="$startOfWeek" :end-date="$endOfWeek" />
-    @endif
-
     @if(isset($isCategoryPage) && $isCategoryPage && isset($category))
         @php
             $breadcrumbItems = [['label' => 'Home', 'link' => route('home')], ...$categoryBreadcrumbs];
@@ -234,7 +225,10 @@
                 <p class="text-gray-500 max-w-xs">We're gathering the best software for this upcoming week. Check back later!</p>
             </div>
         @else
-            <div class="md:space-y-1">
+            <div @if($isWeeklyListing) x-data="weeklyDiscovery" class="weekly-discovery" :class="{ 'weekly-sorted': tab !== 'top', 'weekly-comparing': comparing }" @else class="md:space-y-1" @endif>
+                @if($isWeeklyListing)
+                    @include('partials.weekly-controls')
+                @endif
                 @include('partials.products_list', [
                     'regularProducts' => $regularProducts ?? collect(),
                     'promotedProducts' => $promotedProducts ?? collect(),
@@ -326,28 +320,5 @@
         };
     }
 
-    function weekNavigationScroller() {
-        return {
-            init() {
-                this.$nextTick(() => {
-                    const targetElement = this.$refs.container.querySelector('[aria-current="page"]');
-                    if (targetElement) {
-                        const container = this.$refs.container;
-                        const offset = targetElement.getBoundingClientRect().left - container.getBoundingClientRect().left;
-                        container.scrollLeft += offset - (container.clientWidth - targetElement.offsetWidth) / 2;
-                    }
-                });
-            },
-            scroll(direction) {
-                const container = this.$refs.container;
-                const scrollAmount = container.clientWidth; // Scroll exactly one view width (7 items)
-                if (direction === 'left') {
-                    container.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
-                } else {
-                    container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-                }
-            }
-        }
-    }
 </script>
 @endpush

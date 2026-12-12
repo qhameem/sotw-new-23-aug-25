@@ -1,3 +1,4 @@
 @import "./public-foundation.css";
+@import "./weekly.css";
 
 @config "../../tailwind.home-critical.config.js";

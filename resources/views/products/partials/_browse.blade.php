@@ -14,6 +14,18 @@
     $activeCategoryId = isset($category) ? (int) $category->id : null;
 @endphp
 
+@if(request()->routeIs('home', 'products.byWeek'))
+    <div class="weekly-rail" aria-label="Browse software" role="navigation">
+        <a href="{{ route('home') }}" class="weekly-home"><x-phosphor-house class="h-4 w-4" /> Discover</a>
+        <a href="{{ route('products.catalog') }}"><x-phosphor-grid-nine class="h-4 w-4" /> All products</a>
+        <a href="{{ route('stats') }}"><x-phosphor-chart-bar class="h-4 w-4" /> Statistics</a>
+        <p>Categories</p>
+        <x-category-navigation-row :category-navigation-summaries="$weeklyNavigation" />
+        <p>Explore</p>
+        <a href="{{ route('alternatives.index') }}">Alternatives</a>
+        <a href="{{ route('articles.index') }}">Blog</a>
+    </div>
+@else
 <nav class="space-y-5" aria-label="Browse software">
     <div class="flex items-center gap-[2px]">
         <span class="flex h-8 w-8 items-center justify-center text-primary-600">
@@ -74,3 +86,5 @@
         @endif
     @endforeach
 </nav>
+
+@endif

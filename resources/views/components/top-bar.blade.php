@@ -12,7 +12,7 @@
         @persist('site-top-bar-controls')
     @endif
     <div class="mx-auto max-w-[96rem] px-5">
-        <div class="flex items-center gap-4 lg:gap-6 h-14">
+        <div class="site-toolbar flex items-center gap-4 lg:gap-6 h-14">
             <div class="flex min-w-0 shrink-0 items-center gap-4 lg:gap-5">
                 <a href="{{ route('home') }}" wire:navigate.hover class="shrink-0" aria-label="{{ config('app.name', 'Software on the Web') }} home">
                     <x-application-logo class="block h-9 w-auto fill-current text-gray-800 " />

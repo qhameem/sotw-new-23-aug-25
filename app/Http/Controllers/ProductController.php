@@ -3233,15 +3233,18 @@ class ProductController extends Controller
     {
         if (DB::connection()->getDriverName() === 'mysql') {
             return [
-                'year' => 'YEAR(COALESCE(published_at, created_at))',
+                'year' => 'YEARWEEK(COALESCE(published_at, created_at), 3) DIV 100',
                 'week' => 'WEEK(COALESCE(published_at, created_at), 3)',
                 'month' => 'MONTH(COALESCE(published_at, created_at))',
             ];
         }
 
+        // SQLite before 3.46 lacks %G and %V. ISO weeks belong to the year of their Thursday.
+        $thursday = "date(COALESCE(published_at, created_at), '-3 days', 'weekday 4')";
+
         return [
-            'year' => "CAST(strftime('%G', COALESCE(published_at, created_at)) AS INTEGER)",
-            'week' => "CAST(strftime('%V', COALESCE(published_at, created_at)) AS INTEGER)",
+            'year' => "CAST(strftime('%Y', $thursday) AS INTEGER)",
+            'week' => "CAST((strftime('%j', $thursday) - 1) / 7 AS INTEGER) + 1",
             'month' => "CAST(strftime('%m', COALESCE(published_at, created_at)) AS INTEGER)",
         ];
     }

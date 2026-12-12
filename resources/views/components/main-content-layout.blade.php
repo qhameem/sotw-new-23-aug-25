@@ -1,5 +1,5 @@
 @unless($distractionFree)
-    <x-top-bar :persist-controls="true" />
+    <x-top-bar :persist-controls="true" :show-category-navigation="!request()->routeIs('home', 'products.byWeek')" />
 @endunless
 
 <div data-site-content-layout @class(['flex flex-col min-h-screen', 'md:h-screen' => $lockHeight])>
@@ -103,6 +103,7 @@
                     ])>
                         <div @class([
                         ])>
+                            @yield('weekly_leaders')
                             @if($sidebarSections === null || ($sidebarSections['launch_readiness'] ?? false))
                                 <x-launch-readiness-sidebar-link />
                             @endif
@@ -113,7 +114,14 @@
                             @endif
                             @guest
                                 @if(request()->routeIs('home', 'stats', 'products.catalog'))
-                                    @include('partials._homepage-about-card')
+                                    @if(request()->routeIs('home'))
+                                        <details class="weekly-about">
+                                            <summary>About this directory</summary>
+                                            @include('partials._homepage-about-card')
+                                        </details>
+                                    @else
+                                        @include('partials._homepage-about-card')
+                                    @endif
                                 @endif
                             @endguest
                             @unless($hideSidebarContent)
