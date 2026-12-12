@@ -25,6 +25,7 @@ return [
         'premium-spot.index' => 'User-specific product selection; controller requires a signed-in user.',
         'todolists.export' => 'User to do list export.',
         'products.search' => 'Interactive search response.',
+        'articles.legacy' => 'Permanent redirect to the blog.',
         'articles.search' => 'Interactive search response.',
         'articles.feed' => 'XML feed.',
         'search.modal-content' => 'UI fragment.',

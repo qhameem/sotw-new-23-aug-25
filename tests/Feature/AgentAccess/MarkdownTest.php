@@ -65,10 +65,10 @@ it('renders published products without personal data or mutations', function () 
 it('renders published articles and category data', function () {
     $author = User::factory()->create();
     $article = Article::create(['user_id' => $author->id, 'title' => 'Actual article', 'slug' => 'actual-article', 'content' => '<h2>Details</h2><p>Actual article body <a href="/about">about</a>.</p>', 'status' => 'published', 'published_at' => now()->subDay()]);
-    $this->get('/articles/actual-article.md')->assertOk()->assertSee('# Actual article', false)->assertSee('Actual article body')->assertSee(config('app.url').'/about', false);
-    $this->get('/articles.md')->assertOk()->assertSee('Actual article');
+    $this->get('/blog/actual-article.md')->assertOk()->assertSee('# Actual article', false)->assertSee('Actual article body')->assertSee(config('app.url').'/about', false);
+    $this->get('/blog.md')->assertOk()->assertSee('Actual article');
     $article->update(['status' => 'draft']);
-    $this->get('/articles/actual-article.md')->assertNotFound();
+    $this->get('/blog/actual-article.md')->assertNotFound();
     $type = Type::firstOrCreate(['name' => 'Software Categories']);
     $category = Category::factory()->create(['name' => 'Actual Category', 'slug' => 'actual-category']);
     $category->types()->sync([$type->id]);
@@ -157,5 +157,5 @@ it('preserves canonical category pagination in documents and the catalog', funct
 it('keeps real markdown routes and unrelated endpoints untouched', function () {
     Route::get('/docs/SKILL.md', fn () => response('Existing markdown file', 200, ['Content-Type' => 'text/plain']));
     $this->get('/docs/SKILL.md')->assertOk()->assertSee('Existing markdown file');
-    expect(app(Registry::class)->supports('/articles/feed'))->toBeFalse();
+    expect(app(Registry::class)->supports('/blog/feed'))->toBeFalse();
 });

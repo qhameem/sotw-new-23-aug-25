@@ -5,7 +5,7 @@ use App\Models\PageMetaTag;
 
 it('provides canonicals for public pages while removing tracking parameters', function () {
     ArticleCategory::create(['name' => 'Alternative to', 'slug' => 'alternative-to']);
-    foreach (['/about', '/categories', '/articles/category/alternative-to'] as $path) {
+    foreach (['/about', '/categories', '/blog/category/alternative-to'] as $path) {
         $this->get($path.'?utm_source=audit')->assertOk()
             ->assertSee('<link rel="canonical" href="'.url($path).'" />', false);
     }
@@ -14,8 +14,8 @@ it('provides canonicals for public pages while removing tracking parameters', fu
 
 it('retains numbered pages in the canonical fallback', function () {
     ArticleCategory::create(['name' => 'Guides', 'slug' => 'guides']);
-    $this->get('/articles/category/guides?page=2&utm_source=audit')->assertOk()
-        ->assertSee('<link rel="canonical" href="'.url('/articles/category/guides').'?page=2" />', false);
+    $this->get('/blog/category/guides?page=2&utm_source=audit')->assertOk()
+        ->assertSee('<link rel="canonical" href="'.url('/blog/category/guides').'?page=2" />', false);
 });
 
 it('reads updated configured homepage titles on subsequent requests', function () {

@@ -128,3 +128,13 @@ it('prefers an explicit featured image over content images', function () {
 
     expect($article->display_image_url)->toBe(asset('storage/articles/featured.webp'));
 });
+
+it('serves published posts on the blog and redirects legacy links', function () {
+    $article = publishedArticle(['slug' => 'sample-post']);
+
+    expect(route('articles.show', $article))->toBe(url('/blog/sample-post'));
+    $this->get('/blog/sample-post')->assertOk()->assertSee('>Blog</a>', false)->assertDontSee('>Read</a>', false);
+    foreach (['', '/sample-post', '/category/guides?page=2', '/tag/tools'] as $suffix) {
+        $this->get('/articles'.$suffix)->assertMovedPermanently()->assertRedirect('/blog'.$suffix);
+    }
+});

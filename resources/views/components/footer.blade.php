@@ -28,6 +28,7 @@
         @endunless
         <a href="{{ route('alternatives.index') }}" class="hover:underline">Software alternatives</a> •
         <a href="{{ route('agent.index') }}" class="hover:underline">llms.txt</a> •
+        <a href="{{ route('articles.index') }}" class="hover:underline">Blog</a> •
         <a href="{{ route('about') }}" class="hover:underline">About</a> •
         <a href="{{ route('faq') }}" class="hover:underline">FAQ</a> •
         <a href="{{ route('newsletter.index') }}" class="hover:underline">Newsletter</a> •

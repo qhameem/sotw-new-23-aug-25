@@ -18,7 +18,7 @@
     $publishedAtValue = old('published_at', $article->published_at?->format('Y-m-d\TH:i') ?? '');
     $currentCanonical = $isEditing
         ? route('articles.show', ['article' => $article->slug ?: 'preview'])
-        : url('/articles/your-article-slug');
+        : url('/blog/your-article-slug');
 @endphp
 
 @once

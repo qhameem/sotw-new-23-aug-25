@@ -133,7 +133,7 @@ function initArticleEditor(root) {
         const title = metaTitleInput?.value.trim() || titleInput?.value.trim() || 'Untitled article';
         const slug = slugInput?.value.trim() || 'your-article-slug';
         const description = metaDescriptionInput?.value.trim() || 'Write a concise meta description so search results show a useful summary.';
-        const url = `${window.location.origin}/articles/${slug}`;
+        const url = `${window.location.origin}/blog/${slug}`;
         const text = stripHtml(hiddenContentInput?.value || '');
         const words = text ? text.split(/\s+/).length : 0;
 

@@ -116,8 +116,8 @@ class ArticleDiscoveryService
                 'filter' => new Filter([
                     'field_name' => 'fullPageUrl',
                     'string_filter' => new StringFilter([
-                        'match_type' => MatchType::CONTAINS,
-                        'value' => '/articles/',
+                        'match_type' => MatchType::PARTIAL_REGEXP,
+                        'value' => '/(articles|blog)/',
                     ]),
                 ]),
             ]);
@@ -149,11 +149,11 @@ class ArticleDiscoveryService
 
         $path = parse_url($url, PHP_URL_PATH) ?: '';
 
-        if (!Str::startsWith($path, '/articles/')) {
+        if (!Str::startsWith($path, ['/articles/', '/blog/'])) {
             return null;
         }
 
-        $slug = trim(Str::after($path, '/articles/'), '/');
+        $slug = trim(Str::after(ltrim($path, '/'), '/'), '/');
 
         if ($slug === '' || Str::contains($slug, '/')) {
             return null;

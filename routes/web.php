@@ -364,8 +364,12 @@ Route::get('/test-notification', function () {
     return 'You need to be logged in to test notifications.';
 })->middleware('auth')->name('test.notification');
 
-// Public Articles Routes
-Route::prefix('articles')->name('articles.')->group(function () {
+// Public blog and legacy article links
+Route::get('/articles/{path?}', function (?string $path = null) {
+    return redirect()->to(url()->query('/blog'.($path !== null ? '/'.$path : ''), request()->query()), 301);
+})->where('path', '[^/]+|(?:category|tag)/[^/]+')->name('articles.legacy');
+
+Route::prefix('blog')->name('articles.')->group(function () {
     Route::get('/', [ArticleController::class, 'index'])->name('index');
     Route::get('/search', [ArticleController::class, 'search'])->name('search');
     Route::get('/feed', [ArticleController::class, 'feed'])->name('feed'); // Will be handled by Spatie Feed package

@@ -107,7 +107,7 @@ class Content
             $updated = $post->updated_at;
             $body = $f->escape($summary)."\n\n".$f->html($post->content, $canonical);
             foreach ($data['relatedArticles'] ?? [] as $post) {
-                $related[$post->title] = '/articles/'.$post->slug;
+                $related[$post->title] = '/blog/'.$post->slug;
             }
         } elseif ($kind === 'articles') {
             $title = isset($data['category']) ? $data['category']->name : (isset($data['tag']) ? $data['tag']->name : 'Articles');
@@ -287,7 +287,7 @@ class Content
     {
         $text = '';
         foreach ($posts as $post) {
-            $text .= '- '.$this->format->link($post->title, '/articles/'.$post->slug).' - '.$this->format->escape($post->meta_description ?: Str::limit($this->format->text($post->content), 180))."\n";
+            $text .= '- '.$this->format->link($post->title, '/blog/'.$post->slug).' - '.$this->format->escape($post->meta_description ?: Str::limit($this->format->text($post->content), 180))."\n";
         }
 
         return $text;

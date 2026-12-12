@@ -239,12 +239,12 @@ class Registry
             }
         } elseif ($name === 'articles.show') {
             foreach (Article::published()->latest('published_at')->cursor() as $article) {
-                yield '/articles/'.$article->slug;
+                yield '/blog/'.$article->slug;
             }
         } elseif (in_array($name, ['articles.category', 'articles.tag'], true)) {
             $model = $name === 'articles.category' ? ArticleCategory::class : ArticleTag::class;
             foreach ($model::whereHas('articles', fn ($q) => $q->published())->cursor() as $item) {
-                yield '/articles/'.($name === 'articles.category' ? 'category' : 'tag').'/'.$item->slug;
+                yield '/blog/'.($name === 'articles.category' ? 'category' : 'tag').'/'.$item->slug;
             }
         } elseif (in_array($name, ['products.show', 'pseo.alternatives'], true)) {
             foreach ($this->products()->latest('published_at')->cursor() as $product) {
