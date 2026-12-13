@@ -1,6 +1,6 @@
 <div class="weekly-controls" x-cloak>
     <div class="weekly-tabs">
-        @foreach(['top' => 'Top picks', 'newest' => 'Newest', 'clicks' => 'Most clicked', 'saved' => 'Saved'] as $key => $label)
+        @foreach(['top' => 'Top picks', 'newest' => 'Newest', 'clicks' => 'Most clicked'] as $key => $label)
             <button type="button" :aria-pressed="tab === '{{ $key }}'" @click="showTab('{{ $key }}')">{{ $label }}</button>
         @endforeach
     </div>
@@ -34,11 +34,10 @@
             <span x-text="comparing ? 'Cancel' : 'Compare'"></span>
         </button>
     </div>
-    <div class="weekly-status" x-show="Object.values(filters).some(Boolean) || tab === 'saved' || comparing || temporary">
+    <div class="weekly-status" x-show="Object.values(filters).some(Boolean) || comparing || temporary">
         <span role="status" x-text="count + (count === 1 ? ' result' : ' results')"></span>
         <button type="button" x-show="Object.values(filters).some(Boolean)" @click="filters = {category:'', pricing:'', platform:''}">Clear filters</button>
         <span x-show="temporary">Bookmarks are temporary.</span>
-        <span x-show="tab === 'saved' && !temporary">Showing this week’s bookmarks on this browser.</span>
         <span x-show="comparing && selected.length < 2" x-text="selected.length ? 'Select one more product' : 'Select two products'"></span>
         <template x-for="slug in selected" :key="slug">
             <button type="button" @click="compare(slug)" :aria-label="'Remove ' + names[slug]" x-text="names[slug] + ' ×'"></button>

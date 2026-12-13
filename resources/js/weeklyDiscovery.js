@@ -37,10 +37,8 @@ export default function weeklyDiscovery() {
         },
 
         refresh() {
-            const saved = new Set(this.saved);
             const visible = rows.filter(row => {
-                const match = (this.tab !== 'saved' || saved.has(row.id)) &&
-                    Object.entries(this.filters).every(([key, value]) => !value || row.facets[key].includes(value));
+                const match = Object.entries(this.filters).every(([key, value]) => !value || row.facets[key].includes(value));
                 row.el.hidden = !match;
                 return match;
             });
@@ -65,7 +63,6 @@ export default function weeklyDiscovery() {
             } catch {
                 this.temporary = true;
             }
-            this.refresh();
         },
 
         compare(slug) {
