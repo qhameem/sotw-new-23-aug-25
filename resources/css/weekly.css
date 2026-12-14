@@ -93,13 +93,33 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 .weekly-price[data-price=free] { background:#def7eb; color:#086942 }
 .weekly-price[data-price=freemium] { background:#edf0ff; color:#4055aa }
 .weekly-actions { display:flex; align-items:center; align-self:center; gap:12px }
-.product-visit-link { position:relative }
-.product-visit-tooltip {
+.product-visit-link, .weekly-save {
+    --visit-accent:var(--weekly-accent, var(--color-primary-500, #e93822));
+    --visit-edge:color-mix(in srgb, var(--visit-accent) 68%, black);
+    position:relative;
+    display:inline-grid;
+    place-items:center;
+    flex:none;
+    vertical-align:middle;
+    --action-size:30px;
+    width:var(--action-size);
+    height:var(--action-size);
+    color:var(--visit-accent);
+    background:white;
+    border:2px solid var(--visit-edge);
+    border-radius:32%;
+    box-shadow:0 3px 0 var(--visit-edge);
+}
+.product-visit-link.weekly-visit, .weekly-save { --action-size:36px }
+.product-visit-link svg { width:75%; height:75% }
+:is(.product-visit-link, .weekly-save):is(:hover, :focus-visible) { background:color-mix(in srgb, var(--visit-accent) 8%, white) }
+:is(.product-visit-link, .weekly-save):active { transform:translateY(2px); box-shadow:0 1px 0 var(--visit-edge) }
+.product-action-tooltip {
     display:none;
     position:absolute;
     z-index:10;
     inset-inline-end:0;
-    bottom:100%;
+    bottom:calc(100% + 16px);
     padding:4px 8px;
     border-radius:6px;
     background:#111827;
@@ -109,16 +129,26 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
     white-space:nowrap;
     pointer-events:none;
 }
-.product-visit-link:is(:hover, :focus-visible) { opacity:1 }
-.product-visit-link:is(:hover, :focus-visible) .product-visit-tooltip { display:block }
-@media (hover:hover) and (pointer:fine) {
-    .weekly-rows .product-card:not(:hover):not(:focus-within) .weekly-visit { opacity:0; pointer-events:none }
+.product-action-tooltip::after {
+    content:"";
+    position:absolute;
+    top:100%;
+    inset-inline-end:calc(var(--action-size) / 2 - 8px);
+    width:12px;
+    height:6px;
+    background:inherit;
+    clip-path:polygon(0 0, 100% 0, 50% 100%);
 }
-.weekly-actions :is(button, .weekly-visit) { display:grid; place-items:center; width:36px; height:36px; border-radius:8px; color:#647185; cursor:pointer }
-.weekly-actions :is(button, .weekly-visit):hover, .weekly-actions [aria-pressed=true] { background:color-mix(in srgb, var(--weekly-accent) 8%, white); color:var(--weekly-accent) }
+:is(.product-visit-link, .weekly-save):is(:hover, :focus-visible) .product-action-tooltip { display:block }
+.weekly-save { cursor:pointer }
+@media (hover:hover) and (pointer:fine) {
+    .product-card:not(:hover):not(:focus-within) .weekly-save { opacity:0; pointer-events:none }
+}
+.weekly-compare { display:grid; place-items:center; width:36px; height:36px; border-radius:8px; color:#647185; cursor:pointer }
+.weekly-actions button:hover, .weekly-actions [aria-pressed=true] { background:color-mix(in srgb, var(--weekly-accent) 8%, white); color:var(--weekly-accent) }
 .weekly-actions [aria-pressed=true] svg { fill:currentColor }
 .weekly-actions button:disabled { opacity:.4 }
-.weekly-actions button span { font-size:20px; border:1px solid; border-radius:6px; width:26px; line-height:24px }
+.weekly-compare span { font-size:20px; border:1px solid; border-radius:6px; width:26px; line-height:24px }
 .weekly-leaders { padding:20px; border:1px solid var(--weekly-line); border-radius:16px; margin-bottom:16px }
 .weekly-leaders a { margin-top:18px; font-size:14px }
 .weekly-leaders a:hover { color:var(--weekly-accent) }

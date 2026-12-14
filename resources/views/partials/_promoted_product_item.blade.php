@@ -34,16 +34,7 @@
             <div class="flex flex-col space-y-0">
                 <h2 class="site-heading-text text-sm font-semibold flex items-center leading-none">
                     <span class="site-heading-text text-left text-black">{{ $product->name }}</span>
-                    <a href="{{ route('products.click', ['product' => $product->slug, 'surface' => 'product_list']) }}"
-                        target="_blank" rel="{{ \App\Support\OutboundLink::rel($product->link, 'product_link') }}" @click.stop
-                        class="ml-2 p-1 opacity-0 group-hover:opacity-100 transition-all duration-200 rounded-full text-gray-600 hover:text-rose-500 hover:bg-rose-50"
-                        aria-label="Open product link in new tab">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
-                    </a>
+                    @include('partials.product-visit-link', ['isWeeklyListing' => false])
                 </h2>
 
                 <p class="site-body-text text-gray-900 text-sm line-clamp-2">{{ $product->tagline }}</p>
