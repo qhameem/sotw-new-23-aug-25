@@ -94,8 +94,8 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 .weekly-price[data-price=freemium] { background:#edf0ff; color:#4055aa }
 .weekly-actions { display:flex; align-items:center; align-self:center; gap:12px }
 .product-visit-link, .weekly-save {
-    --visit-accent:var(--weekly-accent, var(--color-primary-500, #e93822));
-    --visit-edge:color-mix(in srgb, var(--visit-accent) 68%, black);
+    --visit-accent:#000;
+    --visit-edge:#000;
     position:relative;
     display:inline-grid;
     place-items:center;
@@ -145,7 +145,7 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
     .product-card:not(:hover):not(:focus-within) .weekly-save { opacity:0; pointer-events:none }
 }
 .weekly-compare { display:grid; place-items:center; width:36px; height:36px; border-radius:8px; color:#647185; cursor:pointer }
-.weekly-actions button:hover, .weekly-actions [aria-pressed=true] { background:color-mix(in srgb, var(--weekly-accent) 8%, white); color:var(--weekly-accent) }
+.weekly-compare:is(:hover, [aria-pressed=true]) { background:color-mix(in srgb, var(--weekly-accent) 8%, white); color:var(--weekly-accent) }
 .weekly-actions [aria-pressed=true] svg { fill:currentColor }
 .weekly-actions button:disabled { opacity:.4 }
 .weekly-compare span { font-size:20px; border:1px solid; border-radius:6px; width:26px; line-height:24px }
