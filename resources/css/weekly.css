@@ -310,21 +310,8 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 .weekly-filter:is(:hover, :focus-within) .weekly-filter-tooltip { display:block }
 
 @media (min-width:768px) {
-    .weekly-rows .product-card > [data-product-detail-link] {
-        display:flex;
-        flex-direction:column;
-        align-self:stretch;
-        align-items:center;
-        justify-content:center;
-        width:76px;
-        margin-block:4px 11px;
-    }
     .weekly-rows [data-product-detail-link] > :is(img,div) {
-        flex:1 1 0px;
-        width:auto;
-        height:0;
-        max-height:76px;
-        aspect-ratio:1;
-        min-width:0;
+        width:72px;
+        height:72px;
     }
 }
