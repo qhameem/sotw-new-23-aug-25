@@ -157,17 +157,13 @@
                         @include('partials.product-visit-link')
                     @endif
                 </{{ $productHeadingTag }}>
-                <a href="{{ $productShowUrl }}" wire:navigate.hover @click.stop class="block">
-                    <p @class([
-                        'site-body-text mb-0 line-clamp-2',
-                        'text-sm md:text-base' => $isWeeklyListing,
-                        'text-base' => !$isWeeklyListing,
-                    ]) itemprop="description">
+                <a href="{{ $productShowUrl }}" wire:navigate.hover @click.stop class="block mt-1 mb-px">
+                    <p class="site-body-text mb-0 line-clamp-2 text-[13px]" itemprop="description">
                         {{ $product->tagline }}
                     </p>
                 </a>
 
-                <div class="mt-0.5 flex flex-wrap gap-2 items-center">
+                <div class="flex flex-wrap gap-2 items-center">
                     @if($isPromoted)
                         <span class="inline-flex items-center bg-gray-100 text-gray-800 rounded text-xs">
                             <span class="px-2 py-1 font-semibold">Promoted</span>
@@ -233,7 +229,7 @@
 
             @if($isWeeklyListing)
                 <div x-cloak @click.stop class="weekly-actions">
-                    <button class="weekly-save" type="button" x-show="!comparing" @click="save({{ $product->id }})"
+                    <button class="weekly-save" type="button" @click="save({{ $product->id }})"
                         :aria-pressed="saved.includes({{ $product->id }})" aria-label="Save {{ $product->name }}">
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><use href="{{ asset('images/product-actions-v1.svg') }}#bookmark" /></svg>
                         <span class="product-action-tooltip" aria-hidden="true"

@@ -167,7 +167,7 @@
                                                 </a>
 
                                                 @if(filled($productTagline))
-                                                    <p class="mt-2 text-sm leading-6 text-gray-600">
+                                                    <p class="mt-2 text-[13px] leading-6 text-gray-600">
                                                         {{ $productTagline }}
                                                     </p>
                                                 @endif

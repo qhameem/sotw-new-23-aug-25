@@ -29,7 +29,7 @@
             @forelse($entries as $entry)
                 <article class="rounded-2xl border border-gray-200 bg-white p-5">
                     <h2 class="text-lg font-semibold text-gray-900"><a href="{{ route('products.show', $entry['product']->slug) }}" class="hover:text-primary-700">{{ $entry['product']->name }}</a></h2>
-                    <p class="mt-2 text-sm leading-6 text-gray-600">{{ \Illuminate\Support\Str::limit(strip_tags($entry['product']->tagline), 140) }}</p>
+                    <p class="mt-2 text-[13px] leading-6 text-gray-600">{{ \Illuminate\Support\Str::limit(strip_tags($entry['product']->tagline), 140) }}</p>
                     <ul class="mt-4 space-y-3">
                         @foreach($entry['links'] as $link)
                             <li><a href="{{ $link['url'] }}" class="text-sm font-semibold text-primary-700 hover:underline">{{ $link['label'] }}</a></li>

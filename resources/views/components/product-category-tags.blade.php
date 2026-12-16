@@ -27,7 +27,7 @@
     @forelse($generalCategories as $category)
         <a href="{{ $category->publicUrl() }}" wire:navigate.hover
            @click.stop
-           class="@if($hideOnMobile) hidden sm:inline-flex @else inline-flex @endif min-h-6 min-w-6 items-center justify-center rounded text-gray-700 hover:text-gray-900 {{ $sizeClasses }}">
+           class="@if($hideOnMobile) hidden sm:inline-flex @else inline-flex @endif min-h-6 min-w-6 items-center justify-center rounded text-gray-500 hover:text-gray-900 {{ $sizeClasses }}">
             <span class="hover:underline">{{ $category->name }}</span>
             
             @if($withCounts && isset($category->products_count))
@@ -38,7 +38,7 @@
         </a>
         
         @if(!$loop->last)
-            <span class="@if($hideOnMobile) hidden sm:inline @else inline @endif text-gray-600" aria-hidden="true">•</span>
+            <span class="@if($hideOnMobile) hidden sm:inline @else inline @endif text-gray-500" aria-hidden="true">•</span>
         @endif
     @empty
         <!-- No categories to display -->

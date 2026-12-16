@@ -120,7 +120,7 @@
                             <a href="{{ route('products.show', $p->slug) }}" wire:navigate.hover class="text-lg font-bold text-gray-900 hover:text-primary-600">
                                 {{ $p->name }}
                             </a>
-                            <p class="text-sm text-gray-500">{{ $p->tagline }}</p>
+                            <p class="text-[13px] text-gray-500">{{ $p->tagline }}</p>
                         </div>
                     </div>
 

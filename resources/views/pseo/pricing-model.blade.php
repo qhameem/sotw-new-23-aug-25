@@ -55,7 +55,7 @@
                             <a href="{{ route('products.show', $product->slug) }}" wire:navigate.hover class="text-base font-semibold text-gray-900 hover:text-primary-600">
                                 {{ $product->name }}
                             </a>
-                            <p class="text-sm text-gray-500 mt-0.5">{{ $product->tagline }}</p>
+                            <p class="text-[13px] text-gray-500 mt-0.5">{{ $product->tagline }}</p>
                             @php $softCats = $product->categories->filter(fn($c) => $c->types->contains('name', 'Category'))->take(2); @endphp
                             @if($softCats->isNotEmpty())
                                 <div class="flex gap-1 mt-1.5">

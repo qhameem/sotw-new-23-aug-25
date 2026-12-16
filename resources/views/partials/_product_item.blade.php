@@ -31,7 +31,7 @@
                     {{ ProductLogo::initial($product) }}
                 </div>
             @endif
-            <div class="flex flex-col space-y-0">
+            <div class="flex flex-col">
                 <h2 class="site-heading-text text-sm font-semibold flex items-center leading-none">
                     <span class="site-heading-text text-left text-black mr-1">{{ $itemNumber }}.</span>
                     <span class="site-heading-text text-left text-black">{{ $product->name }}</span>
@@ -40,7 +40,7 @@
                     @endif
                 </h2>
 
-                <p class="site-body-text text-gray-900 text-sm line-clamp-2">{{ $product->tagline }}</p>
+                <p class="mt-1 mb-px site-body-text text-gray-900 text-[13px] line-clamp-2">{{ $product->tagline }}</p>
 
                 <div class="flex flex-wrap gap-2 items-center">
                     <div class="flex flex-shrink-0 items-center gap-1 text-gray-400 text-[10px] mr-2">

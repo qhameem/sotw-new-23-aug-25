@@ -102,7 +102,7 @@
                                                 ></span>
                                             </div>
 
-                                            <p class="mt-2 max-w-4xl text-sm leading-6 text-slate-600" itemprop="tagline" x-text="displayTagline()"></p>
+                                            <p class="mt-2 max-w-4xl text-[13px] leading-6 text-slate-600" itemprop="tagline" x-text="displayTagline()"></p>
                                         </div>
                                     </div>
 

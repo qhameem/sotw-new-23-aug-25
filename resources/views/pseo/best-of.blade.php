@@ -59,7 +59,7 @@
                             <a href="{{ route('products.show', $product->slug) }}" wire:navigate.hover class="text-base font-semibold text-gray-900 hover:text-primary-600">
                                 {{ $product->name }}
                             </a>
-                            <p class="text-sm text-gray-500 mt-0.5 truncate">{{ $product->tagline }}</p>
+                            <p class="text-[13px] text-gray-500 mt-0.5 truncate">{{ $product->tagline }}</p>
                             <div class="flex flex-wrap gap-1.5 mt-2">
                                 @php
                                     $pricingCat = $product->categories->first(fn($c) => $c->types->contains('name', 'Pricing'));

@@ -37,7 +37,7 @@
                         </span>
 
                         @if(filled($alternativeTagline))
-                            <span class="mt-1 block truncate text-sm text-gray-500">
+                            <span class="mt-1 block truncate text-[13px] text-gray-500">
                                 {{ $alternativeTagline }}
                             </span>
                         @endif

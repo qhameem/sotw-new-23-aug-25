@@ -145,7 +145,7 @@
                     <div class="min-w-0">
                         <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Alternatives to</p>
                         <a href="{{ route('products.show', $product->slug) }}" wire:navigate.hover class="font-bold text-gray-900 hover:text-primary-600">{{ $product->name }}</a>
-                        <p class="mt-0.5 truncate text-sm text-gray-500">{{ $product->tagline }}</p>
+                        <p class="mt-0.5 truncate text-[13px] text-gray-500">{{ $product->tagline }}</p>
                     </div>
                 </div>
             </div>
@@ -316,7 +316,7 @@
                                                 </a>
                                                 <span class="rounded-full border border-primary-100 bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">{{ $alt->relevance_label }}</span>
                                             </div>
-                                            <p class="mt-0.5 text-sm text-gray-500">{{ $alt->tagline }}</p>
+                                            <p class="mt-0.5 text-[13px] text-gray-500">{{ $alt->tagline }}</p>
                                         </div>
                                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
                                             @foreach($metaLinks as $metaLink)
