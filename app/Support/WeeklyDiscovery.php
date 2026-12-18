@@ -33,16 +33,22 @@ final class WeeklyDiscovery
         return $facets;
     }
 
-    public static function dailyLeaders(): Collection
+    public static function threeDayLeaders(): Collection
     {
+        $today = today();
+        $totals = \Illuminate\Support\Facades\DB::table('product_daily_clicks')
+            ->select('product_id')
+            ->selectRaw('SUM(clicks) as trending_clicks')
+            ->whereBetween('click_date', [$today->copy()->subDays(2)->toDateString(), $today->toDateString()])
+            ->groupBy('product_id');
+
         return Product::query()
             ->approvedAndPublished()
             ->where('is_promoted', false)
-            ->join('product_daily_clicks as daily', 'daily.product_id', '=', 'products.id')
-            ->where('daily.click_date', today()->toDateString())
-            ->orderByDesc('daily.clicks')
-            ->orderByDesc('daily.product_id')
+            ->joinSub($totals, 'totals', 'totals.product_id', '=', 'products.id')
+            ->orderByDesc('totals.trending_clicks')
+            ->orderByDesc('products.id')
             ->limit(4)
-            ->get(['products.*', 'daily.clicks as today_clicks']);
+            ->get(['products.*', 'totals.trending_clicks']);
     }
 }

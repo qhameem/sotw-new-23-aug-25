@@ -18,29 +18,31 @@ test('weekly discovery exposes pricing, platform and software filters from assig
         ->assertSee('aria-label="Save Weekly example"', false)
         ->assertSee('aria-label="Compare Weekly example"', false)
         ->assertSee('{"category":["Design"],"pricing":["Freemium"],"platform":["Browser"]}')
-        ->assertDontSee('Trending today');
+        ->assertDontSee('Trending in the last 3 days');
 });
 
-test('homepage leaders rank only today’s outbound clicks', function () {
+test('homepage leaders rank outbound clicks over three calendar days', function () {
     $this->travelTo(now()->startOfDay()->addHour());
     $first = Product::factory()->create(['name' => 'Daily leader']);
     $second = Product::factory()->create(['name' => 'Daily runner up']);
-    $yesterday = Product::factory()->create();
+    $expired = Product::factory()->create();
     $metrics = app(ProductMetricsService::class);
-    $metrics->recordOutboundClick($yesterday, today()->subSecond());
+    $metrics->recordOutboundClick($expired, today()->subDays(2)->subSecond());
     $metrics->recordOutboundClick($second, today()->subSecond());
     $metrics->recordOutboundClick($second, today());
-    $metrics->recordOutboundClick($first);
+    $metrics->recordOutboundClick($first, today()->subDays(2));
     $metrics->recordOutboundClick($first);
 
-    $leaders = \App\Support\WeeklyDiscovery::dailyLeaders();
+    $metrics->recordOutboundClick($first, today()->subDay());
+
+    $leaders = \App\Support\WeeklyDiscovery::threeDayLeaders();
     expect($leaders->modelKeys())->toBe([$first->id, $second->id])
-        ->and($leaders->pluck('today_clicks')->all())->toBe([2, 1]);
+        ->and($leaders->pluck('trending_clicks')->all())->toBe([3, 2]);
 
     $this->get(route('home'))->assertOk()
-        ->assertSeeInOrder(['Trending today', 'Daily leader', 'weekly-meter', 'Daily runner up'])
+        ->assertSeeInOrder(['Trending in the last 3 days', 'Daily leader', 'weekly-meter', 'Daily runner up'])
         ->assertDontSee('Trending this week');
 
-    $this->travelTo(today()->addDay());
-    expect(\App\Support\WeeklyDiscovery::dailyLeaders())->toBeEmpty();
+    $this->travelTo(today()->addDays(3));
+    expect(\App\Support\WeeklyDiscovery::threeDayLeaders())->toBeEmpty();
 });
