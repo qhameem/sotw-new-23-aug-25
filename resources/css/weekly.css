@@ -149,9 +149,6 @@ body:is([data-route-name="home"], [data-route-name="products.byWeek"]) [data-sit
 .weekly-leaders { padding:20px; border:1px solid var(--weekly-line); border-radius:16px; margin-bottom:16px }
 .weekly-leaders a { margin-top:18px; font-size:14px }
 .weekly-leaders a:hover { color:var(--weekly-accent) }
-.weekly-meter, .weekly-meter span { display:block; border-radius:6px; height:4px }
-.weekly-meter { margin-top:4px; width:58px; background:#f1f2f4 }
-.weekly-meter span { background:var(--weekly-accent) }
 .weekly-about summary { padding:12px 0; cursor:pointer; font-size:14px; font-weight:500 }
 @media (max-width: 767px) {
     .weekly-submit { margin-left:auto; white-space:nowrap; padding:9px; color:white; background:var(--weekly-accent); border-radius:8px; font-size:13px; font-weight:600 }

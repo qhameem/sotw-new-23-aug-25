@@ -12,8 +12,11 @@
                     <img src="{{ $logo }}" alt="" width="34" height="34" class="rounded-lg object-contain">
                 @endif
                 <span class="min-w-0 flex-1 truncate font-medium">{{ $tool->name }}</span>
-                <span class="text-xs text-gray-600">{{ number_format($tool->trending_clicks) }}
-                    <span class="weekly-meter"><span style="width:{{ round(100 * $tool->trending_clicks / $leaders->first()->trending_clicks) }}%"></span></span>
+                <span class="inline-flex shrink-0 items-center gap-1 text-xs text-gray-600">
+                    <svg class="text-green-600" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 18l7-7 4 4 9-10M15 5h7v7"/>
+                    </svg>
+                    {{ number_format($tool->trending_clicks) }}
                 </span>
             </a>
         @endforeach

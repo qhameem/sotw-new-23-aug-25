@@ -40,7 +40,8 @@ test('homepage leaders rank outbound clicks over three calendar days', function 
         ->and($leaders->pluck('trending_clicks')->all())->toBe([3, 2]);
 
     $this->get(route('home'))->assertOk()
-        ->assertSeeInOrder(['Trending in the last 3 days', 'Daily leader', 'weekly-meter', 'Daily runner up'])
+        ->assertSeeInOrder(['Trending in the last 3 days', 'Daily leader', '<svg', 'Daily runner up', '<svg'], false)
+        ->assertDontSee('weekly-meter')
         ->assertDontSee('Trending this week');
 
     $this->travelTo(today()->addDays(3));
