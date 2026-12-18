@@ -9,6 +9,7 @@ return [
         ['route' => 'admin.users.index', 'label' => 'Users', 'icon' => 'users', 'patterns' => ['admin.users.*']],
         ['route' => 'admin.product-claims.index', 'label' => 'Product claims', 'icon' => 'check', 'patterns' => ['admin.product-claims.*']],
         ['route' => 'admin.categories.index', 'label' => 'Categories', 'icon' => 'grid', 'patterns' => ['admin.categories.*', 'admin.category-types.*', 'admin.custom-category-submissions.*']],
+        ['route' => 'admin.seo-opportunities.index', 'label' => 'SEO opportunities', 'icon' => 'search', 'patterns' => ['admin.seo-opportunities.*']],
         ['route' => 'admin.settings.index', 'label' => 'Settings', 'icon' => 'settings', 'patterns' => ['admin.settings.*', 'admin.product-description-templates.*']],
     ],
     'additional' => [

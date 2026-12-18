@@ -19,6 +19,7 @@
                             <p>Final search terms from the top navigation search, including signed-in users or guest IP/location details.</p>
                         </div>
                     </div>
+                    <a class="text-sm font-medium underline" href="{{ route('admin.seo-opportunities.index') }}">SEO opportunities</a>
                     <p class="text-xs text-gray-500">Latest {{ $searchLogs->count() }} of {{ $searchLogs->total() }}</p>
                 </div>
 

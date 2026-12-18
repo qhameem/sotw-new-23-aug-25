@@ -45,6 +45,7 @@ class SearchTrackingService
             'user_id' => $user?->getKey(),
             'search_term' => $searchTerm,
             'source' => $source,
+            'result_count' => $request->filled('result_count') ? $request->integer('result_count') : null,
             'ip_address' => $location['ip_address'],
             'country_code' => $location['country_code'] ?? null,
             'country_name' => $location['country_name'] ?? null,

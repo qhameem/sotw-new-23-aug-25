@@ -1,6 +1,6 @@
 x-data="{
         searchModalOpen: false,
-        searchModalLoaded: false,
+        searchModalLoaded: {{ ($inlineSearch ?? false) ? 'true' : 'false' }},
         searchModalLoading: false,
         searchModalError: '',
         open: false, // For mobile navigation
@@ -11,6 +11,7 @@ x-data="{
         popularSearchLoading: false,
         searchResults: { products: [], categories: [] },
         searchTrackingKeys: new Set(),
+        completedSearch: null,
         searchTerm: '',
         searchLoading: false,
         searchController: null,
@@ -39,6 +40,7 @@ x-data="{
 
             this.searchController = null;
             this.searchTrackingKeys = new Set();
+            this.completedSearch = null;
             this.searchTerm = '';
             this.searchResults = { products: [], categories: [] };
             this.searchLoading = false;
@@ -60,6 +62,7 @@ x-data="{
             }
 
             this.searchTrackingKeys.add(trackingKey);
+            const result_count = this.completedSearch?.query === query ? this.completedSearch.count : null;
 
             try {
                 const csrfToken = document.querySelector(`meta[name='csrf-token']`)?.getAttribute('content') || '';
@@ -69,6 +72,7 @@ x-data="{
                     formData.append('_token', csrfToken);
                     formData.append('query', query);
                     formData.append('source', source);
+                    if (result_count !== null) formData.append('result_count', result_count);
 
                     if (navigator.sendBeacon('{{ route('api.search.log') }}', formData)) {
                         return;
@@ -83,7 +87,7 @@ x-data="{
                         'X-CSRF-TOKEN': csrfToken,
                         'X-Requested-With': 'XMLHttpRequest',
                     },
-                    body: JSON.stringify({ query, source }),
+                    body: JSON.stringify({ query, source, result_count }),
                     keepalive: true,
                     credentials: 'same-origin',
                 }).catch(() => {});
@@ -179,6 +183,7 @@ x-data="{
         },
         performSearch: async function(term) {
             const query = term.trim();
+            this.completedSearch = null;
 
             if (query.length < 2) {
                 this.searchResults = { products: [], categories: [] };
@@ -191,7 +196,7 @@ x-data="{
                 this.searchController.abort();
             }
 
-            this.searchController = new AbortController();
+            const controller = this.searchController = new AbortController();
             this.searchLoading = true;
 
             try {
@@ -199,18 +204,24 @@ x-data="{
                     signal: this.searchController.signal
                 });
 
+                if (controller !== this.searchController) return;
                 if (response.ok) {
-                    this.searchResults = await response.json();
+                    const results = await response.json();
+                    if (controller !== this.searchController) return;
+                    this.searchResults = results;
+                    if (query.length <= 255 && Array.isArray(results.products) && Array.isArray(results.categories)) {
+                        this.completedSearch = { query: this.normalizeTrackedSearchTerm(query), count: results.products.length + results.categories.length };
+                    }
                 } else {
                     this.searchResults = { products: [], categories: [] };
                 }
             } catch (error) {
-                if (error.name !== 'AbortError') {
+                if (controller === this.searchController && error.name !== 'AbortError') {
                     console.error('Search error:', error);
                     this.searchResults = { products: [], categories: [] };
                 }
             } finally {
-                this.searchLoading = false;
+                if (controller === this.searchController) this.searchLoading = false;
             }
         }
     }"

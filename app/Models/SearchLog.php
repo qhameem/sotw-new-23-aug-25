@@ -13,6 +13,7 @@ class SearchLog extends Model
     protected $fillable = [
         'user_id',
         'search_term',
+        'result_count',
         'source',
         'ip_address',
         'country_code',
@@ -20,6 +21,15 @@ class SearchLog extends Model
         'city',
         'user_agent',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $log) {
+            if ($log->isDirty('search_term') || $log->isDirty('user_agent')) {
+                $log->seo_term = \App\Services\Seo\SearchTerm::normalize($log->search_term, $log->user_agent);
+            }
+        });
+    }
 
     protected function casts(): array
     {

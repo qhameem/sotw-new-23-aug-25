@@ -165,6 +165,8 @@ Route::middleware(['auth', 'profile.complete', 'role:admin'])->prefix('admin')->
     Route::resource('categories', CategoryController::class);
     Route::get('errors', [SystemErrorController::class, 'index'])->name('errors.index');
     Route::patch('errors/{systemErrorReport}/resolve', [SystemErrorController::class, 'resolve'])->name('errors.resolve');
+    Route::get('seo-opportunities', [\App\Http\Controllers\Admin\SeoOpportunityController::class, 'index'])->name('seo-opportunities.index');
+    Route::post('seo-opportunities/import', [\App\Http\Controllers\Admin\SeoOpportunityController::class, 'import'])->middleware('throttle:5,1')->name('seo-opportunities.import');
     Route::get('search-history', [SearchHistoryController::class, 'index'])->name('search-history.index');
     // Define specific product routes BEFORE the resource controller for products
     // Test route for debugging 404

@@ -2,6 +2,11 @@
 
 return [
 
+    'search_console' => [
+        'property' => env('GSC_PROPERTY', 'sc-domain:softwareontheweb.com'),
+        'credentials' => env('GSC_CREDENTIALS_PATH'),
+    ],
+
     'maxmind' => [
         'city_database' => env('MAXMIND_CITY_DATABASE', storage_path('app/private/GeoLite2-City.mmdb')),
     ],

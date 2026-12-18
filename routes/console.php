@@ -83,3 +83,20 @@ Schedule::command('directories:refresh-dr')
     ->when(fn () => filled(config('services.ahrefs.api_key')))
     ->withoutOverlapping()
     ->onOneServer();
+
+Artisan::command('seo:check-catalog', function (\App\Services\Seo\CatalogChecks $checks) {
+    $this->info($checks->refresh().' search terms checked.');
+})->purpose('Check recent site searches against the current catalog');
+
+Artisan::command('seo:sync-search-console', function (\App\Services\Seo\SearchConsoleImport $import) {
+    if (! $path = $import::credentials()) {
+        $this->warn('Search Console credentials unavailable. Use Queries.csv or configure GSC_CREDENTIALS_PATH.');
+        return 1;
+    }
+    $this->info($import->sync($path).' queries imported.');
+})->purpose('Refresh the last 28 complete days of Google web queries');
+
+Schedule::command('seo:check-catalog')->dailyAt('02:15')->withoutOverlapping()->onOneServer();
+Schedule::command('seo:sync-search-console')->dailyAt('03:15')
+    ->when(fn () => (bool) config('services.search_console.credentials'))
+    ->withoutOverlapping()->onOneServer();
