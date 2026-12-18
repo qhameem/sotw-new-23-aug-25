@@ -33,13 +33,16 @@ final class WeeklyDiscovery
         return $facets;
     }
 
-    public static function leaders(Collection $products): Collection
+    public static function dailyLeaders(): Collection
     {
-        return $products->reject(fn ($product) => $product->is_promoted)
-            ->map(fn ($product) => [
-                'product' => $product,
-                'clicks' => (int) ($product->weekStats->first()?->outbound_clicks ?? 0),
-            ])
-            ->where('clicks', '>', 0)->sortByDesc('clicks')->take(4);
+        return Product::query()
+            ->approvedAndPublished()
+            ->where('is_promoted', false)
+            ->join('product_daily_clicks as daily', 'daily.product_id', '=', 'products.id')
+            ->where('daily.click_date', today()->toDateString())
+            ->orderByDesc('daily.clicks')
+            ->orderByDesc('daily.product_id')
+            ->limit(4)
+            ->get(['products.*', 'daily.clicks as today_clicks']);
     }
 }

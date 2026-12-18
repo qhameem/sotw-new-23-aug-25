@@ -18,13 +18,29 @@ test('weekly discovery exposes pricing, platform and software filters from assig
         ->assertSee('aria-label="Save Weekly example"', false)
         ->assertSee('aria-label="Compare Weekly example"', false)
         ->assertSee('{"category":["Design"],"pricing":["Freemium"],"platform":["Browser"]}')
-        ->assertDontSee('Trending this week');
+        ->assertDontSee('Trending today');
 });
 
-test('weekly leaders use real weekly outbound clicks', function () {
-    $product = Product::factory()->create(['name' => 'Weekly leader']);
-    app(ProductMetricsService::class)->recordOutboundClick($product, now());
+test('homepage leaders rank only today’s outbound clicks', function () {
+    $this->travelTo(now()->startOfDay()->addHour());
+    $first = Product::factory()->create(['name' => 'Daily leader']);
+    $second = Product::factory()->create(['name' => 'Daily runner up']);
+    $yesterday = Product::factory()->create();
+    $metrics = app(ProductMetricsService::class);
+    $metrics->recordOutboundClick($yesterday, today()->subSecond());
+    $metrics->recordOutboundClick($second, today()->subSecond());
+    $metrics->recordOutboundClick($second, today());
+    $metrics->recordOutboundClick($first);
+    $metrics->recordOutboundClick($first);
+
+    $leaders = \App\Support\WeeklyDiscovery::dailyLeaders();
+    expect($leaders->modelKeys())->toBe([$first->id, $second->id])
+        ->and($leaders->pluck('today_clicks')->all())->toBe([2, 1]);
 
     $this->get(route('home'))->assertOk()
-        ->assertSeeInOrder(['Trending this week', 'Weekly leader', 'weekly-meter']);
+        ->assertSeeInOrder(['Trending today', 'Daily leader', 'weekly-meter', 'Daily runner up'])
+        ->assertDontSee('Trending this week');
+
+    $this->travelTo(today()->addDay());
+    expect(\App\Support\WeeklyDiscovery::dailyLeaders())->toBeEmpty();
 });

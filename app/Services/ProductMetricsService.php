@@ -62,6 +62,14 @@ class ProductMetricsService
         $at = ($occurredAt ?? now())->copy();
 
         DB::transaction(function () use ($product, $deltas, $at) {
+            if (isset($deltas['outbound_clicks'])) {
+                DB::table('product_daily_clicks')->upsert([
+                    'product_id' => $product->getKey(),
+                    'click_date' => $at->copy()->timezone(config('app.timezone'))->toDateString(),
+                    'clicks' => 1,
+                ], ['product_id', 'click_date'], ['clicks' => DB::raw('clicks + 1')]);
+            }
+
             $weekDeltas = $deltas;
             if (! $at->copy()->startOfWeek(Carbon::MONDAY)->isSameDay($product->rankingWeekStart())) {
                 unset($weekDeltas['outbound_clicks']);
