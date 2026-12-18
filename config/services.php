@@ -2,6 +2,10 @@
 
 return [
 
+    'maxmind' => [
+        'city_database' => env('MAXMIND_CITY_DATABASE', storage_path('app/private/GeoLite2-City.mmdb')),
+    ],
+
     // Trusted renderer that isolates browser requests from private networks.
     'launch_readiness' => [
         'renderer_url' => env('LAUNCH_READINESS_RENDERER_URL'),

@@ -32,7 +32,7 @@ class SearchTrackingService
             ->when(
                 $user,
                 fn ($query) => $query->where('user_id', $user->getKey()),
-                fn ($query) => $query->whereNull('user_id')
+                fn ($query) => $query->whereNull('user_id')->where('ip_address', $location['ip_address'])
             )
             ->latest('id')
             ->first();
@@ -45,6 +45,7 @@ class SearchTrackingService
             'user_id' => $user?->getKey(),
             'search_term' => $searchTerm,
             'source' => $source,
+            'ip_address' => $location['ip_address'],
             'country_code' => $location['country_code'] ?? null,
             'country_name' => $location['country_name'] ?? null,
             'city' => $location['city'] ?? null,

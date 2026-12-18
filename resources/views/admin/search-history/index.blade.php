@@ -57,6 +57,9 @@
                                             ]));
                                         @endphp
                                         {{ count($locationParts) ? implode(', ', $locationParts) : 'Unavailable' }}
+                                        @if ($searchLog->ip_address)
+                                            <div class="mt-1 break-all text-xs text-gray-500">{{ $searchLog->ip_address }}</div>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-4 align-top text-sm text-gray-700">
                                         <div>{{ $searchLog->created_at?->format('Y-m-d H:i:s') }} UTC</div>

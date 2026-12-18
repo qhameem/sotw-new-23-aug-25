@@ -4,19 +4,46 @@ namespace App\Services;
 
 use App\Support\CountryOptions;
 use Illuminate\Http\Request;
+use MaxMind\Db\Reader;
+use Throwable;
 
 class RequestLocationService
 {
     public function resolve(Request $request): array
     {
-        $countryCode = $this->resolveCountryCode($request);
+        $ip = $request->ip();
+        $ip = filter_var($ip, FILTER_VALIDATE_IP) ?: null;
+        $record = $this->lookupCity($ip);
+        $countryCode = $record['country']['iso_code'] ?? $this->resolveCountryCode($request);
 
         return [
-            'ip_address' => $this->resolveIpAddress($request),
+            'ip_address' => $ip,
             'country_code' => $countryCode,
-            'country_name' => $this->resolveCountryName($request, $countryCode),
-            'city' => $this->resolveCity($request),
+            'country_name' => $record['country']['names']['en'] ?? $this->resolveCountryName($request, $countryCode),
+            'city' => $record['city']['names']['en'] ?? $this->resolveCity($request),
         ];
+    }
+
+    private function lookupCity(?string $ip): array
+    {
+        $path = config('services.maxmind.city_database');
+
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) || ! $path || ! is_readable($path)) {
+            return [];
+        }
+
+        try {
+            $reader = new Reader($path);
+            try {
+                return $reader->get($ip) ?? [];
+            } finally {
+                $reader->close();
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return [];
+        }
     }
 
     public function resolveIpAddress(Request $request): ?string
