@@ -18,7 +18,7 @@ test('weekly discovery exposes pricing, platform and software filters from assig
         ->assertSee('aria-label="Save Weekly example"', false)
         ->assertSee('aria-label="Compare Weekly example"', false)
         ->assertSee('{"category":["Design"],"pricing":["Freemium"],"platform":["Browser"]}')
-        ->assertDontSee('Trending in the last 3 days');
+        ->assertDontSee('class="weekly-leaders"', false);
 });
 
 test('homepage leaders rank outbound clicks over three calendar days', function () {
@@ -35,15 +35,37 @@ test('homepage leaders rank outbound clicks over three calendar days', function 
 
     $metrics->recordOutboundClick($first, today()->subDay());
 
-    $leaders = \App\Support\WeeklyDiscovery::threeDayLeaders();
+    $leaders = \App\Support\WeeklyDiscovery::leaders(3);
     expect($leaders->modelKeys())->toBe([$first->id, $second->id])
         ->and($leaders->pluck('trending_clicks')->all())->toBe([3, 2]);
 
     $this->get(route('home'))->assertOk()
-        ->assertSeeInOrder(['Trending in the last 3 days', 'Daily leader', '<svg', 'Daily runner up', '<svg'], false)
-        ->assertDontSee('weekly-meter')
+        ->assertSeeInOrder(['Outbound clicks, last 3 days', 'Daily leader', 'Daily runner up'], false)
+        ->assertSee('Outbound clicks, today')
+        ->assertSee('Outbound clicks, last 7 days')
         ->assertDontSee('Trending this week');
 
     $this->travelTo(today()->addDays(3));
-    expect(\App\Support\WeeklyDiscovery::threeDayLeaders())->toBeEmpty();
+    expect(\App\Support\WeeklyDiscovery::leaders(3))->toBeEmpty();
+});
+
+test('trending compares calendar periods and shares ranks for equal counts', function () {
+    $products = Product::factory()->count(5)->create();
+    $metrics = app(ProductMetricsService::class);
+    foreach ($products as $product) {
+        $metrics->recordOutboundClick($product);
+    }
+    $metrics->recordOutboundClick($products[0]);
+    $metrics->recordOutboundClick($products[0], today()->subDay());
+    $metrics->recordOutboundClick($products[1], today()->subDay());
+    $metrics->recordOutboundClick($products[1], today()->subDay());
+
+    $leaders = \App\Support\WeeklyDiscovery::leaders(1);
+    expect($leaders->pluck('rank_label')->all())->toBe(['1', '=2', '=2', '=2', '=2'])
+        ->and($leaders->first()->click_change)->toEqual(100)
+        ->and($leaders->find($products[1]->id)->click_change)->toEqual(-50)
+        ->and($leaders->find($products[2]->id)->click_change)->toBeNull()
+        ->and($leaders->last()->click_share)->toEqual(50);
+
+    $this->get(route('home'))->assertOk()->assertSee('View top 5');
 });

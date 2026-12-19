@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\Product;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 final class WeeklyDiscovery
 {
@@ -33,22 +35,46 @@ final class WeeklyDiscovery
         return $facets;
     }
 
-    public static function threeDayLeaders(): Collection
+    public const PERIODS = [1 => 'Today', 3 => '3d', 7 => '7d'];
+
+    public static function trendingSnapshot(): array
+    {
+        return Cache::remember('homepage.trending.v1.'.today()->toDateString(), 300, fn () => [
+            'at' => now(),
+            'lists' => collect(self::PERIODS)->map(fn ($label, $days) => self::leaders($days)),
+        ]);
+    }
+
+    public static function leaders(int $days): Collection
     {
         $today = today();
-        $totals = \Illuminate\Support\Facades\DB::table('product_daily_clicks')
+        $start = $today->copy()->subDays($days - 1)->toDateString();
+        $totals = DB::table('product_daily_clicks')
             ->select('product_id')
-            ->selectRaw('SUM(clicks) as trending_clicks')
-            ->whereBetween('click_date', [$today->copy()->subDays(2)->toDateString(), $today->toDateString()])
+            ->selectRaw('SUM(CASE WHEN click_date >= ? THEN clicks ELSE 0 END) as trending_clicks', [$start])
+            ->selectRaw('SUM(CASE WHEN click_date < ? THEN clicks ELSE 0 END) as previous_clicks', [$start])
+            ->whereBetween('click_date', [$today->copy()->subDays(2 * $days - 1)->toDateString(), $today->toDateString()])
             ->groupBy('product_id');
 
-        return Product::query()
+        $leaders = Product::query()
             ->approvedAndPublished()
             ->where('is_promoted', false)
             ->joinSub($totals, 'totals', 'totals.product_id', '=', 'products.id')
+            ->where('totals.trending_clicks', '>', 0)
             ->orderByDesc('totals.trending_clicks')
             ->orderByDesc('products.id')
-            ->limit(4)
-            ->get(['products.*', 'totals.trending_clicks']);
+            ->limit(10)
+            ->with('categories.types')
+            ->get(['products.*', 'totals.trending_clicks', 'totals.previous_clicks']);
+
+        $counts = $leaders->pluck('trending_clicks');
+
+        return $leaders->each(function (Product $tool) use ($counts) {
+            $clicks = $tool->trending_clicks;
+            $previous = $tool->previous_clicks;
+            $tool->rank_label = ($counts->duplicates()->contains($clicks) ? '=' : '').($counts->search($clicks) + 1);
+            $tool->click_share = round(100 * $clicks / $counts->first(), 2);
+            $tool->click_change = $previous > 0 ? round(100 * ($clicks - $previous) / $previous) : null;
+        });
     }
 }
