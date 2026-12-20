@@ -101,16 +101,24 @@
                         'md:overflow-y-auto' => $lockHeight && request()->routeIs('home') && auth()->guest(),
                         'site-header-sticky md:sticky' => $sidebarSticky && !$lockHeight,
                     ])>
-                        <div @class([
-                        ])>
+                        <div>
+                            @php
+                                $showStats = $sidebarSections === null || ($sidebarSections['statistics'] ?? false);
+                                $statsFirst = request()->routeIs('home');
+                            @endphp
+                            @if($showStats && $statsFirst)
+                                <div class="mb-1">
+                                    <x-header-stats :stats="$headerStats" />
+                                </div>
+                            @endif
                             @yield('weekly_leaders')
                             @if($sidebarSections === null || ($sidebarSections['launch_readiness'] ?? false))
                                 <x-launch-readiness-sidebar-link />
                             @endif
-                            @if($sidebarSections === null || ($sidebarSections['statistics'] ?? false))
-                            <div class="mb-1">
-                                <x-header-stats :stats="$headerStats" />
-                            </div>
+                            @if($showStats && !$statsFirst)
+                                <div class="mb-1">
+                                    <x-header-stats :stats="$headerStats" />
+                                </div>
                             @endif
                             @guest
                                 @if(request()->routeIs('home', 'stats', 'products.catalog'))
