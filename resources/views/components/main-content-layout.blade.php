@@ -107,7 +107,7 @@
                                 $statsFirst = request()->routeIs('home');
                             @endphp
                             @if($showStats && $statsFirst)
-                                <div class="mb-1">
+                                <div class="mb-4">
                                     <x-header-stats :stats="$headerStats" />
                                 </div>
                             @endif

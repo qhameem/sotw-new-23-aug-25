@@ -142,7 +142,7 @@
 </div>
 
 @unless(request()->routeIs('admin.*', 'newsletter.*', 'profile.*', 'dashboard', 'stripe.*', 'todolists.*', 'tools.*'))
-    <div class="mt-6 hidden md:block">
+    <div @class(['hidden md:block', request()->routeIs('home') ? 'mt-4' : 'mt-6'])>
         @include('partials._newsletter-signup-form', ['placement' => 'sidebar'])
     </div>
 @endunless

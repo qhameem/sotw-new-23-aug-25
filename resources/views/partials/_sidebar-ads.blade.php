@@ -59,7 +59,7 @@
 @endif
 
 @if($sponsors->isNotEmpty())
-    <div class="mt-3 rounded-xl border border-gray-200 border-l-4 bg-white p-4 transition-colors hover:bg-gray-50" style="border-left-color: var(--color-primary-500);">
+    <div class="{{ $sidebarRouteName === 'home' && $sidebarTopAds->isNotEmpty() ? 'mt-4' : 'mt-3' }} rounded-xl border border-gray-200 border-l-4 bg-white p-4 transition-colors hover:bg-gray-50" style="border-left-color: var(--color-primary-500);">
         <ul class="space-y-4">
             @foreach($sponsors as $sponsor)
                 <li>
