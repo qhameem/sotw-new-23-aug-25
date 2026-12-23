@@ -385,6 +385,8 @@ class PaidSubmissionService
             'badge_consecutive_failures' => 0,
             'badge_placement_url' => null,
             'badge_warning_sent_at' => null,
+            'badge_reminder_day' => 0,
+            'badge_next_check_at' => null,
         ];
 
         if (!empty($payload['stored_logo_path'])) {

@@ -79,6 +79,8 @@
                     <li>The badge must remain on the public page you verified. Homepage placement is encouraged.</li>
                     <li>Do not change the badge image URL to another image.</li>
                     <li>Do not add <code class="rounded bg-white px-1.5 py-0.5 text-gray-700">nofollow</code> to the link.</li>
+                    <li>If your scheduled listing fails verification, we email you a warning and send reminders after 3, 7 and 14 days if the problem continues.</li>
+                    <li>After the final reminder, publication checks pause. Fix the badge, then select <strong>Reverify badge</strong> in <a href="{{ route('products.my') }}" class="underline">My Products</a> to resume.</li>
                     <li>Keep the badge live after launch. Failed verification is reported to administrators for review.</li>
                 </ul>
             </section>

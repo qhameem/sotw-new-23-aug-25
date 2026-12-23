@@ -27,7 +27,7 @@ class VerifyBadgePlacement implements ShouldQueue
     {
         $product = $this->product;
 
-        if ($product->submission_type !== 'badge') {
+        if ($product->submission_type !== 'badge' || $product->badgeChecksPaused()) {
             return;
         }
 

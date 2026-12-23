@@ -18,7 +18,8 @@ class VerifyBadgePlacements extends Command
             ->where('approved', true)
             ->where(function ($query) {
                 $query->where('is_published', true)
-                    ->orWhereNotNull('published_at');
+                    ->orWhere(fn ($pending) => $pending->whereNotNull('published_at')
+                        ->where('badge_reminder_day', '<', Product::FINAL_BADGE_REMINDER));
             })
             ->get();
 

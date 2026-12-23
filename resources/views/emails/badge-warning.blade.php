@@ -64,7 +64,7 @@
 
 <body>
     <div class="header">
-        <h1 style="margin:0;font-size:20px;">Badge Verification Failed</h1>
+        <h1 style="margin:0;font-size:20px;">{{ $reminderDay === \App\Models\Product::FINAL_BADGE_REMINDER ? 'Publication checks paused' : ($reminderDay ? 'Badge verification reminder' : 'Badge verification failed') }}</h1>
     </div>
     <div class="content">
         <p>Hi,</p>
@@ -86,12 +86,13 @@
             &lt;img src="{{ url('/images/badge.png') }}" alt="Featured on Software on the Web"&gt;
             &lt;/a&gt;</div>
 
-        <p>After fixing the issue, contact us or wait for the next automatic check.
-            @if($wasPublished)
-                If your listing was unpublished, contact us to restore publication after verification succeeds.
-            @endif</p>
+        @if ($reminderDay === \App\Models\Product::FINAL_BADGE_REMINDER)
+            <p>This is your final reminder. Automatic publication checks are paused. After fixing the badge, open My Products and select Reverify badge to resume publication.</p>
+        @else
+            <p>After fixing the badge, open My Products and select Reverify badge. Automatic publication checks pause 14 days after the first warning if verification still fails.</p>
+        @endif
 
-        <a href="{{ url('/product/' . $product->slug) }}" class="btn">View Your Listing</a>
+        <a href="{{ route('products.my') }}" class="btn">Open My Products</a>
 
         <p style="margin-top:24px;color:#6b7280;font-size:13px;">If you believe this is an error, please contact us by
             replying to this email.</p>

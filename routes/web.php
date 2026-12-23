@@ -110,6 +110,8 @@ Route::middleware(['auth', 'profile.complete'])->group(function () {
     Route::post('/products', [\App\Http\Controllers\ProductController::class, 'store'])->name('products.store');
     Route::post('/product-submission-drafts', [ProductSubmissionDraftController::class, 'store'])->name('product-submission-drafts.store');
     Route::post('/stripe/paid-submission/checkout', [StripeController::class, 'paidSubmissionCheckout'])->name('stripe.paid-submission.checkout');
+    Route::post('/my-products/{product}/reverify-badge', \App\Http\Controllers\ReverifyProductBadgeController::class)
+        ->middleware('throttle:6,1')->name('products.reverify-badge');
     Route::get('/my-products', [ProductController::class, 'myProducts'])->name('products.my');
     Route::patch('/products/{product}/inline-update', [ProductInlineUpdateController::class, 'update'])->name('products.inline-update');
     Route::post('/products/{product}/inline-update-logo', [ProductInlineUpdateController::class, 'updateLogo'])->name('products.inline-update-logo');

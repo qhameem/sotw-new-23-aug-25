@@ -17,12 +17,17 @@ class BadgeWarningMail extends Mailable
         public Product $product,
         public bool $wasPublished = false,
         public ?string $failureMessage = null,
+        public int $reminderDay = 0,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Badge verification failed for {$this->product->name}",
+            subject: match ($this->reminderDay) {
+                Product::FINAL_BADGE_REMINDER => "Publication checks paused for {$this->product->name}",
+                0 => "Badge verification failed for {$this->product->name}",
+                default => "Day {$this->reminderDay} badge reminder for {$this->product->name}",
+            },
         );
     }
 

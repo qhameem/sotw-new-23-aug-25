@@ -92,6 +92,8 @@ class Product extends Model implements Sitemapable
         'badge_consecutive_failures',
         'badge_placement_url',
         'badge_warning_sent_at',
+        'badge_reminder_day',
+        'badge_next_check_at',
         'hosting_provider',
         'hosting_details',
         'proposed_hosting_details',
@@ -119,6 +121,8 @@ class Product extends Model implements Sitemapable
         'badge_verified' => 'boolean',
         'badge_verified_at' => 'datetime',
         'badge_warning_sent_at' => 'datetime',
+        'badge_reminder_day' => 'integer',
+        'badge_next_check_at' => 'datetime',
         'maker_links' => 'array',
         'sell_product' => 'boolean',
         'asking_price' => 'decimal:2',
@@ -285,6 +289,26 @@ class Product extends Model implements Sitemapable
                 $query->orWhere('link', 'like', $candidate.'?%')
                     ->orWhere('link', 'like', $candidate.'#%');
             }
+        });
+    }
+
+    public const FINAL_BADGE_REMINDER = 14;
+
+    public function badgeChecksPaused(): bool
+    {
+        return $this->submission_type === 'badge' && ! $this->is_published
+            && $this->badge_reminder_day >= self::FINAL_BADGE_REMINDER;
+    }
+
+    public function scopeDueForPublicationCheck(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            $q->whereNull('submission_type')->orWhere('submission_type', '!=', 'badge')
+                ->orWhere(function (Builder $badge) {
+                    $badge->where('badge_reminder_day', '<', self::FINAL_BADGE_REMINDER)
+                        ->where(fn (Builder $date) => $date->whereNull('badge_next_check_at')
+                            ->orWhere('badge_next_check_at', '<=', now()));
+                });
         });
     }
 

@@ -34,6 +34,7 @@ class PublishScheduledProducts extends Command
         $nowUtc = Carbon::now('UTC');
         $productsToPublish = Product::where('approved', true)
             ->where('is_published', false)
+            ->dueForPublicationCheck()
             ->whereNotNull('published_at')
             ->where('published_at', '<=', $nowUtc)
             ->get();

@@ -13,6 +13,9 @@
 @endsection
 
 @section('content')
+    @if (session('badge_status'))
+        <p role="status" class="mx-auto max-w-7xl p-4 text-sm">{{ session('badge_status') }}</p>
+    @endif
     <div class="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 lg:px-10 xl:px-12">
         <div class="rounded-lg bg-slate-50 p-4 sm:p-6 lg:p-8">
             <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -66,6 +69,14 @@
                             itemscope
                             itemtype="https://schema.org/Product"
                         >
+                            @if ($product->submission_type === 'badge' && ! $product->is_published && ! $product->badge_verified)
+                                <form method="POST" action="{{ route('products.reverify-badge', $product) }}" class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                                    @csrf
+                                    <span>{{ $product->badgeChecksPaused() ? 'Publication checks paused.' : 'Badge verification required.' }}
+                                        Check the badge on {{ $product->badge_placement_url ?: $product->link }}.</span>
+                                    <button type="submit" class="rounded bg-slate-900 px-3 py-2 font-medium text-white">Reverify badge</button>
+                                </form>
+                            @endif
                             <div x-show="loading" class="absolute inset-0 z-20 flex items-center justify-center bg-white/70 backdrop-blur-sm">
                                 <svg class="h-8 w-8 animate-spin text-sky-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

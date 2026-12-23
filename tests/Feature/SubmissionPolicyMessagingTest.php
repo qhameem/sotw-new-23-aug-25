@@ -44,12 +44,15 @@ class SubmissionPolicyMessagingTest extends TestCase
         }
     }
 
-    public function test_badge_guide_accepts_public_pages_and_explains_removal(): void
+    public function test_badge_guide_accepts_public_pages_and_explains_publication_checks(): void
     {
         $this->get('/get-the-badge')->assertOk()
             ->assertSee('Any publicly accessible page is acceptable')
             ->assertSee('homepage placement is encouraged')
-            ->assertSee('automatically removes your listing from public view');
+            ->assertSee('reminders after 3, 7 and 14 days')
+            ->assertSee('publication checks pause')
+            ->assertSee('Reverify badge')
+            ->assertSee('reported to administrators for review');
     }
 
     public function test_retired_fast_track_urls_redirect_and_checkout_cannot_charge(): void
