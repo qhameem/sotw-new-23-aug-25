@@ -20,7 +20,7 @@ class MarkdownController extends Controller
             $target = '/'.ltrim($path, '/').($request->getQueryString() ? '?'.$request->getQueryString() : '');
             $includesAlternatives = preg_match('~^/(?:product/|alternatives(?:/|$))~', '/'.ltrim($path, '/')) === 1;
             $page = app(\App\Services\Markdown\CacheVersion::class)->remember(
-                ($includesAlternatives ? 'core-job-page:' : 'page:').$target,
+                ($includesAlternatives ? 'use-case-page:' : 'page:').$target,
                 3600,
                 fn () => app(Registry::class)->render($target)
             );

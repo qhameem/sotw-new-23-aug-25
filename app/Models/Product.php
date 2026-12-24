@@ -104,10 +104,7 @@ class Product extends Model implements Sitemapable
         'proposed_pricing_page_url',
         'comparison_product_ids',
         'alternative_product_ids',
-        'core_job_suggestion',
     ];
-
-    protected $hidden = ['core_job_suggestion'];
 
     protected $casts = [
         'proposed_additional_image' => 'array',
@@ -131,8 +128,7 @@ class Product extends Model implements Sitemapable
         'proposed_maker_links' => 'array',
         'comparison_product_ids' => 'array',
         'alternative_product_ids' => 'array',
-        'primary_core_job_id' => 'integer',
-        'core_job_suggestion' => 'array',
+        'primary_use_case_id' => 'integer',
         'product_facts' => 'array',
         'facts_json' => 'array',
         'features' => 'array',
@@ -387,9 +383,36 @@ class Product extends Model implements Sitemapable
         });
     }
 
-    public function primaryCoreJob(): BelongsTo
+    public function primaryUseCase(): BelongsTo
     {
-        return $this->belongsTo(CoreJob::class);
+        return $this->belongsTo(Category::class, 'primary_use_case_id');
+    }
+
+    public function useCases(): \Illuminate\Database\Eloquent\Collection
+    {
+        $this->loadMissing('categories.types');
+
+        return $this->categories->filter(fn (Category $category) => $category->types
+            ->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::USE_CASE))->isNotEmpty())
+            ->sortBy('pivot.id');
+    }
+
+    public function resolvePrimaryUseCase(): void
+    {
+        $cases = $this->useCases();
+        if (! $cases->contains($this->primary_use_case_id)) {
+            $this->primary_use_case_id = $cases->first()?->id;
+        }
+    }
+
+    public function syncListingCategories(iterable $ids, bool $detach = true): void
+    {
+        $this->categories()->sync($ids, $detach);
+        $this->unsetRelation('categories');
+        $this->resolvePrimaryUseCase();
+        if ($this->isDirty('primary_use_case_id')) {
+            $this->save();
+        }
     }
 
     public function user()
@@ -415,7 +438,7 @@ class Product extends Model implements Sitemapable
 
     public function categories()
     {
-        return $this->belongsToMany(Category::class);
+        return $this->belongsToMany(Category::class)->withPivot('id');
     }
 
     public function primaryBreadcrumbCategory(): ?Category

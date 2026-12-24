@@ -40,7 +40,7 @@ class ProductSeeder extends Seeder
             if (!is_array($randomCategories)) {
                 $randomCategories = [$randomCategories];
             }
-            $product->categories()->attach($randomCategories);
+            $product->syncListingCategories($randomCategories, false);
         }
     }
 }

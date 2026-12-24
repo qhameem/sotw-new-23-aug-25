@@ -27,7 +27,6 @@ use App\Services\ProductSubmissionReadiness;
 use App\Services\RelatedProductService;
 use App\Services\ScreenshotService;
 use App\Services\SlugService;
-use App\Services\SubmissionCoreJobSuggestion;
 use App\Services\SystemErrorReporter;
 use App\Services\TechStackDetectorService;
 use App\Support\CategoryPageType;
@@ -396,8 +395,6 @@ class ProductController extends Controller
                 }
             }
         }
-        $validated['core_job_suggestion'] = app(SubmissionCoreJobSuggestion::class)
-            ->forSubmission($validated['link'], $user, $validated['draft_uuid'] ?? null, $generatedListing);
         if ($request->input('generation_status') === 'draft') {
             $validated['generation_status'] = 'draft';
         }
@@ -574,7 +571,7 @@ class ProductController extends Controller
 
         $product = DB::transaction(function () use ($validated, $request) {
             $product = Product::create($validated);
-            $product->categories()->sync($validated['categories']);
+            $product->syncListingCategories($validated['categories']);
             if (isset($validated['tech_stacks'])) {
                 $product->techStacks()->sync($validated['tech_stacks']);
             }
@@ -1394,7 +1391,7 @@ class ProductController extends Controller
                 $product->update($updateData);
             }
             if ($categoriesChanged) {
-                $product->categories()->sync($newCategories);
+                $product->syncListingCategories($newCategories);
             }
             if ($techStacksChanged) {
                 $product->techStacks()->sync($newTechStacks);

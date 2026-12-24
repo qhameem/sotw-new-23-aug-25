@@ -52,7 +52,7 @@ class CustomCategorySubmissionController extends Controller
             }
 
             // Associate the new category with the product
-            $submission->product->categories()->attach($newCategory->id);
+            $submission->product->syncListingCategories([$newCategory->id], false);
 
             // Auto-approve identical pending submissions
             $duplicates = CustomCategorySubmission::where('type', $submission->type)
@@ -62,7 +62,7 @@ class CustomCategorySubmissionController extends Controller
                 ->get();
 
             foreach ($duplicates as $duplicate) {
-                $duplicate->product->categories()->attach($newCategory->id);
+                $duplicate->product->syncListingCategories([$newCategory->id], false);
                 $duplicate->update(['status' => 'approved']);
             }
 

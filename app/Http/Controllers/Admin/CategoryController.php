@@ -153,7 +153,17 @@ class CategoryController extends Controller
             'category_types.*' => Rule::exists('types', 'id')->whereNot('name', CategoryTypeRegistry::LEGACY_SOFTWARE_NAME),
         ]);
         $category->update($validated);
-        $category->types()->sync($validated['category_types'] ?? []); // Sync types, pass empty array if none selected
+        $changes = $category->types()->sync($validated['category_types'] ?? []);
+        $changedTypes = array_merge($changes['attached'], $changes['detached']);
+        if ($changedTypes && Type::whereIn('id', $changedTypes)->whereIn('name', CategoryTypeRegistry::namesFor(CategoryTypeRegistry::USE_CASE))->exists()) {
+            $category->products()->with('categories.types')->eachById(function ($product) {
+                $product->resolvePrimaryUseCase();
+                if ($product->isDirty('primary_use_case_id')) {
+                    $product->save();
+                }
+            }, 200, 'products.id', 'id');
+        }
+
         return redirect()->route('admin.categories.index')->with('success', 'Category updated successfully.');
     }
 

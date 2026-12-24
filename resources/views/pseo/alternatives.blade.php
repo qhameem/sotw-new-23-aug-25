@@ -416,7 +416,7 @@
             <section id="ranking-methodology" class="mb-12 scroll-mt-24 rounded-2xl border border-gray-200 bg-gray-50 p-6">
                 <h2 class="text-xl font-semibold text-gray-900">How We Ranked These Alternatives</h2>
                 <p class="mt-2 text-sm leading-6 text-gray-600">
-                    Automatic alternatives perform the same primary task as {{ $product->name }}. Editors can also add curated alternatives.
+                    Automatic alternatives share the same primary use case as {{ $product->name }}. Editors can also add curated alternatives.
                     Strong editorial matches can also be manually curated when there is a clear like-for-like replacement readers should evaluate. Where available, we also use structured product details like feature highlights, ideal users, use cases, and tradeoffs to make the recommendations more useful.
                     Votes and page views do not affect this ranking.
                 </p>

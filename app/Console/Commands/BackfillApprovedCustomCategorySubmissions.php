@@ -116,7 +116,7 @@ class BackfillApprovedCustomCategorySubmissions extends Command
             }
 
             if ($category && !$alreadyAttached) {
-                $submission->product->categories()->syncWithoutDetaching([$category->id]);
+                $submission->product->syncListingCategories([$category->id], false);
                 $attached++;
                 $this->info("ATTACHED '{$submission->name}' to product {$submission->product->id}.");
             } else {

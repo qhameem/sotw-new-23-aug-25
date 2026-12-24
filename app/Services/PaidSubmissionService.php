@@ -67,8 +67,6 @@ class PaidSubmissionService
 
         $generation = Cache::get('product_listing:'.hash('sha256', $validated['link']));
         $payload = [
-            'core_job_suggestion' => app(SubmissionCoreJobSuggestion::class)
-                ->forSubmission($validated['link'], $user, $request->input('draft_uuid'), $generation),
             'name' => trim((string) $validated['name']),
             'tagline' => trim((string) $validated['tagline']),
             'product_page_tagline' => trim((string) $validated['product_page_tagline']),
@@ -374,7 +372,6 @@ class PaidSubmissionService
             'pricing_page_url' => filled($payload['pricing_page_url'] ?? null) ? Product::normalizeLink($payload['pricing_page_url']) : null,
             'x_account' => Product::normalizeXAccount($payload['x_account'] ?? null),
             'user_id' => $checkout->user_id,
-            'core_job_suggestion' => $payload['core_job_suggestion'] ?? null,
             'votes_count' => 1,
             'approved' => true,
             'is_published' => $scheduleDateTime ? $scheduleDateTime->isPast() : false,
@@ -414,7 +411,7 @@ class PaidSubmissionService
 
         $product = DB::transaction(function () use ($attributes, $payload) {
             $product = Product::create($attributes);
-            $product->categories()->sync($payload['categories'] ?? []);
+            $product->syncListingCategories($payload['categories'] ?? []);
 
             if (!empty($payload['tech_stacks'])) {
                 $product->techStacks()->sync($payload['tech_stacks']);

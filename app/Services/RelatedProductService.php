@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Support\CategoryTypeRegistry;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -61,7 +62,7 @@ class RelatedProductService
 
     public function getAlternatives(Product $product, int $limit = 15): Collection
     {
-        // Query current memberships so job changes take effect for both old and new peers.
+        // Query current memberships so use case changes take effect for both old and new peers.
         return $this->findMatches($product, $limit, 'alternative');
     }
 
@@ -118,12 +119,15 @@ class RelatedProductService
         }
 
         $automaticAlternatives = $mode === 'alternative';
-        if ($automaticAlternatives && $product->primary_core_job_id === null) {
+        if ($automaticAlternatives && $product->primary_use_case_id === null) {
             return $manualProducts->take($limit);
         }
 
         $product->loadMissing('categories.types', 'techStacks');
         $profile = $this->buildProfile($product);
+        if ($automaticAlternatives && ! in_array($product->primary_use_case_id, $profile['useCaseIds'], true)) {
+            return $manualProducts->take($limit);
+        }
         $seedCategoryIds = collect($profile['softwareIds']);
         if (! $automaticAlternatives && $seedCategoryIds->isEmpty()) {
             return $manualProducts->take($limit)->values();
@@ -136,7 +140,9 @@ class RelatedProductService
             ->whereNotIn('id', $manualIds)
             ->when(
                 $automaticAlternatives,
-                fn ($query) => $query->where('primary_core_job_id', $product->primary_core_job_id),
+                fn ($query) => $query->where('primary_use_case_id', $product->primary_use_case_id)
+                    ->withCount(['categories as shared_cases' => fn ($categories) => $categories->whereIn('categories.id', $profile['useCaseIds'])])
+                    ->orderByDesc('shared_cases'),
                 fn ($query) => $query->whereHas('categories', fn ($categories) => $categories->whereIn('categories.id', $seedCategoryIds))
             )
             ->with(['categories.types', 'techStacks'])
@@ -144,15 +150,15 @@ class RelatedProductService
             ->take(250)
             ->get()
             ->map(function (Product $candidate) use ($product, $profile, $automaticAlternatives) {
-                $match = $this->calculateMatch($product, $candidate, $profile);
+                $match = $this->calculateMatch($product, $candidate, $profile, $automaticAlternatives);
                 $candidate->setAttribute('match_score', $match['score']);
-                $candidate->setAttribute('match_summary', $automaticAlternatives ? 'Performs the same primary task.' : $match['summary']);
-                $candidate->setAttribute('match_reason_labels', $automaticAlternatives ? ['same primary task', ...$match['reasonLabels']] : $match['reasonLabels']);
+                $candidate->setAttribute('match_summary', $automaticAlternatives ? 'Shares the same primary use case.' : $match['summary']);
+                $candidate->setAttribute('match_reason_labels', $automaticAlternatives ? ['same primary use case', ...$match['reasonLabels']] : $match['reasonLabels']);
                 $candidate->setAttribute('match_source', 'algorithmic');
 
                 return ['product' => $candidate, 'match' => $match];
             })
-            ->filter(fn (array $entry) => $automaticAlternatives || $entry['match']['qualifiesComparison'])
+            ->filter(fn (array $entry) => $automaticAlternatives ? $entry['match']['qualifiesAlternative'] : $entry['match']['qualifiesComparison'])
             ->sortByDesc('match.score')
             ->pluck('product')
             ->values()
@@ -209,7 +215,7 @@ class RelatedProductService
             ->values();
     }
 
-    private function calculateMatch(Product $source, Product $candidate, ?array $sourceProfile = null): array
+    private function calculateMatch(Product $source, Product $candidate, ?array $sourceProfile = null, bool $alternative = false): array
     {
         $sourceProfile ??= $this->buildProfile($source);
         $candidateProfile = $this->buildProfile($candidate);
@@ -280,6 +286,23 @@ class RelatedProductService
             && $sharedSoftwareCount >= 1
             && ($sharedSoftwareCount > $sharedBroadSoftwareCount || $sharedBestForCount >= 1 || $textSimilarity >= 0.16);
 
+        $qualifiesAlternative = $source->primary_use_case_id !== null
+            && $source->primary_use_case_id === $candidate->primary_use_case_id
+            && in_array($source->primary_use_case_id, $sourceProfile['useCaseIds'], true)
+            && in_array($candidate->primary_use_case_id, $candidateProfile['useCaseIds'], true)
+            && ! $source->is($candidate);
+        if ($alternative && $qualifiesAlternative) {
+            $extraCases = count(array_intersect($sourceProfile['useCaseIds'], $candidateProfile['useCaseIds'])) - 1;
+            $score += 35 + min(40, $extraCases * 20);
+            if ($extraCases > 0) {
+                $reasonLabels[] = 'additional shared use cases';
+            }
+            if (array_intersect($sourceProfile['platformIds'], $candidateProfile['platformIds'])) {
+                $score += 5;
+                $reasonLabels[] = 'shared platform';
+            }
+        }
+
         $summary = $this->buildSummary(
             $sourceProfile,
             $sharedSoftwareIds,
@@ -294,9 +317,7 @@ class RelatedProductService
             'summary' => $summary,
             'reasonLabels' => $reasonLabels,
             'qualifiesComparison' => $qualifiesComparison,
-            'qualifiesAlternative' => $source->primary_core_job_id !== null
-                && $source->primary_core_job_id === $candidate->primary_core_job_id
-                && ! $source->is($candidate),
+            'qualifiesAlternative' => $qualifiesAlternative,
             'qualifiesComparisonFallback' => $qualifiesComparisonFallback,
         ];
     }
@@ -347,12 +368,21 @@ class RelatedProductService
 
     private function buildProfile(Product $product): array
     {
+        $useCaseIds = [];
+        $platformIds = [];
         $softwareIds = [];
         $softwareNameMap = [];
         $bestForIds = [];
         $pricingIds = [];
 
         foreach ($product->categories as $category) {
+            $types = $category->types->pluck('name');
+            if ($types->intersect(CategoryTypeRegistry::namesFor(CategoryTypeRegistry::USE_CASE))->isNotEmpty()) {
+                $useCaseIds[] = (int) $category->id;
+            }
+            if ($types->intersect(CategoryTypeRegistry::namesFor(CategoryTypeRegistry::PLATFORM))->isNotEmpty()) {
+                $platformIds[] = (int) $category->id;
+            }
             if ($this->isSoftwareCategory($category)) {
                 $softwareIds[] = (int) $category->id;
                 $softwareNameMap[(int) $category->id] = $category->name;
@@ -375,6 +405,8 @@ class RelatedProductService
         ])->filter()->implode(' ');
 
         return [
+            'useCaseIds' => $useCaseIds,
+            'platformIds' => $platformIds,
             'softwareIds' => array_values(array_unique($softwareIds)),
             'softwareNameMap' => $softwareNameMap,
             'bestForIds' => array_values(array_unique($bestForIds)),

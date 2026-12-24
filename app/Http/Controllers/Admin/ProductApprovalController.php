@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Events\ProductApproved;
 use App\Http\Controllers\Controller;
-use App\Models\CoreJob;
 use App\Models\Product; // Added for type hinting if needed, though Product model has user relationship
 use App\Models\User;
 use App\Services\BadgeVerificationManager; // Added event
@@ -35,7 +34,7 @@ class ProductApprovalController extends Controller
 
         $pendingProducts = Product::with([
             'user',
-            'categories',
+            'categories.types',
             'customCategorySubmissions' => fn ($query) => $query->where('status', 'pending')->orderBy('id'),
         ])
             ->withCount([
@@ -150,10 +149,7 @@ class ProductApprovalController extends Controller
             Log::info('ProductApprovalController: settings.json not found. Using default settings.');
         }
 
-        $coreJobs = CoreJob::orderBy('name')->get();
-
         return view('admin.product_approvals.index', compact(
-            'coreJobs',
             'badgeNotifications',
             'pendingProducts',
             'approvedProducts',
@@ -178,10 +174,10 @@ class ProductApprovalController extends Controller
             return back()->with('error', 'Resolve all custom categories before publishing or scheduling this product.');
         }
 
-        $coreJob = $request->validate(['primary_core_job_id' => 'sometimes|nullable|integer|exists:core_jobs,id']);
-        if (array_key_exists('primary_core_job_id', $coreJob)) {
-            $product->primary_core_job_id = $coreJob['primary_core_job_id'];
-            $product->core_job_suggestion = null;
+        if ($request->filled('primary_use_case_id')) {
+            $product->primary_use_case_id = $request->validate([
+                'primary_use_case_id' => ['integer', \Illuminate\Validation\Rule::in($product->useCases()->modelKeys())],
+            ])['primary_use_case_id'];
         }
 
         $publishOption = $request->input('publish_option', 'specific_date'); // Default to specific_date
@@ -565,7 +561,7 @@ class ProductApprovalController extends Controller
         }
 
         // Sync categories and tech stacks
-        $product->categories()->sync(
+        $product->syncListingCategories(
             $product->proposedCategories()->pluck('categories.id')
                 ->merge($product->nonSubmittableCategoryIds())->unique()->all()
         );
@@ -776,8 +772,6 @@ class ProductApprovalController extends Controller
                 ]
             );
 
-            $product->categories()->syncWithoutDetaching([$category->id]);
-
             $typeNames = match ($submission->type) {
                 'use_case' => CategoryTypeRegistry::namesFor(CategoryTypeRegistry::USE_CASE),
                 'best_for' => CategoryTypeRegistry::namesFor(CategoryTypeRegistry::BEST_FOR),
@@ -789,6 +783,7 @@ class ProductApprovalController extends Controller
             if ($typeIds->isNotEmpty()) {
                 $category->types()->syncWithoutDetaching($typeIds->all());
             }
+            $product->syncListingCategories([$category->id], false);
         } elseif ($submission->type === 'tech_stack') {
             $techStack = \App\Models\TechStack::firstOrCreate(
                 ['name' => $submission->name],
@@ -895,6 +890,7 @@ class ProductApprovalController extends Controller
             $product->generation_review_required = false;
         }
 
+        $product->resolvePrimaryUseCase();
         $product->approved = true;
 
         if (! $product->save() || ! $product->refresh()->approved) {

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use App\Models\CoreJob;
 use App\Models\Product;
 use App\Models\Type;
 use App\Services\BadgeVerificationManager;
@@ -356,7 +355,7 @@ class ProductController extends Controller
         $product = Product::create($validated);
 
         if ($request->has('categories')) {
-            $product->categories()->sync($validated['categories']);
+            $product->syncListingCategories($validated['categories']);
         }
 
         return redirect()->route('admin.products.index')->with('success', 'Product created successfully.');
@@ -434,22 +433,19 @@ class ProductController extends Controller
             ->values()
             ->all();
 
-        $coreJobs = $product->approved ? CoreJob::orderBy('name')->get() : collect();
-
-        return view('admin.products.edit', compact('coreJobs', 'product', 'displayData', 'curatedSubmission', 'regularCategories', 'useCaseCategories', 'bestForCategories', 'pricingCategories', 'platformCategories', 'allTechStacksData', 'selectedBestForCategories'));
+        return view('admin.products.edit', compact('product', 'displayData', 'curatedSubmission', 'regularCategories', 'useCaseCategories', 'bestForCategories', 'pricingCategories', 'platformCategories', 'allTechStacksData', 'selectedBestForCategories'));
     }
 
-    public function updateCoreJob(Request $request, Product $product)
+    public function updateUseCase(Request $request, Product $product)
     {
         $this->authorize('update', $product);
         abort_unless($product->approved, 404);
 
-        $validated = $request->validate(['primary_core_job_id' => 'present|nullable|integer|exists:core_jobs,id']);
-        $product->primary_core_job_id = $validated['primary_core_job_id'];
-        $product->core_job_suggestion = null;
+        $validated = $request->validate(['primary_use_case_id' => ['required', 'integer', \Illuminate\Validation\Rule::in($product->useCases()->modelKeys())]]);
+        $product->primary_use_case_id = $validated['primary_use_case_id'];
         $product->save();
 
-        return back()->with('success', 'Primary core job updated.');
+        return back()->with('success', 'Primary use case updated.');
     }
 
     /**
@@ -762,7 +758,7 @@ class ProductController extends Controller
             }
 
             if ($categoriesChanged) {
-                $product->categories()->sync($newCategories);
+                $product->syncListingCategories($newCategories);
             }
 
             if ($techStacksChanged) {

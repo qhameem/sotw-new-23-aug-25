@@ -167,7 +167,7 @@ class ProductInlineUpdateController extends Controller
         } else {
             // Unapproved products update directly
             if ($field === 'categories') {
-                $product->categories()->sync($value);
+                $product->syncListingCategories($value);
             } elseif ($field === 'tech_stacks') {
                 $product->techStacks()->sync($value);
             } else {

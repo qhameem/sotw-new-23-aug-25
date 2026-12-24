@@ -34,17 +34,17 @@ class ProductResearchService
         $candidateProductIds = DB::table('category_product')->select('product_id')
             ->whereIn('category_id', $softwareCategoryIds);
 
-        $populatedJobIds = $this->publicProducts()->select('primary_core_job_id')
-            ->whereNotNull('primary_core_job_id')
-            ->groupBy('primary_core_job_id')
+        $populatedUseCaseIds = $this->publicProducts()->select('primary_use_case_id')
+            ->whereNotNull('primary_use_case_id')
+            ->groupBy('primary_use_case_id')
             ->havingRaw('COUNT(*) >= 3');
 
         return $this->publicProducts()
-            ->where(function (Builder $query) use ($candidateProductIds, $populatedJobIds) {
+            ->where(function (Builder $query) use ($candidateProductIds, $populatedUseCaseIds) {
                 $query->whereJsonLength('alternative_product_ids', '>=', 2)
                     ->orWhereJsonLength('comparison_product_ids', '>=', 1)
                     ->orWhereIn('products.id', $candidateProductIds)
-                    ->orWhereIn('primary_core_job_id', $populatedJobIds);
+                    ->orWhereIn('primary_use_case_id', $populatedUseCaseIds);
             })
             ->with(['categories.types', 'techStacks'])
             ->orderBy('name')

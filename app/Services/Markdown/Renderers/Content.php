@@ -243,7 +243,7 @@ class Content
                         'Tradeoffs' => implode(' · ', $alternative->limitations_points ?? []),
                     ]);
                 }
-                $body .= "\n## How we ranked these alternatives\n\nAutomatic alternatives perform the same primary task as ".$f->escape($data['product']->name).". Editors can also add curated alternatives.\n";
+                $body .= "\n## How we ranked these alternatives\n\nAutomatic alternatives share the same primary use case as ".$f->escape($data['product']->name).". Editors can also add curated alternatives.\n";
             }
             foreach (['productA', 'productB'] as $key) {
                 if (isset($data[$key])) {

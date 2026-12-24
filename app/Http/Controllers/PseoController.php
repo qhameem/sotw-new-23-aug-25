@@ -246,8 +246,8 @@ class PseoController extends Controller
 
         $reasonLabels = collect($alternative->match_reason_labels ?? []);
 
-        if ($reasonLabels->contains('same primary task')) {
-            return 'Same primary task';
+        if ($reasonLabels->contains('same primary use case')) {
+            return 'Same primary use case';
         }
 
         if ($reasonLabels->contains('shared software category') && $alternative->primary_category_label) {
@@ -295,7 +295,7 @@ class PseoController extends Controller
             ],
             [
                 'question' => "How are {$product->name} alternatives ranked on this page?",
-                'answer' => 'Automatic alternatives share an approved primary task. Category, audience, pricing, technology, and product positioning help rank those matches. Editors may also add curated alternatives.',
+                'answer' => 'Automatic alternatives share a primary use case. Additional use cases, software categories, audience, pricing, platforms, technology, and product positioning help rank those matches. Editors may also add curated alternatives.',
             ],
         ]));
     }

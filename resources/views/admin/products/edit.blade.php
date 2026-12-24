@@ -31,11 +31,13 @@
             @endif
 
             @if($product->approved)
-                <form id="edit-core-job-{{ $product->id }}" action="{{ route('admin.products.core-job.update', $product) }}" method="POST" class="mb-4 flex flex-wrap items-end gap-3">
+                <form id="edit-use-case-{{ $product->id }}" action="{{ route('admin.products.use-case.update', $product) }}" method="POST" class="mb-4 flex flex-wrap items-end gap-3">
                     @csrf
                     @method('PATCH')
-                    @include('admin.products._core_job', ['formId' => 'edit-core-job-'.$product->id, 'useSuggestion' => false])
-                    <button type="submit" class="rounded bg-slate-800 px-3 py-2 text-sm text-white">Save primary core job</button>
+                    @include('admin.products._use_case', ['formId' => 'edit-use-case-'.$product->id])
+                    @if($product->useCases()->isNotEmpty())
+                    <button type="submit" class="rounded bg-slate-800 px-3 py-2 text-sm text-white">Save primary use case</button>
+                    @endif
                 </form>
             @endif
 
