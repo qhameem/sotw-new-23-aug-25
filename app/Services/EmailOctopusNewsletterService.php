@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\NewsletterSubscriber;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use RuntimeException;
 
 class EmailOctopusNewsletterService
@@ -27,10 +29,6 @@ class EmailOctopusNewsletterService
 
         $response = $this->client()->post("lists/{$listId}/contacts", $payload);
 
-        if ($response->successful()) {
-            return (string) $response->json('id');
-        }
-
         if ($response->status() === 409 || $response->json('error.code') === 'MEMBER_EXISTS_WITH_EMAIL_ADDRESS') {
             $memberId = md5(mb_strtolower($localSubscriber->email));
             $response = $this->client()->put("lists/{$listId}/contacts/{$memberId}", $payload);
@@ -53,6 +51,7 @@ class EmailOctopusNewsletterService
             ->acceptJson()
             ->asJson()
             ->timeout((int) config('services.emailoctopus.timeout', 10))
-            ->retry(2, 250);
+            ->retry(2, 250, static fn ($error) => $error instanceof ConnectionException
+                || ($error instanceof RequestException && $error->response->serverError()), throw: false);
     }
 }

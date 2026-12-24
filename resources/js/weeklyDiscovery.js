@@ -4,6 +4,7 @@ export default function weeklyDiscovery() {
     let rows = [];
     return {
         tab: 'top',
+        newsletterDismissed: false,
         filters: { category: '', pricing: '', platform: '' },
         options: {},
         names: {},

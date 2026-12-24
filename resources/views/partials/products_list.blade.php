@@ -13,6 +13,10 @@
         $organicRank = $isPaginator ? (($regularProductsList->currentPage() - 1) * $regularProductsList->perPage()) : 0;
         $schemaPositionOffset = $organicRank;
         $lastPublishedGroup = null;
+        $newsletterSlots = request()->routeIs('home')
+            ? [5 => 'home_top', 20 => 'home_lower']
+            : (request()->routeIs('products.byWeek') && isset($startOfWeek) && $startOfWeek->isLastWeek()
+                ? [5 => 'last_week'] : []);
     @endphp
 
     @if($productCountForAd > 0)
@@ -255,6 +259,13 @@
                 </div>
             @endif
         </article>
+
+        @if(isset($newsletterSlots[$itemNumber]))
+            <div style="order: {{ $loopIndex - 1 }}" class="my-4 mx-2"
+                 x-show="tab === 'top' && !Object.values(filters).some(Boolean) && !newsletterDismissed">
+                @include('partials._newsletter-signup-form', ['placement' => $newsletterSlots[$itemNumber], 'inFeed' => true])
+            </div>
+        @endif
 
         @if($shouldDisplayAd && !$adDisplayed && $belowProductListingAdPosition == $loopIndex)
             @if($isWeeklyListing)<div style="order: {{ $loopIndex - 1 }}">@endif

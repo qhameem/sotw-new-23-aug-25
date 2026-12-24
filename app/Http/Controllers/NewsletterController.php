@@ -24,12 +24,16 @@ class NewsletterController extends Controller
             'Newsletter subscriptions are temporarily unavailable.'
         );
 
-        $validated = $request->validate([
+        if ($request->user()) {
+            $request->merge(['email' => $request->user()->email]);
+        }
+
+        $validated = $request->validateWithBag('newsletter', [
             'email' => ['required', 'string', 'email:rfc', 'max:254'],
             'first_name' => ['nullable', 'string', 'max:100'],
             'company' => ['nullable', 'max:0'],
             'consent' => ['accepted'],
-            'source' => ['nullable', 'in:newsletter_page,sidebar,mobile_footer'],
+            'source' => ['nullable', 'in:newsletter_page,sidebar,mobile_footer,home_top,home_lower,last_week'],
         ]);
 
         $subscriber = NewsletterSubscriber::updateOrCreate(
@@ -46,6 +50,6 @@ class NewsletterController extends Controller
 
         SyncNewsletterSubscriberToEmailOctopus::dispatch($subscriber->id);
 
-        return back()->with('newsletter_success', 'You are subscribed. Check your inbox for future updates.');
+        return back()->with('newsletter_success', 'Subscription request received. Check your inbox for updates.');
     }
 }
