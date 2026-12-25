@@ -82,7 +82,10 @@ class AdminProductEmailSuppressionTest extends TestCase
         ]);
     }
 
-    public function test_admin_approving_another_users_product_sends_the_usual_email(): void
+    #[\PHPUnit\Framework\Attributes\TestWith([null])]
+    #[\PHPUnit\Framework\Attributes\TestWith([true])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false])]
+    public function test_owner_approval_email_respects_optional_profile_preferences(?bool $enabled): void
     {
         Config::set('queue.default', 'sync');
 
@@ -91,11 +94,11 @@ class AdminProductEmailSuppressionTest extends TestCase
         $admin->assignRole($adminRole);
 
         $owner = User::factory()->create();
-        $owner->profile()->create([
-            'notification_preferences' => [
-                'product_approval_notifications' => true,
-            ],
-        ]);
+        if ($enabled !== null) {
+            $owner->profile()->create([
+                'notification_preferences' => ['product_approval_notifications' => $enabled],
+            ]);
+        }
 
         EmailTemplate::create([
             'name' => 'product_approved',
@@ -121,11 +124,17 @@ class AdminProductEmailSuppressionTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        Mail::assertQueued(ProductApprovedNotification::class, function (ProductApprovedNotification $mail) use ($owner, $product) {
-            return $mail->hasTo($owner->email)
-                && $mail->product->is($product)
-                && $mail->user->is($owner);
-        });
+        if ($enabled === false) {
+            Mail::assertNothingQueued();
+        } else {
+            Mail::assertQueuedCount(1);
+            Mail::assertQueued(ProductApprovedNotification::class, function (ProductApprovedNotification $mail) use ($owner, $product) {
+                return $mail->hasTo($owner->email)
+                    && $mail->product->is($product)
+                    && $mail->user->is($owner)
+                    && str_contains($mail->render(), $product->name);
+            });
+        }
 
         $product->refresh();
         $owner->refresh();
@@ -136,8 +145,7 @@ class AdminProductEmailSuppressionTest extends TestCase
         $this->assertDatabaseHas('email_logs', [
             'product_id' => $product->id,
             'user_id' => $owner->id,
-            'status' => 'sent',
-            'message' => 'Email sent successfully.',
+            'status' => $enabled === false ? 'skipped' : 'sent',
         ]);
     }
 }

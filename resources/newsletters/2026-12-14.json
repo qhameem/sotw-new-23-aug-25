@@ -1,0 +1,302 @@
+{
+  "candidates": {
+    "startup-crest": {
+      "name": "Startup Crest",
+      "logo": "https://softwareontheweb.com/storage/logos/b7a6f7e1-ffff-4c82-90fa-f33a85e21252.webp",
+      "price": "Check pricing",
+      "blurb": "Discover products built for startup growth",
+      "image": null
+    },
+    "rent-ledger-hub": {
+      "name": "Rent Ledger Hub",
+      "logo": "https://softwareontheweb.com/storage/logos/5e3d6156-090d-442d-a99e-f70fcc81d586.webp",
+      "price": "Free",
+      "blurb": "Free rent ledger tracker and printable PDF, Excel (.xlsx), and CSV templates with no signup.",
+      "image": null
+    },
+    "describe-the-image": {
+      "name": "Describe The Image",
+      "logo": "https://softwareontheweb.com/storage/logos/af830622-284d-4541-8fd6-e0d22b668e02.webp",
+      "price": "Freemium",
+      "blurb": "Describe this image with AI",
+      "image": null
+    },
+    "bakodeucom": {
+      "name": "Bakodeu.com",
+      "logo": "https://softwareontheweb.com/storage/logos/92ca3857-6c73-4318-bfa6-e26d13a064f3.webp",
+      "price": "Free",
+      "blurb": "Free Korean browser barcode generator for 111 formats including 880 EAN-13, Coupang Code 128, QR, PNG/SVG, and Formtec A4 labels.",
+      "image": null
+    },
+    "wipe-ai-metadata": {
+      "name": "Wipe AI Metadata",
+      "logo": "https://softwareontheweb.com/storage/logos/b897def1-bb9d-4d89-84f5-55de2812cbc1.webp",
+      "price": "Free",
+      "blurb": "Inspect and remove AI metadata, C2PA Content Credentials, IPTC tags, prompts, and EXIF GPS locally in your browser.",
+      "image": null
+    },
+    "aeonut": {
+      "name": "AeoNut",
+      "logo": "https://softwareontheweb.com/storage/logos/8ddc335b-81c4-4d47-b844-0a17a20782a8.webp",
+      "price": "Freemium",
+      "blurb": "Free AI visibility tracker for agencies: BYOK, every engine, no prompt cap",
+      "image": null
+    },
+    "disclaimer-snippets": {
+      "name": "Disclaimer Snippets",
+      "logo": "https://softwareontheweb.com/storage/logos/8d7a3834-070b-418b-8968-a00bb28fa311.webp",
+      "price": "Free",
+      "blurb": "Free disclaimer generator, templates and examples",
+      "image": null
+    },
+    "paycheck-calculator": {
+      "name": "Paycheck Calculator",
+      "logo": "https://softwareontheweb.com/storage/logos/b5e7bf67-a894-4eeb-a14b-d2105b87f3f5.webp",
+      "price": "Free",
+      "blurb": "Free paycheck calculator for take-home pay after taxes",
+      "image": null
+    },
+    "loopixel": {
+      "name": "Loopixel",
+      "logo": "https://softwareontheweb.com/storage/logos/635cf1c2-79b8-4f63-8fb9-0b2ed22809c4.webp",
+      "price": "Freemium",
+      "blurb": "Any image to 64px pixel art animation.",
+      "image": null
+    },
+    "pat-the-pet": {
+      "name": "Pat The Pet",
+      "logo": "https://softwareontheweb.com/storage/logos/babf8198-586d-4fde-8f1f-a5556e212e78.webp",
+      "price": "Free",
+      "blurb": "Free 3D online animal petting game featuring 23 interactive breeds across 6 species in your browser.",
+      "image": null
+    },
+    "bakodojp": {
+      "name": "Bakodo.jp",
+      "logo": "https://softwareontheweb.com/storage/logos/eb7a1af1-f73b-4a06-bfc6-e16750c471f6.webp",
+      "price": "Free",
+      "blurb": "Free browser barcode generator supporting 111 formats including JAN, QR, Code 128, PNG/SVG, A4 sheets, and ZPL.",
+      "image": null
+    },
+    "gtamapio": {
+      "name": "GTAMap.io",
+      "logo": "https://softwareontheweb.com/storage/logos/661f090e-1b71-43e8-ad06-5093116379c5.webp",
+      "price": "Free",
+      "blurb": "Interactive GTA 6 Leonida map and complete GTA 5, GTA Online, and classic GTA interactive maps & guides.",
+      "image": null
+    },
+    "music-visualizer": {
+      "name": "Music Visualizer",
+      "logo": "https://softwareontheweb.com/storage/logos/bcc02f08-49d1-4b5d-ab8f-bc33abc953a5.webp",
+      "price": "Freemium / One-time Payment / Credit-based",
+      "blurb": "Browser-based audio visualization studio with 19 presets. Customize cover, logo, text, and colors, then export 16:9, 9:16, or 1:1.",
+      "image": null
+    },
+    "ultramock": {
+      "name": "Ultramock",
+      "logo": "https://softwareontheweb.com/storage/logos/0f247748-00a2-46fd-884e-9e2353eeacd1.svg",
+      "price": "Subscription / Free / Pay-as-you-go",
+      "blurb": "Render 3D product mockups with depth of field",
+      "image": "https://softwareontheweb.com/storage/product_media/medium_ultramock-homepage-screenshot.webp"
+    },
+    "freeai-go": {
+      "name": "FreeAI Go",
+      "logo": "https://softwareontheweb.com/storage/logos/bd9a5998-3747-4b63-aed5-c404c18f1e96.webp",
+      "price": "Free",
+      "blurb": "Discover free AI tools, compare shortlists, and visit official providers",
+      "image": null
+    },
+    "rookiefeed": {
+      "name": "Rookiefeed",
+      "logo": "https://softwareontheweb.com/storage/logos/5eeb5b74-b278-4814-b97c-cf79d6c87e00.webp",
+      "price": "Subscription",
+      "blurb": "Every carrier FMCSA granted operating authority yesterday, with the owner's name, phone, email, truck count, equipment and insurance, by 7am",
+      "image": null
+    },
+    "ananta-wiki": {
+      "name": "Ananta Wiki",
+      "logo": "https://softwareontheweb.com/storage/logos/4d37c63c-6d2b-4de1-803c-ecdba789648b.webp",
+      "price": "Free",
+      "blurb": "Independent pre-release wiki covering ANANTA (Project Mugen) characters, Nova City, and release dates.",
+      "image": null
+    },
+    "refreshing-games": {
+      "name": "Refreshing Games",
+      "logo": "https://softwareontheweb.com/storage/logos/6d0587fe-7377-4a07-bfdb-a2eb1cb81bde.webp",
+      "price": "Free",
+      "blurb": "Free daily browser trivia, word, and puzzle games with rare-answer scoring and unlimited replay modes.",
+      "image": null
+    },
+    "sand-calculator": {
+      "name": "Sand Calculator",
+      "logo": "https://softwareontheweb.com/storage/logos/450f1e98-08e7-49d7-83be-79f7be9b6282.webp",
+      "price": "Free",
+      "blurb": "Free sand calculator for US imperial and metric units estimating cubic yards, tons, and 50 lb bags.",
+      "image": null
+    },
+    "sendforme": {
+      "name": "SendForMe",
+      "logo": "https://softwareontheweb.com/storage/logos/86b6010b-e365-49b3-b3fc-4f1ff5c65538.webp",
+      "price": "Subscription",
+      "blurb": "Your AI agent writes the letter or you bring a PDF. We print it, mail it First-Class or Certified, and track it to the mailbox.",
+      "image": null
+    },
+    "saas-waypoint": {
+      "name": "SaaS Waypoint",
+      "logo": "https://softwareontheweb.com/storage/logos/520594f3-23d4-468d-90f7-0ae79684f394.webp",
+      "price": "Free",
+      "blurb": "Discover software by the specific problem you need to solve.",
+      "image": null
+    },
+    "app-indexer-hub": {
+      "name": "App Indexer Hub",
+      "logo": "https://softwareontheweb.com/storage/logos/298a368f-c050-4a53-8cc8-2686644a36c8.webp",
+      "price": "Free",
+      "blurb": "Browse Apps by Category and Use Case",
+      "image": null
+    },
+    "storepix": {
+      "name": "StorePix",
+      "logo": "https://softwareontheweb.com/storage/logos/5a4923b4-aa10-4b33-b970-3b984cfa9fd4.svg",
+      "price": "One-time Payment",
+      "blurb": "Turn screenshots into store listings using AI",
+      "image": null
+    },
+    "buy-this-square": {
+      "name": "Buy This Square",
+      "logo": "https://softwareontheweb.com/storage/logos/c5fb4717-0580-4656-a860-7b87e206edc6.webp",
+      "price": "Free",
+      "blurb": "Unlimited premium access during free trial.",
+      "image": null
+    },
+    "zolnk": {
+      "name": "Zolnk",
+      "logo": "https://softwareontheweb.com/storage/logos/5ded7083-1d61-42b7-87d2-d0194f6be602.webp",
+      "price": "Subscription",
+      "blurb": "Run a link-in-bio page for each client from one workspace. Free to build; you pay $4 a month only for live pages.",
+      "image": null
+    },
+    "quoteseason": {
+      "name": "Quoteseason",
+      "logo": "https://softwareontheweb.com/storage/logos/2ffa1f1a-b573-454b-857b-116e414e8e23.webp",
+      "price": "Subscription",
+      "blurb": "Every employer health plan in your states that renews in about 120 days, with carrier, lives, broker pay and a phone",
+      "image": null
+    },
+    "olenri": {
+      "name": "OLENRI",
+      "logo": "https://softwareontheweb.com/storage/logos/00b4f360-51bf-4cd7-857f-1c2920b86cff.webp",
+      "price": "Freemium",
+      "blurb": "Find Your Next Step",
+      "image": null
+    },
+    "octopost": {
+      "name": "Octopost",
+      "logo": "https://softwareontheweb.com/storage/logos/cf2ee72d-b97a-41ef-9974-0c94980281e0.webp",
+      "price": "Subscription",
+      "blurb": "Social media MCP server and REST API: native threads, scheduling, a queue and human approval, with OAuth or an API key.",
+      "image": null
+    },
+    "startupcarriers": {
+      "name": "Startupcarriers",
+      "logo": "https://softwareontheweb.com/storage/logos/ab038e23-1659-41bd-9a65-7b008eaf6ee7.webp",
+      "price": "Subscription",
+      "blurb": "A morning email and CSV of companies that registered a USDOT number yesterday and have no operating authority yet",
+      "image": null
+    },
+    "pindeleter": {
+      "name": "PinDeleter",
+      "logo": "https://softwareontheweb.com/storage/logos/9ea6320c-b74e-4d38-a446-8d1b1e862f7e.svg",
+      "price": "Subscription",
+      "blurb": "Delete multiple Pinterest pins in one click",
+      "image": null
+    },
+    "kitchenflag": {
+      "name": "Kitchenflag",
+      "logo": "https://softwareontheweb.com/storage/logos/81da6d4b-c343-41b4-b295-2981033997a7.webp",
+      "price": "Subscription",
+      "blurb": "Pest citations for pest control, and new restaurant openings for restaurant vendors, in your inbox every morning",
+      "image": null
+    },
+    "gravel-calculator": {
+      "name": "Gravel Calculator",
+      "logo": "https://softwareontheweb.com/storage/logos/220750b2-5a18-42e4-90cb-eee3eb850fbe.webp",
+      "price": "Free",
+      "blurb": "Free gravel calculator for tons, cubic yards, bags and cost",
+      "image": null
+    },
+    "cuesaas": {
+      "name": "CueSaaS",
+      "logo": "https://softwareontheweb.com/storage/logos/be979261-bd38-4713-9c6e-ca1404f80328.webp",
+      "price": "Free",
+      "blurb": "Find software for onboarding and reminders.",
+      "image": null
+    },
+    "notchnook-windows": {
+      "name": "NotchNook Windows",
+      "logo": "https://softwareontheweb.com/storage/logos/cf8636b4-2a44-431e-a22a-0c1d50aef4ad.webp",
+      "price": "One-time Payment",
+      "blurb": "Music, files and coding agents in a notch for Windows",
+      "image": null
+    },
+    "v2video": {
+      "name": "v2.video",
+      "logo": "https://softwareontheweb.com/storage/logos/2ff9facb-a42e-48e3-9331-7a217f8c0bc6.svg",
+      "price": "Free",
+      "blurb": "Organize AI‑edited videos with version control",
+      "image": null
+    },
+    "lo-rain": {
+      "name": "Lo-Rain",
+      "logo": "https://softwareontheweb.com/storage/logos/2aba149b-dc85-499e-8470-9199ec3018ef.webp",
+      "price": "Subscription / One-time Payment",
+      "blurb": "Cinematic live wallpapers and screensavers for Mac",
+      "image": null
+    },
+    "connections-tools": {
+      "name": "Connections Tools",
+      "logo": "https://softwareontheweb.com/storage/logos/50ee31dc-aad8-407c-9d13-05dd6bbb7080.webp",
+      "price": "Free",
+      "blurb": "Free spoiler-free NYT Connections helper with interactive 4x4 board, One Away checker, and daily hints.",
+      "image": null
+    },
+    "browlytics": {
+      "name": "BrowLytics",
+      "logo": "https://softwareontheweb.com/storage/logos/dfffae86-9bba-43c4-a6f4-99cf7ae21f24.webp",
+      "price": "Free",
+      "blurb": "Track active tabs and see where your time goes",
+      "image": null
+    }
+  },
+  "content": {
+    "subject": "5 tools to turn screenshots into a launch kit",
+    "preheader": "Build a mockup, prepare store graphics and check what your images reveal.",
+    "heading": "5 tools for your next launch",
+    "intro": "Try opening your product screenshot on your phone. Can you still read the button you want people to click?\n\nThat’s where I’d start with this week’s picks.",
+    "picks": [
+      {
+        "slug": "ultramock",
+        "blurb": "Drop your screenshot into a 3D scene. Keep the button sharp and soften the rest of the screen so readers know where to look."
+      },
+      {
+        "slug": "storepix",
+        "blurb": "Create store graphics for your browser extension."
+      },
+      {
+        "slug": "describe-the-image",
+        "blurb": "Draft alt text for a screenshot."
+      },
+      {
+        "slug": "wipe-ai-metadata",
+        "blurb": "Remove location tags and hidden prompts before sharing."
+      },
+      {
+        "slug": "v2video",
+        "blurb": "Compare video edits and restore an earlier cut."
+      }
+    ],
+    "alternative": "ultramock",
+    "comparison": "",
+    "tip": "",
+    "closing": "What’s one tool you always use before a launch? Hit reply and tell me."
+  }
+}

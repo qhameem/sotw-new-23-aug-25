@@ -100,3 +100,26 @@ Schedule::command('seo:check-catalog')->dailyAt('02:15')->withoutOverlapping()->
 Schedule::command('seo:sync-search-console')->dailyAt('03:15')
     ->when(fn () => (bool) config('services.search_console.credentials'))
     ->withoutOverlapping()->onOneServer();
+
+Artisan::command('newsletter:draft {week?}', function (\App\Services\WeeklyNewsletter $generator) {
+    try {
+        $date = $this->argument('week') ? \Illuminate\Support\Carbon::createFromFormat('!Y-m-d', $this->argument('week')) : now()->subWeek();
+        $issue = $generator->generate($date);
+        $this->info(route('admin.newsletters.edit', $issue));
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        $this->warn($e->getMessage());
+    }
+})->purpose('Prepare the previous Monday–Sunday newsletter for review, without sending');
+
+Schedule::command('newsletter:draft')->weeklyOn(1, '09:00')->timezone('America/New_York')->withoutOverlapping()->onOneServer();
+
+Schedule::call(function () {
+    \App\Models\NewsletterIssue::whereNotNull('campaign_id')->where('sent_at', '>', now()->subDays(29))
+        ->each(function ($issue) {
+            try {
+                app(\App\Services\EmailOctopusCampaigns::class)->sync($issue, $issue->campaign_id);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
+})->name('newsletter:refresh-reports')->dailyAt('07:15')->withoutOverlapping()->onOneServer();

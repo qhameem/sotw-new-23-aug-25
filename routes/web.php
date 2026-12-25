@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdInteractionController;
 use App\Http\Controllers\Admin\AdController;
+use App\Http\Controllers\Admin\NewsletterIssueController;
 use App\Http\Controllers\Admin\AdvertisingController;
 use App\Http\Controllers\Admin\AdZoneController;
 use App\Http\Controllers\Admin\ArticleCategoryController;
@@ -80,6 +81,8 @@ Route::get('/', [ProductController::class, 'home'])->name('home');
 Route::get('/stats', \App\Http\Controllers\PlatformStatsController::class)->name('stats');
 Route::post('/feedback', \App\Http\Controllers\FeedbackController::class)
     ->middleware('throttle:5,1')->name('feedback.store');
+Route::get('/newsletter/archive', [NewsletterIssueController::class, 'archive'])->name('newsletter.archive');
+Route::get('/newsletter/archive/{issue:week}', [NewsletterIssueController::class, 'published'])->name('newsletter.published');
 Route::get('/newsletter', [NewsletterController::class, 'index'])->name('newsletter.index');
 Route::post('/newsletter', [NewsletterController::class, 'store'])
     ->middleware('throttle:5,1')
@@ -155,6 +158,18 @@ Route::post('/stripe/product-review-checkout', [StripeController::class, 'produc
 Route::get('/stripe/product-review/success', [StripeController::class, 'productReviewSuccess'])->name('stripe.product-review.success');
 
 Route::middleware(['auth', 'profile.complete', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('newsletters')->name('newsletters.')->controller(NewsletterIssueController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{issue}', 'edit')->name('edit');
+        Route::put('/{issue}', 'update')->name('update');
+        Route::get('/{issue}/preview', 'preview')->name('preview');
+        Route::post('/{issue}/test', 'test')->middleware('throttle:5,10')->name('test');
+        Route::post('/{issue}/approve', 'approve')->name('approve');
+        Route::get('/{issue}/export', 'export')->name('export');
+        Route::post('/{issue}/sync', 'sync')->middleware('throttle:10,1')->name('sync');
+    });
+
     Route::get('feedback', [\App\Http\Controllers\Admin\FeedbackController::class, 'index'])->name('feedback.index');
     Route::view('dashboard', 'dashboard')->name('dashboard');
     Route::patch('pages/{page}/text-style', [\App\Http\Controllers\Admin\CustomPageController::class, 'updateTextStyle'])->name('pages.text-style');

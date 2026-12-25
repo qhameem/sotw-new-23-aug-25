@@ -5,6 +5,7 @@ return [
         ['route' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'home', 'patterns' => ['admin.dashboard', 'dashboard']],
         ['route' => 'admin.product-approvals.index', 'label' => 'Product approvals', 'icon' => 'grid', 'patterns' => ['admin.product-approvals.*', 'admin.products.pending-edits.*']],
         ['route' => 'admin.products.index', 'label' => 'Products', 'icon' => 'file', 'patterns' => ['admin.products.*']],
+        ['route' => 'admin.newsletters.index', 'label' => 'Newsletters', 'icon' => 'mail', 'patterns' => ['admin.newsletters.*']],
         ['route' => 'admin.feedback.index', 'label' => 'Feedback', 'icon' => 'mail', 'patterns' => ['admin.feedback.*']],
         ['route' => 'admin.users.index', 'label' => 'Users', 'icon' => 'users', 'patterns' => ['admin.users.*']],
         ['route' => 'admin.product-claims.index', 'label' => 'Product claims', 'icon' => 'check', 'patterns' => ['admin.product-claims.*']],

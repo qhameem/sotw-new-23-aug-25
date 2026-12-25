@@ -50,18 +50,6 @@ class SendProductApprovedNotification
             return;
         }
 
-        // Email Notification Logic
-        if (!$user->profile) {
-            EmailLog::create([
-                'product_id' => $product->id,
-                'user_id' => $user->id,
-                'status' => 'failed',
-                'message' => 'User profile not found.'
-            ]);
-            Log::warning("Email not sent for product ID {$product->id}: User profile not found.");
-            return;
-        }
-
         if (!filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
             EmailLog::create([
                 'product_id' => $product->id,
@@ -73,7 +61,7 @@ class SendProductApprovedNotification
             return;
         }
 
-        if ($user->profile->optedOutOfNotification('product_approval_notifications')) {
+        if ($user->profile?->optedOutOfNotification('product_approval_notifications')) {
             EmailLog::create([
                 'product_id' => $product->id,
                 'user_id' => $user->id,
