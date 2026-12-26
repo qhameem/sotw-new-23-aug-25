@@ -2,7 +2,7 @@
     @include('products.partials._document-media', ['mode' => 'cover'])
 @endif
 
-@if($usesProductFacts || $pageSections['about_html'] || filled($product->summary))
+@if($usesProductFacts || $pageSections['about_html'] || $pageSections['show_summary'])
     <x-products.detail-section id="about" :title="'About '.$product->name">
         @if($usesProductFacts)
             <ul class="list-disc space-y-2 pl-5">
@@ -13,7 +13,7 @@
                 @foreach($pageSections['about_html'] as $block)
                     {!! \App\Support\OutboundLink::sanitizeHtml($block, 'product_description') !!}
                 @endforeach
-                @if(filled($product->summary) && !str_contains(strip_tags(implode(' ', $pageSections['about_html'])), $product->summary))
+                @if($pageSections['show_summary'])
                     <p>{{ $product->summary }}</p>
                 @endif
             </div>

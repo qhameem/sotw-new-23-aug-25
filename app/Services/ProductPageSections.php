@@ -34,11 +34,32 @@ class ProductPageSections
 
         return [
             'about_html' => $product->usesProductFacts() ? [] : $about,
+            'show_summary' => ! $product->usesProductFacts() && $this->shouldShowSummary($about, $product->summary),
             'overview' => $rows,
             'features' => $this->strings(array_merge($features, $groups['features'] ?? [])),
             'use_cases' => $this->strings(array_merge($editorial['top_use_cases'] ?? [], $groups['use_cases'] ?? [])),
             'details_html' => $product->usesProductFacts() ? '' : $details,
         ];
+    }
+
+    private function shouldShowSummary(array $about, ?string $summary): bool
+    {
+        $needle = $this->normalizeText($summary ?? '');
+        if ($needle === '') {
+            return false;
+        }
+
+        $html = implode(' ', $about);
+        $text = strip_tags(preg_replace('~<(?:br\b[^>]*|/(?:p|div|li))>~i', ' ', $html) ?? $html);
+
+        return ! str_contains($this->normalizeText($text), $needle);
+    }
+
+    private function normalizeText(string $text): string
+    {
+        $decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $decoded) ?? $decoded));
     }
 
     private function extractGroups(string $html, bool $hasSeparateFaq): array

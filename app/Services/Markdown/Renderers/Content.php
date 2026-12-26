@@ -46,7 +46,7 @@ class Content
                 foreach ($sections['about_html'] as $html) {
                     $body .= $f->html($html, $canonical)."\n\n";
                 }
-                if (filled($p->summary) && ! str_contains(strip_tags(implode(' ', $sections['about_html'])), $p->summary)) {
+                if ($sections['show_summary']) {
                     $body .= $f->escape($p->summary)."\n\n";
                 }
             }

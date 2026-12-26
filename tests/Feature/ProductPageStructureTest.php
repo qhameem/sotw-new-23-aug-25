@@ -22,6 +22,19 @@ class ProductPageStructureTest extends TestCase
         return new DOMXPath($dom);
     }
 
+    public function test_about_only_appends_distinct_summaries(): void
+    {
+        foreach (['MacOS & Windows' => 1, 'Offline support' => 2] as $summary => $count) {
+            $product = Product::factory()->create([
+                'description' => '<p>Works on <strong>macOS</strong>&nbsp;&amp;  Windows.</p>',
+                'summary' => $summary,
+            ]);
+            $response = $this->get(route('products.show', $product))->assertOk();
+            $xpath = $this->pageXPath($response->getContent());
+            $this->assertSame($count, $xpath->query('//*[@id="about"]//p')->length);
+        }
+    }
+
     public function test_editorial_sections_move_into_rows_without_losing_other_content(): void
     {
         $product = Product::factory()->create([
