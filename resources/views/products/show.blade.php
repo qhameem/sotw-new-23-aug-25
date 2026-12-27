@@ -1,11 +1,8 @@
 @php
-    $mainContentMaxWidth = 'max-w-7xl';
     $title = '';
     $publicStyleProfile = 'product';
     $cover = $product->media->first();
     $coverImageUrl = $cover?->medium_url ?: $cover?->url;
-    $mainPadding = 'px-4 sm:px-6 lg:px-10 xl:px-12';
-    $headerPadding = 'px-4 sm:px-6 lg:px-10 xl:px-12';
 @endphp
 @extends('layouts.app')
 
@@ -74,7 +71,7 @@
         @include('products.partials._json-ld-product', ['productFaqItems' => $productFaqItems])
     @endif
     <div id="product-detail-metrics" data-product-id="{{ $product->id }}" hidden></div>
-    <div class="pt-2 pb-4">
+    <div class="product-crumbs">
         <x-breadcrumbs :items="$breadcrumbs" />
     </div>
 
@@ -84,7 +81,7 @@
         </div>
     @endif
 
-    <div class="product-page pt-2 pb-6 md:pt-3 md:pb-8"
+    <div class="product-page"
         x-data="{
             @if(isset($isAdminView) && $isAdminView)
                 editingName: false,
@@ -127,8 +124,8 @@
         @if(isset($isAdminView) && $isAdminView)
             <p x-show="saveError" x-text="saveError" role="alert" class="mb-4 text-sm text-red-700" x-cloak></p>
         @endif
-        <div class="product-sheet overflow-hidden rounded-lg">
-            <div class="px-4 py-6 sm:px-6">
+        <div class="product-sheet">
+            <div class="product-intro">
                 @include('products.partials._hero')
             </div>
             @include('products.partials._structured-content')
@@ -137,9 +134,6 @@
                     @include('products.partials._week-navigation', ['weekNavigation' => $weekNavigation])
                 </div>
             @endif
-            <div class="border-t border-gray-100 p-4 md:hidden">
-                @include('products.partials._sidebar-info')
-            </div>
             @if(isset($isAdminView) && $isAdminView)
                 <div class="border-t border-gray-100 p-4">
                     <h2 class="mb-2 text-sm font-semibold">Edit categories and video</h2>
@@ -156,11 +150,11 @@
     </div>
 @endsection
 
-@section('right_sidebar_content')
-    <div class="hidden md:block space-y-6 md:pt-6">
-        @include('partials._sidebar-ads')
+@section('product_sidebar')
+    <section class="weekly-panel product-sidebar">
+        <h2>Product details</h2>
         @include('products.partials._sidebar-info')
-    </div>
+    </section>
 @endsection
 
 @push('scripts')

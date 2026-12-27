@@ -114,15 +114,18 @@
 
         };
 
-        const delayedScriptEvents = ['keydown', 'touchmove', 'touchstart', 'wheel', 'scroll'];
-        @if(request()->routeIs('products.show'))
-            delayedScriptEvents.push('pointerdown');
-        @else
-            delayedScriptEvents.push('mouseover');
-        @endif
-        delayedScriptEvents.forEach(event => {
-            window.addEventListener(event, window.loadDelayedScripts, { once: true, passive: true });
-        });
+        if (!window.delayedScriptsLoaded) {
+            const events = ['keydown', 'touchmove', 'touchstart', 'wheel', 'scroll',
+                @js(request()->routeIs('products.show') ? 'pointerdown' : 'mouseover')];
+            events.forEach(event => {
+                window.addEventListener(event, window.loadDelayedScripts, { once: true, passive: true });
+            });
+        } else {
+            document.addEventListener('livewire:navigated', () => {
+                document.querySelectorAll('template.delayed-head-snippet, template.delayed-body-snippet')
+                    .forEach(window.processDelayedTemplate);
+            }, { once: true });
+        }
     </script>
 
     <title>@yield('title', $meta_title ?? 'Software on the Web')</title>
@@ -376,8 +379,8 @@
         $defaultPseoPagePadding = 'px-4 sm:px-6 lg:px-10 xl:px-12';
     @endphp
 
-    @if(request()->routeIs('home', 'products.byWeek'))
-        @include('partials.weekly-layout')
+    @if(request()->routeIs('home', 'products.byWeek') || ($publicStyleProfile ?? null) === 'product')
+        @include('partials.directory-layout')
     @elseif($blankPageTemplate ?? false)
         <div class="custom-page-blank flex min-h-screen flex-col">
             <x-top-bar :show-category-navigation="false" :show-on-mobile="true" />

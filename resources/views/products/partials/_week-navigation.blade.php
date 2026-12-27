@@ -5,10 +5,9 @@
     $nextProduct = $weekNavigation['next'] ?? null;
 @endphp
 
-@include('products.partials._card-3d-hover-styles')
 
 @if($previousProduct || $nextProduct)
-    <nav aria-label="Products from week {{ $weekNavigation['week'] }}" class="mt-10 border-t border-gray-100 pt-8 print:hidden">
+    <nav aria-label="Products from week {{ $weekNavigation['week'] }}" class="pt-5 print:hidden">
         <div class="mb-4 flex items-center justify-between gap-4">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-600">More from this week</p>
@@ -27,7 +26,7 @@
                 <a href="{{ route('products.show', ['product' => $previousProduct->slug]) }}"
                     wire:navigate.hover rel="prev"
                     aria-label="Previous product: {{ $previousProduct->name }}"
-                    class="product-3d-hover-card group flex min-w-0 items-center gap-3 rounded-xl border border-gray-200 bg-white p-3">
+                    class="product-week-link group flex min-w-0 items-center gap-3 rounded-xl border border-gray-200 bg-white p-3">
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-100 bg-gray-50 text-sm font-bold text-gray-600">
                         @if($previousLogo)
                             <img src="{{ $previousLogo }}" alt="" width="44" height="44" loading="lazy" decoding="async" class="h-full w-full object-contain">
@@ -49,7 +48,7 @@
                 <a href="{{ route('products.show', ['product' => $nextProduct->slug]) }}"
                     wire:navigate.hover rel="next"
                     aria-label="Next product: {{ $nextProduct->name }}"
-                    class="product-3d-hover-card group flex min-w-0 items-center justify-end gap-3 rounded-xl border border-gray-200 bg-white p-3 text-right sm:col-start-2">
+                    class="product-week-link group flex min-w-0 items-center justify-end gap-3 rounded-xl border border-gray-200 bg-white p-3 text-right sm:col-start-2">
                     <span class="min-w-0">
                         <span class="block text-xs text-gray-600">Next product →</span>
                         <span class="mt-0.5 block truncate text-sm font-semibold text-gray-800 group-hover:text-primary-700">{{ $nextProduct->name }}</span>

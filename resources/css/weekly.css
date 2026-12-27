@@ -104,7 +104,7 @@
     pointer-events:none;
 }
 
-body:is([data-route-name="home"],[data-route-name="products.byWeek"]) {
+.weekly-page {
     --color-body-bg:#fff;
     --surface:#fff;
     --ink:#1a1a1a;
@@ -272,7 +272,9 @@ body:is([data-route-name="home"],[data-route-name="products.byWeek"]) {
     --up:#4cc27f; --down:#ef8075;
     & .weekly-header .weekly-wrap > a:first-child { background:white; border-radius:6px; padding:2px 5px }
     & footer, & .weekly-extras .bg-white { background:var(--surface) }
-    & footer :is(a,p,span) { color:var(--secondary) }
+    & footer { border-color:var(--weekly-line) }
+    & footer :is(div,a,p,span) { color:var(--secondary) }
+    & .weekly-partners :is(.text-gray-900,.text-gray-800) { color:var(--ink) }
 }
 @media (max-width:900px) {
     .weekly-page { padding-bottom:calc(86px + env(safe-area-inset-bottom)) }

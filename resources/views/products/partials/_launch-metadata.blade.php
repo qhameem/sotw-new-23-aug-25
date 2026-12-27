@@ -12,6 +12,6 @@
         <svg aria-hidden="true" class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m3 17 6-6 4 4 8-8m-6 0h6v6" />
         </svg>
-        {{ number_format((int) $product->outbound_clicks_count) }} website clicks
+        {{ number_format((int) $product->outbound_clicks_count) }} website {{ Str::plural('click', (int) $product->outbound_clicks_count) }}
     </span>
 </div>

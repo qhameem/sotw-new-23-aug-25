@@ -22,6 +22,20 @@ class ProductPageStructureTest extends TestCase
         return new DOMXPath($dom);
     }
 
+    public function test_product_uses_the_directory_layout_and_retains_product_actions(): void
+    {
+        $product = Product::factory()->create();
+        $response = $this->get(route('products.show', $product))->assertOk();
+        $response->assertSeeInOrder([
+            'class="weekly-header"', 'class="product-hero"', 'data-cta="visit-website"',
+            'class="weekly-panel product-sidebar"', 'class="weekly-bottom"',
+        ], false)->assertSee(route('products.click', ['product' => $product->slug, 'surface' => 'product_details']));
+
+        $xpath = $this->pageXPath($response->getContent());
+        $this->assertSame(1, $xpath->query('//*[@data-site-top-bar]')->length);
+        $this->assertSame(1, $xpath->query('//*[@class="product-facts"]')->length);
+    }
+
     public function test_about_only_appends_distinct_summaries(): void
     {
         foreach (['MacOS & Windows' => 1, 'Offline support' => 2] as $summary => $count) {

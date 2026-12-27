@@ -1,5 +1,5 @@
 @php($detailRows = app(\App\Services\ProductDetailData::class)->rows($product, $bestForCategories, $platformCategories, $useCaseCategories))
-<x-products.detail-section id="details" title="Details" tone="violet">
+<x-products.detail-section id="details" title="Details">
     <dl class="product-rows">
         @foreach($detailRows as $label => $items)
             @php($showPricingLink = $label === 'Pricing' && $product->pricing_page_url)

@@ -4,18 +4,18 @@
     $productLogo = ProductLogo::storedUrl($product);
 @endphp
 
-<div class="flex flex-col gap-4">
-    <div class="flex items-start gap-4 md:gap-5">
+<div class="product-hero">
+    <div class="product-identity">
         <div class="flex-shrink-0">
             @if(isset($isAdminView) && $isAdminView)
                 <div @click="editingLogo = true" class="cursor-pointer">
                     <template x-if="!editingLogo">
                         @if($product->logo)
                             <img src="{{ Str::startsWith($product->logo, 'http') ? $product->logo : asset('storage/' . $product->logo) }}"
-                                alt="{{ $product->name }} logo" class="h-14 w-14 rounded-xl object-contain md:h-[100px] md:w-[100px]">
+                                alt="{{ $product->name }} logo" class="product-logo object-contain">
                         @elseif($product->link)
                             <img src="{{ 'https://www.google.com/s2/favicons?sz=64&domain_url=' . urlencode($product->link) }}"
-                                alt="{{ $product->name }} favicon" class="h-14 w-14 rounded-xl object-contain md:h-[100px] md:w-[100px]">
+                                alt="{{ $product->name }} favicon" class="product-logo object-contain">
                         @endif
                     </template>
                     <template x-if="editingLogo">
@@ -33,18 +33,18 @@
             @else
                 @if($productLogo)
                     <img src="{{ $productLogo }}"
-                        alt="{{ $product->name }} logo" class="h-14 w-14 rounded-xl object-contain md:h-[100px] md:w-[100px]">
+                        alt="{{ $product->name }} logo" class="product-logo object-contain">
                 @else
-                    <div class="flex h-14 w-14 items-center justify-center rounded-xl bg-gray-100 text-lg font-semibold text-gray-500 md:h-[100px] md:w-[100px] md:text-3xl">
+                    <div class="product-logo grid place-items-center text-xl font-semibold">
                         {{ ProductLogo::initial($product) }}
                     </div>
                 @endif
             @endif
         </div>
 
-        <div class="flex min-w-0 flex-1 flex-col gap-1 md:min-h-[100px] md:justify-between">
+        <div class="flex min-w-0 flex-1 flex-col gap-1 justify-center">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 class="site-heading-text min-w-0 break-words text-xl font-bold text-gray-900 md:text-2xl">
+                <h1 class="site-heading-text min-w-0 break-words text-xl font-semibold text-gray-900 md:text-2xl">
                     @if(isset($isAdminView) && $isAdminView)
                         <span x-show="!editingName" @click="editingName = true" x-text="name"></span>
                         <input x-show="editingName" x-model="name" @keydown.enter="updateProduct(); editingName = false"
@@ -76,14 +76,14 @@
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-gray-500">
+            <div class="product-meta">
                 @include('products.partials._launch-metadata')
                 @include('products.partials._hero-categories')
             </div>
         </div>
     </div>
 
-    <div class="flex items-center gap-3 border-t border-gray-200 pt-4">
+    <div class="product-actions">
         <x-products.visit-website-button :product="$product" surface="product_details" :label="'Visit ' . $product->name" class="min-w-0 md:min-w-[140px]" content-class="min-w-0 break-words" />
 
         <div

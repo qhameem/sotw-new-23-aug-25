@@ -1,5 +1,5 @@
-@props(['title', 'tone' => 'slate'])
+@props(['title'])
 <section {{ $attributes->class(['product-section']) }}>
-    <h2 class="product-section-title" data-tone="{{ $tone }}"><span aria-hidden="true">+</span> {{ $title }}</h2>
+    <h2 class="product-section-title">{{ $title }}</h2>
     <div class="product-section-body">{{ $slot }}</div>
 </section>

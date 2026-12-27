@@ -4,7 +4,7 @@
     $isAdminSubmittedProduct = $product->user->hasRole('admin');
     $showAdminClaimPrompt = $isAdminSubmittedProduct && !(Auth::check() && Auth::user()->hasRole('admin'));
 @endphp
-<div class="space-y-6">
+<div class="product-facts">
     <div class="sidebar-snippets-container w-full overflow-x-auto">
         @foreach ($sidebarSnippets as $snippet)
             @if ($snippet->shouldRenderFor(request()))
@@ -24,6 +24,14 @@
             </div>
         </div>
     @endunless
+
+    @php($pricing = \App\Support\WeeklyDiscovery::facets($product)['pricing'])
+    @if($pricing)
+        <div>
+            <h3>Pricing</h3>
+            <p>{{ implode(' · ', $pricing) }}</p>
+        </div>
+    @endif
 
     @if($product->published_at)
         <div>

@@ -6,7 +6,7 @@
     $stats = app(\App\Services\HeaderStatsService::class)->get();
     $rating = app(\App\Services\DomainRatingService::class)->get();
     $compact = fn ($value) => \Illuminate\Support\Number::abbreviate((int) $value, maxPrecision: 1);
-    $leaders = \App\Support\WeeklyDiscovery::trending();
+    $isProductDetail = ($publicStyleProfile ?? null) === 'product';
 @endphp
 <div class="weekly-page" x-data="{ dark: false }" :data-theme="dark ? 'dark' : 'light'"
     x-init="() => { try { dark = localStorage.getItem('sotw:weekly-theme') === 'dark' } catch {}
@@ -15,7 +15,7 @@
         <div class="weekly-wrap">
             <a href="{{ route('home') }}" aria-label="Software on the Web home"><x-application-logo class="block h-9 w-auto fill-current text-gray-800" /></a>
             <nav id="weekly-nav" :class="{ 'is-open': menu }" aria-label="Main">
-                <a href="{{ route('home') }}" aria-current="page">Discover</a>
+                <a href="{{ route('home') }}" @if(!$isProductDetail) aria-current="page" @endif>Discover</a>
                 <a href="{{ route('categories.index') }}">Categories</a>
                 <a href="{{ route('stats') }}">Statistics</a>
                 <a href="{{ route('pricing') }}">Pricing</a>
@@ -46,6 +46,9 @@
     <div class="weekly-wrap weekly-layout">
         <main>@yield('content')</main>
         <aside aria-label="Related information">
+            @if($isProductDetail)
+                @yield('product_sidebar')
+            @endif
             <a class="weekly-panel weekly-stats" href="{{ route('stats') }}" aria-label="Site statistics">
                 @if($rating !== null)<div><strong>{{ round($rating) }}</strong> Ahrefs DR</div>@endif
                 <div class="flex gap-8">
@@ -60,33 +63,44 @@
                 <p>{{ $scheduled }} scheduled</p>
                 <x-add-product-button class="weekly-submit" :text-only="true" />
             </section>
-            <section class="weekly-panel">
-                <h2>Trending · last 3 days</h2>
-                @forelse($leaders as $tool)
-                    <a class="weekly-leader" href="{{ route('products.show', $tool->slug) }}">
-                        <span class="truncate">{{ $tool->name }}</span>
-                        @include('partials.weekly-change', ['change' => $tool->click_change])
-                    </a>
-                @empty
-                    <p>No outbound clicks yet.</p>
-                @endforelse
-            </section>
-            <section class="weekly-panel weekly-news">
-                @include('partials._newsletter-signup-form', ['placement' => 'sidebar', 'weeklySidebar' => true])
-            </section>
+            @unless($isProductDetail)
+                <section class="weekly-panel">
+                    <h2>Trending · last 3 days</h2>
+                    @forelse(\App\Support\WeeklyDiscovery::trending() as $tool)
+                        <a class="weekly-leader" href="{{ route('products.show', $tool->slug) }}">
+                            <span class="truncate">{{ $tool->name }}</span>
+                            @include('partials.weekly-change', ['change' => $tool->click_change])
+                        </a>
+                    @empty
+                        <p>No outbound clicks yet.</p>
+                    @endforelse
+                </section>
+                <section class="weekly-panel weekly-news">
+                    @include('partials._newsletter-signup-form', ['placement' => 'sidebar', 'weeklySidebar' => true])
+                </section>
+            @endunless
             <div class="weekly-extras">
                 <div class="weekly-partners">
                     @include('partials._sidebar-ads')
                 </div>
-                <x-top-categories />
-                <a href="{{ route('products.catalog') }}">All products →</a>
+                @unless($isProductDetail)
+                    <x-top-categories />
+                    <a href="{{ route('products.catalog') }}">All products →</a>
+                @endunless
             </div>
-            @guest
-                <details class="weekly-panel weekly-about">
-                    <summary>About this directory</summary>
-                    @include('partials._homepage-about-card', ['headerStats' => $stats])
-                </details>
-            @endguest
+            @if($isProductDetail)
+                <div class="product-readiness"><x-launch-readiness-sidebar-link /></div>
+                @guest
+                    <a class="product-subscribe" href="{{ route('newsletter.index') }}">Subscribe</a>
+                @endguest
+            @else
+                @guest
+                    <details class="weekly-panel weekly-about">
+                        <summary>About this directory</summary>
+                        @include('partials._homepage-about-card', ['headerStats' => $stats])
+                    </details>
+                @endguest
+            @endif
         </aside>
     </div>
     <button type="button" class="weekly-theme" x-cloak @click="dark = !dark"

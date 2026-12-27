@@ -22,7 +22,7 @@
 @endif
 
 @if($product->media->count() > 1 || ($product->video_url && $product->getEmbedUrl()))
-    <x-products.detail-section id="gallery" title="Gallery" tone="violet">
+    <x-products.detail-section id="gallery" title="Gallery">
         @include('products.partials._document-media', ['mode' => 'gallery'])
     </x-products.detail-section>
 @endif
@@ -34,7 +34,7 @@
     }
 @endphp
 @if($overviewRows)
-    <x-products.detail-section id="overview" title="Who it helps and how" tone="sky">
+    <x-products.detail-section id="overview" title="Who it helps and how">
         <div class="product-rows">
             @foreach($overviewRows as $row)
                 <div class="product-overview-row">
@@ -47,7 +47,7 @@
 @endif
 
 @if($pageSections['features'])
-    <x-products.detail-section id="features" title="Features" tone="sky">
+    <x-products.detail-section id="features" title="Features">
         <ul class="list-disc space-y-2 pl-5">@foreach($pageSections['features'] as $feature)<li>{{ $feature }}</li>@endforeach</ul>
     </x-products.detail-section>
 @endif
@@ -61,7 +61,7 @@
     }
 @endphp
 @if($useCases->isNotEmpty())
-    <x-products.detail-section id="use-cases" title="Use cases" tone="rose">
+    <x-products.detail-section id="use-cases" title="Use cases">
         <ol class="product-rows">
             @foreach($useCases as $useCase)
                 <li class="flex items-center gap-3"><span class="product-number" aria-hidden="true">{{ $loop->iteration }}</span>
@@ -73,7 +73,7 @@
 @endif
 
 @unless($product->user->hasRole('admin'))
-    <x-products.detail-section id="submitted-by" title="Submitted by" tone="violet">
+    <x-products.detail-section id="submitted-by" title="Submitted by">
         <div class="flex items-center gap-3">
             <img src="{{ $product->user->avatar() }}" alt="" width="36" decoding="async" height="36" class="h-9 w-9 rounded-lg" loading="lazy">
             <span class="font-medium">{{ $product->user->name }}</span>
@@ -101,7 +101,7 @@
 @endif
 
 @if($alternativeProducts->isNotEmpty())
-    <x-products.detail-section id="alternatives" title="Alternatives" tone="cyan">
+    <x-products.detail-section id="alternatives" title="Alternatives">
         <div class="flex flex-wrap gap-2">
             @foreach($alternativeProducts as $alternative)
                 <a href="{{ route('products.show', $alternative->slug) }}" class="product-chip">{{ $alternative->name }}</a>
@@ -115,7 +115,7 @@
 
 @php($comparisonLinks = app(\App\Services\ProductResearchService::class)->forProducts([$product], 6, false))
 @if($comparisonLinks->isNotEmpty())
-    <x-products.detail-section id="comparisons" title="Compare" tone="cyan">
+    <x-products.detail-section id="comparisons" title="Compare">
         <div class="flex flex-wrap gap-2">@foreach($comparisonLinks as $link)<a href="{{ $link['url'] }}" class="product-chip">{{ $link['label'] }}</a>@endforeach</div>
     </x-products.detail-section>
 @endif
@@ -125,17 +125,20 @@
 @endif
 
 @if($productFaqItems->isNotEmpty())
-    <x-products.detail-section id="faq" :title="'FAQ about '.$product->name" tone="sky">
+    <x-products.detail-section id="faq" :title="'FAQ about '.$product->name">
         <div class="product-rows product-faq">
             @foreach($productFaqItems as $faqItem)
-                <details><summary>{{ $faqItem['question'] }}</summary><p>{{ $faqItem['answer'] }}</p></details>
+                <details class="group">
+                    <summary>{{ $faqItem['question'] }}<span aria-hidden="true" class="group-open:rotate-45">+</span></summary>
+                    <p>{{ $faqItem['answer'] }}</p>
+                </details>
             @endforeach
         </div>
     </x-products.detail-section>
 @endif
 
 @if($alternativeProducts->isNotEmpty())
-    <x-products.detail-section id="similar-products" title="Similar products" tone="violet">
+    <x-products.detail-section id="similar-products" title="Similar products">
         <div class="product-rows">
             @foreach($alternativeProducts as $alternative)
                 @php($alternativeLogo = \App\Support\ProductLogo::url($alternative))

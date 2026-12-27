@@ -13,7 +13,12 @@
             </a>
         @elseif($ad->type === 'product_listing_card')
             <a href="{{ route('ads.click', ['ad' => $ad, 'zone' => $zoneSlug ?? $ad->adZones->first()?->slug]) }}" @if($ad->open_in_new_tab) target="_blank" rel="{{ \App\Support\OutboundLink::rel($ad->target_url, 'ad') }}" @endif class="group flex items-center gap-3 rounded-lg p-1" aria-label="Open {{ $ad->internal_name }} website">
-                <img src="{{ $ad->image_url }}" alt="{{ $ad->internal_name }}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0">
+                <span class="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-gray-100 font-semibold" aria-hidden="true">
+                    {{ Str::upper(Str::substr($ad->internal_name, 0, 1)) }}
+                    @if($ad->image_url)
+                        <img src="{{ $ad->image_url }}" alt="" class="absolute inset-0 size-full bg-white object-cover" onerror="this.hidden = true">
+                    @endif
+                </span>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1 text-sm font-semibold text-gray-900">
                         <span class="truncate">{{ $ad->internal_name }}</span>

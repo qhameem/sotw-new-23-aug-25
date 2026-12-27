@@ -1,5 +1,6 @@
 @import "./public-foundation.css";
 @import "./rich-content.css";
+@import "./weekly.css";
 @import "./product-page.css";
 
 @config "../../tailwind.product-critical.config.js";
