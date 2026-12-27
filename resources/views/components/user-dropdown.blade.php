@@ -2,7 +2,7 @@
     @auth
     <button type="button" @click.stop="open = !open"
         class="inline-flex h-11 w-11 items-center justify-center text-sm font-medium text-gray-500 transition ease-in-out duration-150 hover:text-gray-700 focus:outline-none md:h-9 md:w-9"
-        aria-haspopup="true" :aria-expanded="open ? 'true' : 'false'">
+        aria-label="Account menu" aria-haspopup="true" :aria-expanded="open ? 'true' : 'false'">
             @if (Auth::user()->google_avatar)
                 <img src="{{ Auth::user()->google_avatar }}" alt="{{ Auth::user()->name }}"
                     class="h-11 w-11 rounded-full object-cover md:h-8 md:w-8" />
@@ -36,6 +36,7 @@
         role="menu" aria-orientation="vertical" tabindex="-1" style="display: none;">
 
         <div class="py-1">
+            {{ $slot }}
             @auth
             <div class="px-4 py-3">
                 <a href="{{ route('profile.edit') }}"

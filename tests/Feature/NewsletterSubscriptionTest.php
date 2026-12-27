@@ -106,28 +106,24 @@ it('handles an existing EmailOctopus contact without changing its subscription s
     Http::assertSent(fn ($request) => $request->method() === 'PUT' && ! isset($request['status']));
 });
 
-it('positions newsletter forms in the weekly feed and keeps product details free of forms', function () {
+it('places the newsletter after the weekly list and keeps product details free of forms', function () {
     $products = \App\Models\Product::factory()->count(21)->create(['published_at' => now()]);
     $home = $this->get(route('home'))->assertOk()
-        ->assertSee('>Subscribe</a>', false)
-        ->assertDontSee('newsletter-email-sidebar')
+        ->assertSeeInOrder(['id="weekly-results"', '</main>', 'newsletter-email-sidebar'], false)
         ->assertDontSee('newsletter-email-mobile_footer');
-    foreach (['home_top' => 5, 'home_lower' => 20] as $slot => $rank) {
-        $home->assertSee('newsletter-email-'.$slot);
-        expect(substr_count(explode('newsletter-email-'.$slot, $home->getContent())[0], 'data-facets='))->toBe($rank);
-    }
+    expect(substr_count($home->getContent(), 'id="newsletter-email-sidebar"'))->toBe(1);
     $this->get(route('products.show', $products->first()->slug))->assertOk()
         ->assertSee('>Subscribe</a>', false)->assertSee('>Newsletter</a>', false)
         ->assertDontSee('newsletter-email-');
     $this->actingAs(\App\Models\User::factory()->create())->get(route('home'))->assertOk()
-        ->assertDontSee('>Subscribe</a>', false)->assertDontSee('newsletter-email-home_top')
-        ->assertSee('name="source" value="home_top"', false);
+        ->assertDontSee('>Subscribe</a>', false)->assertDontSee('newsletter-email-sidebar')
+        ->assertSee('name="source" value="sidebar"', false);
 });
 
-it('places a signup after fifth ranked product on last week’s archive', function () {
+it('places a signup after the full product list on last week’s archive', function () {
     $date = now()->subWeek();
     \App\Models\Product::factory()->count(6)->create(['published_at' => $date]);
     $response = $this->get(route('products.byWeek', [$date->isoWeekYear(), $date->isoWeek()]))
-        ->assertOk()->assertSee('newsletter-email-last_week');
-    expect(substr_count(explode('newsletter-email-last_week', $response->getContent())[0], 'data-facets='))->toBe(5);
+        ->assertOk()->assertSee('newsletter-email-sidebar');
+    expect(substr_count(explode('newsletter-email-sidebar', $response->getContent())[0], 'data-facets='))->toBe(6);
 });

@@ -15,8 +15,12 @@ test('weekly discovery exposes pricing, platform and software filters from assig
 
     $this->get(route('home'))->assertOk()
         ->assertSee('data-price="freemium"', false)
-        ->assertSee('aria-label="Save Weekly example"', false)
-        ->assertSee('aria-label="Compare Weekly example"', false)
+        ->assertDontSee('class="weekly-save"', false)
+        ->assertSee('class="product-visit-link weekly-visit"', false)
+        ->assertSee(route('products.click', ['product' => $product->slug, 'surface' => 'product_list']))
+        ->assertSee('aria-label="Filter by category"', false)
+        ->assertDontSee('class="weekly-compare"', false)
+        ->assertDontSee('class="weekly-filters"', false)
         ->assertSee('{"category":["Design"],"pricing":["Freemium"],"platform":["Browser"]}')
         ->assertDontSee('class="weekly-leaders"', false);
 });
@@ -40,9 +44,8 @@ test('homepage leaders rank outbound clicks over three calendar days', function 
         ->and($leaders->pluck('trending_clicks')->all())->toBe([3, 2]);
 
     $this->get(route('home'))->assertOk()
-        ->assertSeeInOrder(['Outbound clicks, last 3 days', 'Daily leader', 'Daily runner up'], false)
-        ->assertSee('Outbound clicks, today')
-        ->assertSee('Outbound clicks, last 7 days')
+        ->assertSeeInOrder(['Trending · last 3 days', 'Daily leader', 'Daily runner up'], false)
+        ->assertDontSee('Outbound clicks, today')
         ->assertDontSee('Trending this week');
 
     $this->travelTo(today()->addDays(3));
@@ -67,5 +70,27 @@ test('trending compares calendar periods and shares ranks for equal counts', fun
         ->and($leaders->find($products[2]->id)->click_change)->toBeNull()
         ->and($leaders->last()->click_share)->toEqual(50);
 
-    $this->get(route('home'))->assertOk()->assertSee('View top 5');
+    $html = $this->get(route('home'))->assertOk()->getContent();
+    expect(substr_count($html, 'class="weekly-leader"'))->toBe(3);
+});
+
+test('weekly rankings discard repeated IDs before assigning ranks', function () {
+    $ids = Product::factory()->count(6)->create()->modelKeys();
+    $this->partialMock(\App\Services\ProductRankingService::class)
+        ->shouldReceive('organicWeekProductIds')->andReturn(collect([$ids[0], ...$ids]));
+
+    $response = $this->get(route('home'))->assertOk();
+    $html = $response->getContent();
+    preg_match_all('/class="weekly-rank">(\d+)</', $html, $matches);
+    expect($matches[1])->toBe(['1', '2', '3', '4', '5', '6']);
+    $response->assertSee('placeholder="name@example.com"', false);
+});
+
+test('promoted weekly products keep their tracking surface and internal detail link', function () {
+    $product = Product::factory()->create(['is_promoted' => true, 'promoted_position' => 1]);
+    Product::factory()->create();
+
+    $this->get(route('home'))->assertOk()
+        ->assertSee(route('products.show', $product->slug))
+        ->assertSee(route('products.click', ['product' => $product->slug, 'surface' => 'promoted_listing_card']));
 });

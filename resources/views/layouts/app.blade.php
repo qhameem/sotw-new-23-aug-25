@@ -376,7 +376,9 @@
         $defaultPseoPagePadding = 'px-4 sm:px-6 lg:px-10 xl:px-12';
     @endphp
 
-    @if($blankPageTemplate ?? false)
+    @if(request()->routeIs('home', 'products.byWeek'))
+        @include('partials.weekly-layout')
+    @elseif($blankPageTemplate ?? false)
         <div class="custom-page-blank flex min-h-screen flex-col">
             <x-top-bar :show-category-navigation="false" :show-on-mobile="true" />
             <main class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-12 pt-20 sm:px-8">

@@ -1,0 +1,99 @@
+@php
+    $launch = now('UTC')->startOfWeek(\Carbon\Carbon::MONDAY)->addWeek();
+    $launchRange = $launch->format('M j').' – '.$launch->copy()->addDays(6)->format('M j');
+    $scheduled = \App\Models\Product::readyForScheduledPublication()
+        ->where('published_at', '>=', $launch)->where('published_at', '<', $launch->copy()->addWeek())->count();
+    $stats = app(\App\Services\HeaderStatsService::class)->get();
+    $rating = app(\App\Services\DomainRatingService::class)->get();
+    $compact = fn ($value) => \Illuminate\Support\Number::abbreviate((int) $value, maxPrecision: 1);
+    $leaders = \App\Support\WeeklyDiscovery::trending();
+@endphp
+<div class="weekly-page" x-data="{ dark: false }" :data-theme="dark ? 'dark' : 'light'"
+    x-init="() => { try { dark = localStorage.getItem('sotw:weekly-theme') === 'dark' } catch {}
+        $watch('dark', enabled => { try { localStorage.setItem('sotw:weekly-theme', enabled ? 'dark' : 'light') } catch {} }) }">
+    <header class="weekly-header" data-site-top-bar x-data="{ menu: false }" @keydown.escape.window="menu = false" @click.outside="menu = false">
+        <div class="weekly-wrap">
+            <a href="{{ route('home') }}" aria-label="Software on the Web home"><x-application-logo class="block h-9 w-auto fill-current text-gray-800" /></a>
+            <nav id="weekly-nav" :class="{ 'is-open': menu }" aria-label="Main">
+                <a href="{{ route('home') }}" aria-current="page">Discover</a>
+                <a href="{{ route('categories.index') }}">Categories</a>
+                <a href="{{ route('stats') }}">Statistics</a>
+                <a href="{{ route('pricing') }}">Pricing</a>
+                <a href="{{ route('articles.index') }}">Blog</a>
+                <a class="weekly-mobile" href="{{ route('products.catalog') }}">All products</a>
+                <a class="weekly-mobile" href="{{ route('alternatives.index') }}">Alternatives</a>
+            </nav>
+            <button type="button" class="weekly-search" aria-label="Search software" aria-keyshortcuts="Meta+k Control+k" @click="menu = false; $dispatch('open-search-modal')">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <span>Search</span><kbd>⌘ K</kbd>
+            </button>
+            <x-user-dropdown>
+                @auth
+                    <div class="flex items-center justify-between gap-2 px-3 text-xs text-gray-700">
+                        @if(auth()->user()->hasRole('admin'))
+                            <a href="{{ route('admin.product-approvals.index') }}">{{ \App\Models\Product::where('approved', false)->count() }} Pending · {{ \App\Models\Product::readyForScheduledPublication()->count() }} Scheduled</a>
+                        @endif
+                        <div id="notification-bell-app"><notification-bell :user-id="{{ Auth::id() }}" :is-admin="@json(auth()->user()->hasRole('admin'))"></notification-bell></div>
+                    </div>
+                @endauth
+            </x-user-dropdown>
+            <x-add-product-button class="weekly-submit" :text-only="true" />
+            <button class="weekly-mobile" aria-label="Toggle navigation" aria-controls="weekly-nav" :aria-expanded="menu" @click="menu = !menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            </button>
+        </div>
+    </header>
+    <div class="weekly-wrap weekly-layout">
+        <main>@yield('content')</main>
+        <aside aria-label="Related information">
+            <a class="weekly-panel weekly-stats" href="{{ route('stats') }}" aria-label="Site statistics">
+                @if($rating !== null)<div><strong>{{ round($rating) }}</strong> Ahrefs DR</div>@endif
+                <div class="flex gap-8">
+                    <span><b>{{ $compact($stats['submitted_products']) }}</b> products</span>
+                    <span><b>{{ $compact($stats['product_clicks']) }}</b> clicks</span>
+                </div>
+                <p>Read {{ $compact($stats['ai_bot_requests']) }} times by {{ $stats['ai_systems'] }} AI systems</p>
+            </a>
+            <section class="weekly-panel weekly-launch">
+                <h2>Launch next week</h2>
+                <strong>{{ $launchRange }}</strong>
+                <p>{{ $scheduled }} scheduled</p>
+                <x-add-product-button class="weekly-submit" :text-only="true" />
+            </section>
+            <section class="weekly-panel">
+                <h2>Trending · last 3 days</h2>
+                @forelse($leaders as $tool)
+                    <a class="weekly-leader" href="{{ route('products.show', $tool->slug) }}">
+                        <span class="truncate">{{ $tool->name }}</span>
+                        @include('partials.weekly-change', ['change' => $tool->click_change])
+                    </a>
+                @empty
+                    <p>No outbound clicks yet.</p>
+                @endforelse
+            </section>
+            <section class="weekly-panel weekly-news">
+                @include('partials._newsletter-signup-form', ['placement' => 'sidebar', 'weeklySidebar' => true])
+            </section>
+            <div class="weekly-extras">
+                <div class="weekly-partners">
+                    @include('partials._sidebar-ads')
+                </div>
+                <x-top-categories />
+                <a href="{{ route('products.catalog') }}">All products →</a>
+            </div>
+            @guest
+                <details class="weekly-panel weekly-about">
+                    <summary>About this directory</summary>
+                    @include('partials._homepage-about-card', ['headerStats' => $stats])
+                </details>
+            @endguest
+        </aside>
+    </div>
+    <button type="button" class="weekly-theme" x-cloak @click="dark = !dark"
+        x-text="dark ? 'Switch to light mode' : 'Switch to dark mode'"></button>
+    <x-footer />
+    <div class="weekly-bottom">
+        <div>Launch {{ $launchRange }}<p>{{ $scheduled }} scheduled</p></div>
+        <x-add-product-button class="weekly-submit" :text-only="true" />
+    </div>
+</div>

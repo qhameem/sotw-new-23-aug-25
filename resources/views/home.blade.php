@@ -2,7 +2,6 @@
 
 @php
     $isWeeklyListing = request()->routeIs('home', 'products.byWeek');
-    $weeklyNavigation = $isWeeklyListing ? app(\App\Services\CategoryNavigationService::class)->getMenuGroupSummaries() : [];
     $taxonomyRoutes = [
         'categories.show', 'categories.show.page',
         'use-cases.show', 'use-cases.show.page',
@@ -11,7 +10,7 @@
     ];
 @endphp
 
-@if(request()->routeIs('home', 'products.byWeek', ...$taxonomyRoutes))
+@if(request()->routeIs(...$taxonomyRoutes))
     @section('left_sidebar_content')
         @include('products.partials._browse')
     @endsection
@@ -97,27 +96,12 @@
     @section('robots', 'noindex, follow')
 @endif
 
-@if(request()->routeIs('home'))
-    @section('weekly_leaders')
-        @include('partials.weekly-leaders')
-    @endsection
-@endif
-
 @section('content')
-    {{-- Homepage hero disabled. Restore this block to reinstate it.
-    @if(request()->routeIs('home'))
-        <x-home-hero />
-    @endif
-    --}}
-
-    @if(request()->routeIs('home', 'products.byWeek', ...$taxonomyRoutes))
+    @if(request()->routeIs(...$taxonomyRoutes))
     <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 md:justify-start xl:hidden" x-data="{ filtersOpen: false }">
         <a href="{{ route('home') }}" wire:navigate.hover class="min-w-0 md:hidden" aria-label="{{ config('app.name', 'Software on the Web') }} home">
             <x-application-logo class="block h-9 w-auto max-w-full object-contain object-left fill-current text-gray-800" />
         </a>
-        @if($isWeeklyListing)
-            <a class="weekly-submit md:hidden" href="{{ route('products.create') }}">+ Submit</a>
-        @endif
         <button type="button" @click="filtersOpen = true"
             class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-sm">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -138,13 +122,6 @@
     </div>
     @endif
 
-    @if($isWeeklyListing)
-        <button type="button" x-data @click="$dispatch('open-search-modal')" class="weekly-search md:hidden">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-            Search tools and categories
-        </button>
-    @endif
-
     <div class="flex-shrink-0 z-10 relative" style="background-color: var(--color-body-bg, #ffffff);">
     @guest
         @if(request()->routeIs('products.byMonth', 'products.byYear'))
@@ -161,22 +138,18 @@
                 @php
                     $remainingSeconds = max(0, strtotime($nextLaunchTime) - time());
                     $remainingDays = intdiv($remainingSeconds, 86400);
-                    $remainingTime = sprintf('%02dh %02dm %02ds', intdiv($remainingSeconds, 3600) % 24, intdiv($remainingSeconds, 60) % 60, $remainingSeconds % 60);
+                    $remainingTime = sprintf('%02dh %02dm', intdiv($remainingSeconds, 3600) % 24, intdiv($remainingSeconds, 60) % 60);
                 @endphp
-                <p class="w-full text-xs tabular-nums text-gray-600" x-data="nextLaunchCountdown()">
+                <span class="weekly-countdown" x-data="nextLaunchCountdown()">
+                    <span class="weekly-ping" aria-hidden="true"></span>
                     Next launch in
-                    <time x-ref="launchTime" datetime="{{ $nextLaunchTime }}" class="font-mono font-semibold text-gray-900">{{ $remainingDays > 0 ? $remainingDays.'d '.$remainingTime : $remainingTime }}</time>
-                </p>
+                    <time x-ref="launchTime" datetime="{{ $nextLaunchTime }}">{{ $remainingDays > 0 ? $remainingDays.'d '.$remainingTime : $remainingTime }}</time>
+                </span>
+                <a href="{{ route('about') }}#how-rankings-work">How rankings work</a>
             @endif
         </div>
     @endif
 
-    @if(request()->routeIs('home'))
-        <p class="hidden md:block px-4 text-sm leading-relaxed text-gray-700">
-            Discover new SaaS tools and compare weekly launches.
-            <a href="{{ route('about') }}#how-rankings-work" class="underline underline-offset-2">How rankings work</a>.
-        </p>
-    @endif
     </div>
 
     <div class="flex-shrink-0" style="background-color: var(--color-body-bg, #ffffff);">
@@ -218,7 +191,7 @@
                 <p class="text-gray-500 max-w-xs">We're gathering the best software for this upcoming week. Check back later!</p>
             </div>
         @else
-            <div @if($isWeeklyListing) x-data="weeklyDiscovery" class="weekly-discovery" :class="{ 'weekly-sorted': tab !== 'top', 'weekly-comparing': comparing }" @else class="md:space-y-1" @endif>
+            <div @if($isWeeklyListing) x-data="weeklyDiscovery" class="weekly-discovery" @else class="md:space-y-1" @endif>
                 @if($isWeeklyListing)
                     @include('partials.weekly-controls')
                 @endif
@@ -251,10 +224,6 @@
                     @endif
                 </nav>
             @endif
-
-            @include('partials.week_pagination', [
-                'weekPagination' => $weekPagination ?? ['previous' => null, 'weeks' => []],
-            ])
         @endif
     </div>
 @endsection
@@ -299,13 +268,13 @@
                 }
 
                 const remaining = this.launchAt - now;
-                const seconds = Math.ceil(remaining / second);
+                const seconds = Math.floor(remaining / second);
                 const days = Math.floor(seconds / day);
                 const hours = Math.floor(seconds / hour) % 24;
                 const minutes = Math.floor(seconds / minute) % 60;
                 const daysPrefix = days > 0 ? `${days}d ` : '';
-                launchTime.textContent = `${daysPrefix}${pad(hours)}h ${pad(minutes)}m ${pad(seconds % minute)}s`;
-                this.timeout = setTimeout(() => this.update(), remaining % second || second);
+                launchTime.textContent = `${daysPrefix}${pad(hours)}h ${pad(minutes)}m`;
+                this.timeout = setTimeout(() => this.update(), remaining % (minute * second) || minute * second);
             },
             destroy() {
                 clearTimeout(this.timeout);

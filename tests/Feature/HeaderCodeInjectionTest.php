@@ -111,14 +111,13 @@ it('does not deliver advertising head snippets to excluded pages', function (str
     'add product' => ['products.create', '/add-product'],
 ]);
 
-it('renders saved header code in the shared head partial', function () {
+it('removes only the startup bar from the weekly header', function () {
     Storage::fake('local');
     Storage::disk('local')->put('settings.json', json_encode([
-        'google_analytics_code' => '<script async src="https://startupbar.co/widget/loader.js"></script>',
+        'google_analytics_code' => '<script async src="https://startupbar.co/widget/loader.js"></script><script src="/metrics.js"></script>',
     ]));
 
-    $this->get('/')->assertSee(
-        '<script async src="https://startupbar.co/widget/loader.js"></script>',
-        escape: false,
-    );
+    $this->get('/')->assertOk()
+        ->assertDontSee('startupbar.co/widget/loader.js')
+        ->assertSee('<script src="/metrics.js"></script>', false);
 });

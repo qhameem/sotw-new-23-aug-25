@@ -1749,7 +1749,10 @@ class ProductController extends Controller
 
         $rankedRegularProductIds = $isFuture
             ? collect()
-            : app(\App\Services\ProductRankingService::class)->organicWeekProductIds($startOfWeek, $endOfWeek);
+            : app(\App\Services\ProductRankingService::class)->organicWeekProductIds($startOfWeek, $endOfWeek)
+                ->diff($promotedProducts->modelKeys())
+                ->unique()
+                ->values();
 
         // Only check for missing products if this is not called from the home page
         // This prevents double redirects when home() method already handled the redirect
@@ -1858,9 +1861,8 @@ class ProductController extends Controller
         $weekOfYear = $week;
 
         $weekNavigationItems = $this->buildWeekNavigationItems($year, $week);
-        $weekPagination = $this->buildWeekPagination($weekNavigationItems);
 
-        return view('home', compact('regularProducts', 'categories', 'types', 'serverTodayDateString', 'displayDateString', 'title', 'pageTitle', 'meta_title', 'nextLaunchTime', 'weekOfYear', 'year', 'weekNavigationItems', 'weekPagination', 'startOfWeek', 'endOfWeek', 'isFuture', 'metaDescription', 'shouldNoindexArchive'));
+        return view('home', compact('regularProducts', 'categories', 'types', 'serverTodayDateString', 'displayDateString', 'title', 'pageTitle', 'meta_title', 'nextLaunchTime', 'weekOfYear', 'year', 'weekNavigationItems', 'startOfWeek', 'endOfWeek', 'isFuture', 'metaDescription', 'shouldNoindexArchive'));
     }
 
     public function productsByMonth(Request $request, $year, $month)
@@ -3204,26 +3206,6 @@ class ProductController extends Controller
             ->orderBy('year')
             ->orderBy('week')
             ->get());
-    }
-
-    private function buildWeekPagination(array $weekNavigationItems, int $windowSize = 7): array
-    {
-        $weeks = collect($weekNavigationItems);
-        $selectedIndex = $weeks->search(fn (array $week) => $week['isSelected']);
-
-        if ($selectedIndex === false) {
-            return ['previous' => null, 'weeks' => []];
-        }
-
-        $start = max(0, min(
-            $selectedIndex - intdiv($windowSize, 2),
-            $weeks->count() - $windowSize
-        ));
-
-        return [
-            'previous' => $selectedIndex > 0 ? $weeks->get($selectedIndex - 1) : null,
-            'weeks' => $weeks->slice($start, $windowSize)->values()->all(),
-        ];
     }
 
     private function productDateExpressions(): array

@@ -1,0 +1,1 @@
+<span class="weekly-change {{ $change > 0 ? 'positive' : ($change < 0 ? 'negative' : '') }}" title="Last 3 days compared with the previous 3 days">{{ $change === null ? 'New' : sprintf('%+d%%', $change) }}</span>

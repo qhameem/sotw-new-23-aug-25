@@ -7,12 +7,12 @@
     @if (session('newsletter_success'))
         <p class="text-sm text-green-700" role="status">{{ session('newsletter_success') }}</p>
     @else
-        @if($placement !== 'newsletter_page')
+        @if($weeklySidebar ?? false)
+            <h2>Weekly top 10 by email</h2>
+            <p>Every Monday</p>
+        @elseif($placement !== 'newsletter_page')
             <div class="flex items-center justify-between gap-2">
                 <h2 class="text-base font-semibold text-gray-900">Get the best software launches in your inbox</h2>
-                @if($inFeed ?? false)
-                    <button type="button" aria-label="Dismiss newsletter prompt" class="px-2 text-xl text-gray-500" @click="newsletterDismissed = true">&times;</button>
-                @endif
             </div>
         @endif
         <form method="POST" action="{{ route('newsletter.store') }}" class="mt-2">
@@ -24,7 +24,7 @@
                     <span class="min-w-0 flex-1 break-all text-sm text-gray-600">{{ auth()->user()->email }}</span>
                 @else
                     <label for="{{ $newsletterFormId }}" class="sr-only">Email address</label>
-                    <input id="{{ $newsletterFormId }}" name="email" type="email" value="{{ $submittedHere ? old('email') : '' }}" required autocomplete="email" maxlength="254" placeholder="name@example.com"
+                    <input id="{{ $newsletterFormId }}" name="email" type="email" value="{{ ($submittedHere && !($weeklySidebar ?? false)) ? old('email') : '' }}" required autocomplete="{{ ($weeklySidebar ?? false) ? 'off' : 'email' }}" maxlength="254" placeholder="name@example.com"
                         class="min-w-0 flex-1 rounded-lg border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500">
                 @endauth
                 <button type="submit" name="consent" value="1" class="shrink-0 rounded-lg bg-primary-600 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-700">Subscribe</button>
