@@ -128,7 +128,7 @@
 .weekly-header { position:sticky; top:0; z-index:50; background:var(--surface); border-bottom:1px solid var(--weekly-line) }
 .weekly-header .weekly-wrap,.weekly-header nav,.weekly-search,.weekly-title,.weekly-chips,.weekly-status,.weekly-actions,.weekly-leader { display:flex; align-items:center }
 .weekly-header .weekly-wrap { height:56px; gap:16px }
-.weekly-header nav { gap:20px; margin-left:10px; color:var(--secondary); font-weight:500 }
+.weekly-header nav { gap:20px; margin-left:10px; color:var(--secondary); font-size:13px; font-weight:500 }
 .weekly-header nav :is([aria-current],a:hover) { color:var(--ink) }
 .weekly-header nav a:hover,.weekly-leader:hover,.weekly-extras a:hover { text-decoration:underline }
 .weekly-header .weekly-search { margin-left:auto; gap:8px; width:clamp(150px,16vw,220px); border:1px solid var(--edge); border-radius:8px; height:32px; padding:0 10px; color:var(--secondary); font-size:13px }
@@ -327,7 +327,7 @@
     .weekly-layout { grid-template-columns:minmax(0,1fr); gap:20px; padding-block:16px 28px }
     .weekly-header .weekly-wrap { height:52px; gap:10px }
     .weekly-header nav,.weekly-header .weekly-submit,.weekly-search :is(span,kbd),.weekly-category,.weekly-actions,.weekly-price,.weekly-launch { display:none }
-    .weekly-header nav.is-open { display:grid; position:absolute; inset:100% 0 auto; margin:0; padding:16px 20px; background:var(--surface); border-bottom:1px solid var(--edge); max-height:70vh; overflow:auto }
+    .weekly-header nav.is-open { display:grid; font-size:14px; position:absolute; inset:100% 0 auto; margin:0; padding:16px 20px; background:var(--surface); border-bottom:1px solid var(--edge); max-height:70vh; overflow:auto }
     .weekly-header .weekly-search,.weekly-header button.weekly-mobile { width:34px; height:34px; display:grid; place-items:center; padding:0 }
     .weekly-mobile,.weekly-clicks .weekly-change { display:block }
     .weekly-title h1 { font-size:20px }
