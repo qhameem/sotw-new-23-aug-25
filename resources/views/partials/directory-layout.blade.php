@@ -81,6 +81,14 @@
                     <span><b>{{ $compact($stats['product_clicks']) }}</b> clicks</span>
                 </a>
                 <p>Read {{ $compact($stats['ai_bot_requests']) }} times by {{ $stats['ai_systems'] }} AI systems</p>
+                <div class="weekly-ai-tools" role="group" aria-label="Examples of AI tools">
+                    @foreach(['chatgpt' => 'ChatGPT', 'claude' => 'Claude', 'gemini' => 'Gemini', 'perplexity' => 'Perplexity', 'grok' => 'Grok'] as $icon => $name)
+                        <span tabindex="0">
+                            <img src="{{ asset('images/ai/'.$icon.'.svg') }}" width="18" height="18" alt="{{ $name }}">
+                            <span aria-hidden="true">{{ $name }}</span>
+                        </span>
+                    @endforeach
+                </div>
             </section>
             <section class="weekly-panel weekly-launch">
                 <h2>Launch next week</h2>

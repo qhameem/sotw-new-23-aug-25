@@ -258,6 +258,28 @@
 .weekly-totals span + span { border-left:1px solid var(--weekly-line) }
 .weekly-stats b { display:block }
 .weekly-stats p { text-align:center }
+.weekly-ai-tools { display:flex; justify-content:center; gap:8px; margin-top:6px }
+.weekly-ai-tools > span {
+    position:relative;
+    display:grid;
+    place-items:center;
+    width:28px;
+    height:28px;
+    border-radius:7px;
+    background:white;
+}
+.weekly-ai-tools img { width:18px; height:18px; object-fit:contain }
+.weekly-ai-tools span span {
+    display:none;
+    position:absolute;
+    bottom:calc(100% + 4px);
+    padding:4px 8px;
+    border-radius:6px;
+    background:var(--ink);
+    color:var(--surface);
+    pointer-events:none;
+}
+.weekly-ai-tools > span:is(:hover,:focus) span { display:block }
 .weekly-launch .weekly-submit { width:100%; margin-top:12px }
 .weekly-leader { justify-content:space-between; gap:12px; padding-block:4px }
 .weekly-news > div { padding:0; border:0; background:none; box-shadow:none }
