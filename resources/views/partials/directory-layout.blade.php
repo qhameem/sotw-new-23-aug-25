@@ -93,9 +93,12 @@
                 </div>
             </section>
             <section class="weekly-panel weekly-launch">
-                <h2>Launch next week</h2>
+                <h2>Launch your product free</h2>
                 <strong>{{ $launchRange }}</strong>
                 <x-add-product-button class="weekly-submit" :text-only="true" />
+                @if(request()->routeIs('home'))
+                    <a class="weekly-rankings" href="{{ route('about') }}#how-rankings-work">How rankings work</a>
+                @endif
             </section>
             @unless($isProductDetail)
                 <section class="weekly-panel">

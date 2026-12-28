@@ -290,6 +290,7 @@
     pointer-events:none;
 }
 .weekly-ai-tools > span:is(:hover,:focus) span { display:block }
+.weekly-rankings { display:block; margin-top:10px; color:var(--secondary); font-size:12px; text-align:left; text-decoration:underline; text-underline-offset:3px }
 .weekly-launch .weekly-submit { width:100%; margin-top:12px }
 .weekly-leader { justify-content:space-between; gap:12px; padding-block:4px }
 .weekly-news > div { padding:0; border:0; background:none; box-shadow:none }
@@ -326,7 +327,7 @@
     .weekly-page { padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
     .weekly-layout { grid-template-columns:minmax(0,1fr); gap:20px; padding-block:16px 28px }
     .weekly-header .weekly-wrap { height:52px; gap:10px }
-    .weekly-header nav,.weekly-header .weekly-submit,.weekly-search :is(span,kbd),.weekly-category,.weekly-actions,.weekly-price,.weekly-launch { display:none }
+    .weekly-header nav,.weekly-header .weekly-submit,.weekly-search :is(span,kbd),.weekly-category,.weekly-actions,.weekly-price,.weekly-launch:not(:has(.weekly-rankings)) { display:none }
     .weekly-header nav.is-open { display:grid; font-size:14px; position:absolute; inset:100% 0 auto; margin:0; padding:16px 20px; background:var(--surface); border-bottom:1px solid var(--edge); max-height:70vh; overflow:auto }
     .weekly-header .weekly-search,.weekly-header button.weekly-mobile { width:34px; height:34px; display:grid; place-items:center; padding:0 }
     .weekly-mobile,.weekly-clicks .weekly-change { display:block }

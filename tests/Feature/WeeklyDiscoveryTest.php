@@ -14,6 +14,13 @@ test('weekly discovery exposes pricing, platform and software filters from assig
     }
 
     $this->get(route('home'))->assertOk()
+        ->assertSeeInOrder([
+            '<section class="weekly-panel weekly-launch">',
+            'Launch your product free',
+            route('products.create'),
+            route('about').'#how-rankings-work',
+            '</section>',
+        ], false)
         ->assertSee('data-price="freemium"', false)
         ->assertDontSee('class="weekly-save"', false)
         ->assertSee('class="product-visit-link weekly-visit"', false)
