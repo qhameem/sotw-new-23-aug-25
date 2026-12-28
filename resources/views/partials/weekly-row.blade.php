@@ -25,7 +25,7 @@
     <span class="weekly-category" title="{{ $primary }}">{{ $primary }}</span>
     <span class="weekly-price" @if($price) data-price="{{ strtolower($price) }}" @endif>{{ $price }}</span>
     <div class="weekly-clicks">
-        <span aria-hidden="true">{{ number_format($clicksCount) }}</span>
+        <span aria-hidden="true">{{ $clicksCount === 0 ? '–' : number_format($clicksCount) }}</span>
         <span class="sr-only">{{ number_format($clicksCount) }} {{ Str::plural('click', $clicksCount) }}</span>
         @if($changes->has($product->id))
             @include('partials.weekly-change', ['change' => $changes->get($product->id)])
