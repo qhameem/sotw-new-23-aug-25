@@ -8,7 +8,7 @@
     $compact = fn ($value) => \Illuminate\Support\Number::abbreviate((int) $value, maxPrecision: 1);
     $isProductDetail = ($publicStyleProfile ?? null) === 'product';
 @endphp
-<div class="weekly-page" x-data="{ dark: false }" :data-theme="dark ? 'dark' : 'light'"
+<div class="weekly-page" @if(!$isProductDetail) data-weekly-feed @endif x-data="{ dark: false }" :data-theme="dark ? 'dark' : 'light'"
     x-init="() => { try { dark = localStorage.getItem('sotw:weekly-theme') === 'dark' } catch {}
         $watch('dark', enabled => { try { localStorage.setItem('sotw:weekly-theme', enabled ? 'dark' : 'light') } catch {} }) }">
     <header class="weekly-header" data-site-top-bar x-data="{ menu: false }" @keydown.escape.window="menu = false" @click.outside="menu = false">
