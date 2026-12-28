@@ -250,7 +250,7 @@
     border-bottom:1px solid var(--weekly-line);
     font-size:14px;
 }
-.weekly-rating strong { display:grid; place-items:center; position:relative; width:66px; height:66px; font-size:21px }
+.weekly-rating strong { display:flex; align-items:center; justify-content:center; position:relative; flex:none; width:46px; height:46px; font-size:16px; line-height:1 }
 .weekly-rating svg { position:absolute; inset:0 }
 .weekly-rating-label { display:block; color:var(--ink); font-weight:600 }
 .weekly-rating a,.weekly-totals:hover b { text-decoration:underline; text-underline-offset:3px }
