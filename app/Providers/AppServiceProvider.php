@@ -95,13 +95,15 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        View::composer('components.top-bar', function ($view) {
-            $categoryNavigation = app(CategoryNavigationService::class);
-
+        View::composer(['components.top-bar', 'partials.directory-layout'], function ($view) {
             if (Auth::check() && Auth::user()->hasRole('admin')) {
                 $view->with('pendingApprovalCount', Product::where('approved', false)->count());
                 $view->with('scheduledApprovalCount', Product::readyForScheduledPublication()->count());
             }
+        });
+
+        View::composer('components.top-bar', function ($view) {
+            $categoryNavigation = app(CategoryNavigationService::class);
 
             $view->with('categoryNavigationSummaries', $categoryNavigation->getMenuGroupSummaries())
                 ->with('defaultCategoryNavigationGroupKey', $categoryNavigation->getDefaultGroupKey());

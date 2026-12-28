@@ -95,9 +95,13 @@ test('promoted weekly products keep their tracking surface and internal detail l
         ->assertSee(route('products.click', ['product' => $product->slug, 'surface' => 'promoted_listing_card']));
 });
 
-test('directory headers show notifications to signed-in users and pending approvals only to admins', function () {
+test('directory headers show notifications to signed-in users and approval counts only to admins', function () {
     $product = Product::factory()->create();
     Product::factory()->create(['approved' => false, 'is_published' => false]);
+    Product::factory()->count(2)->create([
+        'approved' => true, 'is_published' => false, 'published_at' => now()->addMonth(),
+        'submission_type' => 'badge', 'badge_verified' => true,
+    ]);
     $member = \App\Models\User::factory()->create();
     $admin = \App\Models\User::factory()->create();
     $admin->assignRole(\Spatie\Permission\Models\Role::findOrCreate('admin'));
@@ -110,7 +114,7 @@ test('directory headers show notifications to signed-in users and pending approv
             ->assertSeeInOrder(['id="notification-bell-app"', 'aria-label="Account menu"'], false)
             ->assertDontSee('class="weekly-pending"', false);
         $this->actingAs($admin)->get($url)->assertOk()
-            ->assertSeeInOrder(['class="weekly-pending"', 'aria-label="1 pending products"', 'id="notification-bell-app"', 'aria-label="Account menu"'], false);
+            ->assertSeeInOrder(['class="weekly-pending"', 'aria-label="1 pending products, 2 scheduled products"', 'id="notification-bell-app"', 'aria-label="Account menu"'], false);
     }
 });
 

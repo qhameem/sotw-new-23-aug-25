@@ -29,11 +29,13 @@
             </button>
             @auth
                 @if(auth()->user()->hasRole('admin'))
-                    @php($pending = \App\Models\Product::where('approved', false)->count())
                     <a class="weekly-pending" href="{{ route('admin.product-approvals.index') }}"
-                        aria-label="{{ $pending }} pending products" title="Pending products">
+                        aria-label="{{ $pendingApprovalCount }} pending products, {{ $scheduledApprovalCount }} scheduled products" title="Product approvals">
                         <x-phosphor-seal-check class="h-4 w-4" />
-                        <span>{{ $pending }}</span><span>Pending</span>
+                        <span>{{ $pendingApprovalCount }}</span><span class="hidden min-[901px]:inline">Pending</span>
+                        <span aria-hidden="true">·</span>
+                        <x-phosphor-calendar class="h-4 w-4 min-[901px]:hidden" aria-hidden="true" />
+                        <span>{{ $scheduledApprovalCount }}</span><span>Scheduled</span>
                     </a>
                 @endif
                 <div id="notification-bell-app">
