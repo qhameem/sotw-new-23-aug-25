@@ -85,7 +85,6 @@
             <section class="weekly-panel weekly-launch">
                 <h2>Launch next week</h2>
                 <strong>{{ $launchRange }}</strong>
-                <p>{{ $scheduled }} scheduled</p>
                 <x-add-product-button class="weekly-submit" :text-only="true" />
             </section>
             @unless($isProductDetail)
