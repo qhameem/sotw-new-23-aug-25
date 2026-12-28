@@ -32,7 +32,8 @@ test('weekly discovery exposes pricing, platform and software filters from assig
             route('about').'#how-rankings-work',
             '</section>',
         ], false)
-        ->assertSee('data-price="freemium"', false)
+        ->assertSeeInOrder(['data-price="freemium"', '>Freemium</span>'], false)
+        ->assertSee('Design · Freemium')
         ->assertDontSee('class="weekly-save"', false)
         ->assertSee('class="product-visit-link weekly-visit"', false)
         ->assertSee(route('products.click', ['product' => $product->slug, 'surface' => 'product_list']))

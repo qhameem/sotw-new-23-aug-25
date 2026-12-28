@@ -1,6 +1,13 @@
 @php
     $primary = $facets['category'][0] ?? null;
     $price = $facets['pricing'][0] ?? null;
+    $priceKey = $price === null ? null : strtolower($price);
+    $priceLabel = match ($priceKey) {
+        null => null,
+        'free', 'open source' => 'Free',
+        'freemium' => 'Freemium',
+        default => 'Paid',
+    };
 @endphp
 <article class="weekly-row" data-rank="{{ $itemNumber }}"
     data-product-id="{{ $product->id }}" data-slug="{{ $product->slug }}"
@@ -20,10 +27,10 @@
             @if($isPromoted)<small>Promoted</small>@endif
         </h3>
         <p itemprop="description">{{ $product->tagline }}</p>
-        <small class="weekly-mobile">{{ implode(' · ', array_filter([$primary, $price])) }}</small>
+        <small class="weekly-mobile">{{ implode(' · ', array_filter([$primary, $priceLabel])) }}</small>
     </div>
     <span class="weekly-category" title="{{ $primary }}">{{ $primary }}</span>
-    <span class="weekly-price" @if($price) data-price="{{ strtolower($price) }}" @endif>{{ $price }}</span>
+    <span class="weekly-price" @if($price) data-price="{{ $priceKey }}" @endif>{{ $priceLabel }}</span>
     <div class="weekly-clicks">
         <span aria-hidden="true">{{ $clicksCount === 0 ? '–' : number_format($clicksCount) }}</span>
         <span class="sr-only">{{ number_format($clicksCount) }} {{ Str::plural('click', $clicksCount) }}</span>

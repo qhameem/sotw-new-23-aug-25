@@ -185,8 +185,8 @@
                     <meta itemprop="priceCurrency" content="USD" />
                     <link itemprop="availability" href="https://schema.org/InStock" />
                     @if(isset($product->price) && is_numeric($product->price) && $product->price > 0)
-                        Price: <span itemprop="price"
-                            content="{{ number_format($product->price, 2, '.', '') }}">${{ number_format($product->price, 2) }}</span>
+                        <meta itemprop="price" content="{{ number_format($product->price, 2, '.', '') }}" />
+                        Price: <span>Paid</span>
                     @elseif(isset($product->pricing_type) && strtolower($product->pricing_type ?? '') === 'free')
                         Price: <span itemprop="price" content="0.00">Free</span>
                     @else
