@@ -10,6 +10,13 @@
     ];
 @endphp
 
+@if(request()->routeIs('home'))
+    @section('weekly_leaders')
+        <a href="{{ route('about') }}#how-rankings-work"
+            class="mb-4 inline-block text-sm text-gray-700 underline underline-offset-4 hover:text-primary-600">How rankings work</a>
+    @endsection
+@endif
+
 @if(request()->routeIs(...$taxonomyRoutes))
     @section('left_sidebar_content')
         @include('products.partials._browse')
@@ -145,7 +152,9 @@
                     Next launch in
                     <time x-ref="launchTime" datetime="{{ $nextLaunchTime }}">{{ $remainingDays > 0 ? $remainingDays.'d '.$remainingTime : $remainingTime }}</time>
                 </span>
-                <a href="{{ route('about') }}#how-rankings-work">How rankings work</a>
+                @unless(request()->routeIs('home'))
+                    <a href="{{ route('about') }}#how-rankings-work">How rankings work</a>
+                @endunless
             @endif
         </div>
     @endif
