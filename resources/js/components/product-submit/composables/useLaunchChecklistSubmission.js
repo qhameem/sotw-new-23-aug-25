@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { formatPriceFromCents, getTabProgress } from '../../../services/productFormService';
+import { formatPriceFromCents, getLaunchCalendar, getTabProgress } from '../../../services/productFormService';
 
 export function useLaunchChecklistSubmission(props, emit) {
   const progress = computed(() => getTabProgress('launchChecklist', props.modelValue, props.logoPreview));
@@ -167,10 +167,18 @@ export function useLaunchChecklistSubmission(props, emit) {
     availabilityLabel,
   });
 
+  const calendar = getLaunchCalendar();
+  const fullWeeks = new Set(calendar.full || []);
+  const isFull = (date) => {
+    const monday = new Date(date);
+    monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+    return fullWeeks.has(formatLocalDateValue(monday));
+  };
+
   const launchWeekOptions = computed(() => {
     const dates = [];
-    const nextMonday = getNextMonday(new Date());
-    const maxDate = new Date();
+    const nextMonday = parseLocalDateValue(calendar.first) || getNextMonday(new Date());
+    const maxDate = parseLocalDateValue(calendar.today) || new Date();
     maxDate.setDate(maxDate.getDate() + 365);
     maxDate.setHours(0, 0, 0, 0);
 
@@ -178,6 +186,7 @@ export function useLaunchChecklistSubmission(props, emit) {
       const launchDate = new Date(current);
       dates.push({
         value: formatLocalDateValue(launchDate),
+        disabled: isFull(launchDate),
         label: launchDate.toLocaleDateString('en-US', {
           weekday: 'long',
           month: 'long',
@@ -192,8 +201,8 @@ export function useLaunchChecklistSubmission(props, emit) {
 
   const paidScheduleOptions = computed(() => {
     const options = [];
-    const nextMonday = getNextMonday(new Date());
-    const maxDate = new Date();
+    const nextMonday = parseLocalDateValue(calendar.first) || getNextMonday(new Date());
+    const maxDate = parseLocalDateValue(calendar.today) || new Date();
     maxDate.setDate(maxDate.getDate() + 60);
     maxDate.setHours(0, 0, 0, 0);
 
@@ -202,7 +211,8 @@ export function useLaunchChecklistSubmission(props, emit) {
 
       options.push({
         value: formatLocalDateValue(optionDate),
-        ...formatScheduleOption(optionDate, 'premium slot available'),
+        disabled: isFull(optionDate),
+        ...formatScheduleOption(optionDate, isFull(optionDate) ? 'Full' : 'premium slot available'),
       });
     }
 
@@ -231,7 +241,8 @@ export function useLaunchChecklistSubmission(props, emit) {
 
       options.push({
         value: formatLocalDateValue(optionDate),
-        ...formatScheduleOption(optionDate, 'standard queue availability'),
+        disabled: isFull(optionDate),
+        ...formatScheduleOption(optionDate, isFull(optionDate) ? 'Full' : 'standard queue availability'),
       });
     }
 
@@ -250,10 +261,10 @@ export function useLaunchChecklistSubmission(props, emit) {
     return `Default: about ${normalizedFreeLaunchQueueMonths.value} months out. Standard queue availability.`;
   });
 
-  const freeScheduleMinDate = computed(() => freeScheduleOptions.value[0]?.value || '');
-  const paidScheduleMinDate = computed(() => paidScheduleOptions.value[0]?.value || '');
-  const isFreeScheduleDateAvailable = (value) => freeScheduleOptions.value.some((option) => option.value === value);
-  const isPaidScheduleDateAvailable = (value) => paidScheduleOptions.value.some((option) => option.value === value);
+  const freeScheduleMinDate = computed(() => freeScheduleOptions.value.find(option => !option.disabled)?.value || '');
+  const paidScheduleMinDate = computed(() => paidScheduleOptions.value.find(option => !option.disabled)?.value || '');
+  const isFreeScheduleDateAvailable = (value) => freeScheduleOptions.value.some((option) => !option.disabled && option.value === value);
+  const isPaidScheduleDateAvailable = (value) => paidScheduleOptions.value.some((option) => !option.disabled && option.value === value);
 
   const selectedFreeScheduleDate = computed(() => (
     isFreeScheduleDateAvailable(props.modelValue.free_schedule_date)
@@ -264,7 +275,7 @@ export function useLaunchChecklistSubmission(props, emit) {
   const selectedFreeScheduleOption = computed(() => (
     freeScheduleOptions.value.find((option) => option.value === selectedFreeScheduleDate.value) || {
       value: '',
-      dateLabel: 'Select a launch date',
+      dateLabel: 'No open weeks',
       availabilityLabel: '',
     }
   ));
@@ -278,7 +289,7 @@ export function useLaunchChecklistSubmission(props, emit) {
   const selectedPaidScheduleOption = computed(() => (
     paidScheduleOptions.value.find((option) => option.value === selectedPaidScheduleDate.value) || {
       value: '',
-      dateLabel: 'Select a launch date',
+      dateLabel: 'No open weeks',
       availabilityLabel: '',
     }
   ));
@@ -692,7 +703,7 @@ export function useLaunchChecklistSubmission(props, emit) {
       return;
     }
 
-    if (!props.modelValue.badge_week_start) {
+    if (!launchWeekOptions.value.some(option => !option.disabled && option.value === props.modelValue.badge_week_start)) {
       openBadgeModal();
       emit('focus-field', 'badge_week_start');
       activeSubmissionCard.value = null;

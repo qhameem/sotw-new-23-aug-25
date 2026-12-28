@@ -31,9 +31,10 @@
         $productInitial = \App\Support\ProductLogo::initial($product ?? (object) ['name' => $checkout->product_name]);
         $canChangeScheduleDate = $checkout->canChangeScheduleDateOnce();
         $changeScheduleErrors = $errors->getBag('changePaidSubmissionSchedule');
-        $changeMinDate = now()->startOfDay()->next(\Illuminate\Support\Carbon::MONDAY)->toDateString();
-        $changeMaxDate = now()->startOfDay()->addDays(60)->toDateString();
+        $changeMinDate = now('UTC')->startOfDay()->next(\Illuminate\Support\Carbon::MONDAY)->toDateString();
+        $changeMaxDate = now('UTC')->startOfDay()->addDays(60)->toDateString();
         $changeScheduleOptions = [];
+        $fullWeeks = \App\Services\LaunchCapacity::calendar()['full'];
 
         for ($current = \Illuminate\Support\Carbon::parse($changeMinDate); $current->lte(\Illuminate\Support\Carbon::parse($changeMaxDate)); $current->addWeek()) {
             $changeScheduleOptions[] = [
@@ -227,8 +228,8 @@
                             required
                         >
                             @foreach($changeScheduleOptions as $option)
-                                <option value="{{ $option['value'] }}" @selected(old('schedule_date', $checkout->schedule_date?->toDateString()) === $option['value'])>
-                                    {{ $option['label'] }}
+                                <option @disabled(in_array($option['value'], $fullWeeks, true)) value="{{ $option['value'] }}" @selected(old('schedule_date', $checkout->schedule_date?->toDateString()) === $option['value'])>
+                                    {{ $option['label'] }}{{ in_array($option['value'], $fullWeeks, true) ? ' (Full)' : '' }}
                                 </option>
                             @endforeach
                         </select>

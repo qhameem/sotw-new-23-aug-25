@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\LaunchCapacity;
 use App\Jobs\FetchOgImage;
 use App\Models\Category;
 use App\Models\PremiumProduct;
@@ -569,7 +570,7 @@ class ProductController extends Controller
         }
         unset($validated['logo_url']);
 
-        $product = DB::transaction(function () use ($validated, $request) {
+        $product = LaunchCapacity::book($validated['published_at'] ?? null, 'badge_week_start', function () use ($validated, $request) {
             $product = Product::create($validated);
             $product->syncListingCategories($validated['categories']);
             if (isset($validated['tech_stacks'])) {

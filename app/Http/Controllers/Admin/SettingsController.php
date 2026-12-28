@@ -438,9 +438,13 @@ class SettingsController extends Controller
 
         $request->validate([
             'free_launch_queue_months' => 'required|integer|min:0|max:36',
+            'weekly_launch_limit' => 'sometimes|required|integer|min:0|max:2147483647',
         ]);
 
         $settings = $this->loadSettings();
+        if ($request->has('weekly_launch_limit')) {
+            $settings['weekly_launch_limit'] = $request->integer('weekly_launch_limit');
+        }
         $settings['free_launch_queue_months'] = (int) $request->input('free_launch_queue_months');
 
         try {
@@ -449,7 +453,7 @@ class SettingsController extends Controller
                 'months' => $settings['free_launch_queue_months'],
             ]);
 
-            return back()->with('success', 'Free launch queue setting saved successfully.');
+            return back()->with('success', 'Launch settings saved successfully.');
         } catch (\Exception $e) {
             Log::error('Failed to save free launch queue setting: '.$e->getMessage());
 

@@ -203,8 +203,8 @@
                 @change="emit('update-badge-week-start', $event.target.value)"
               >
                 <option value="">Select a date</option>
-                <option v-for="week in launchWeekOptions" :key="week.value" :value="week.value">
-                  {{ week.label }}
+                <option v-for="week in launchWeekOptions" :key="week.value" :value="week.value" :disabled="week.disabled">
+                  {{ week.label }}{{ week.disabled ? ' (Full)' : '' }}
                 </option>
               </select>
             </div>

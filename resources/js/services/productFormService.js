@@ -27,7 +27,13 @@ export const getLocalDateValue = (date) => {
   return `${year}-${month}-${day}`;
 };
 
+export const getLaunchCalendar = () => JSON.parse(
+  globalThis.document?.getElementById('product-submit-app')?.dataset.launchCalendar || '{}'
+);
+
 export const getDefaultPaidScheduleDate = () => {
+  const { first } = getLaunchCalendar();
+  if (first) return first;
   const nextMonday = new Date();
   const daysUntilNextMonday = ((8 - nextMonday.getDay()) % 7) || 7;
   nextMonday.setDate(nextMonday.getDate() + daysUntilNextMonday);

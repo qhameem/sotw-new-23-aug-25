@@ -77,7 +77,7 @@
                 <label for="inline-badge-launch-date" class="block text-sm font-medium text-gray-600">Pick your launch date</label>
                 <select id="inline-badge-launch-date" :value="modelValue.badge_week_start || ''" class="block w-full rounded-lg border border-gray-400 bg-white px-3 py-2 !text-xs focus:border-primary-500 focus:ring-primary-500" :disabled="isLoading" @change="$emit('update-badge-week-start', $event.target.value)">
                   <option value="" disabled>Choose a launch date</option>
-                  <option v-for="option in launchWeekOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+                  <option v-for="option in launchWeekOptions" :key="option.value" :value="option.value" :disabled="option.disabled">{{ option.label }}{{ option.disabled ? ' (Full)' : '' }}</option>
                 </select>
                 <p v-if="validationErrors.badge_week_start" class="text-xs !text-red-600">{{ validationErrors.badge_week_start }}</p>
               </div>
@@ -87,7 +87,7 @@
               <p v-if="selectedLaunchWeekLabel" class="text-xs text-gray-600">{{ selectedLaunchWeekLabel }}</p>
               <p v-if="badgeStatusMessage" class="text-xs" :class="badgeStatusTone">{{ badgeStatusMessage }}</p>
             </div>
-            <button type="button" class="launch-card-action mt-auto" :disabled="cardButtonDisabled || modelValue.badge_verified !== true || !modelValue.badge_week_start || isVerifyingBadge || isLoading" @click="$emit('submit-free-card')">
+            <button type="button" class="launch-card-action mt-auto" :disabled="cardButtonDisabled || modelValue.badge_verified !== true || !launchWeekOptions.some(option => !option.disabled && option.value === modelValue.badge_week_start) || isVerifyingBadge || isLoading" @click="$emit('submit-free-card')">
               {{ isLoading ? freeButtonLabel : !modelValue.badge_verified ? 'Verify badge to continue' : !modelValue.badge_week_start ? 'Choose a launch date to continue' : 'Start free launch' }}
             </button>
           </LaunchPlanCard>
@@ -107,7 +107,7 @@
               :error="validationErrors.paid_schedule_date"
               :action-label="isLoading ? premiumButtonLabel : 'Get premium launch'"
               :action-state="premiumButtonState"
-              :action-disabled="cardButtonDisabled"
+              :action-disabled="cardButtonDisabled || !selectedPaidScheduleDate"
               variant="paid"
               @toggle="activatePaidSchedule('toggle-paid-schedule-dropdown')"
               @open="activatePaidSchedule('open-paid-schedule-dropdown')"

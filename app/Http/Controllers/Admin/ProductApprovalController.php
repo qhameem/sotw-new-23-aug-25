@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\LaunchCapacity;
 use App\Events\ProductApproved;
 use App\Http\Controllers\Controller;
 use App\Models\Product; // Added for type hinting if needed, though Product model has user relationship
@@ -401,7 +402,7 @@ class ProductApprovalController extends Controller
 
             $product->published_at = $publishTimestamp->copy();
             $product->is_published = true;
-            $product->save();
+            $this->saveLaunch($product);
             $publishedProducts->push($product);
         }
 
@@ -475,7 +476,7 @@ class ProductApprovalController extends Controller
             : [];
         $product->published_at = $publishDate;
         $product->is_published = $publishNow;
-        $product->save();
+        $this->saveLaunch($product);
         $this->clearPublishedProductCaches([$product], $oldWeekKeys);
 
         return true;
@@ -882,6 +883,17 @@ class ProductApprovalController extends Controller
         }
     }
 
+    private function saveLaunch(Product $product): bool
+    {
+        $previous = $product->getOriginal('published_at');
+        if ($product->getOriginal('approved') && $previous && $product->published_at
+            && $previous->copy()->startOfWeek(1)->eq($product->published_at->copy()->startOfWeek(1))) {
+            return $product->save();
+        }
+
+        return LaunchCapacity::book($product->published_at, 'published_at', fn () => $product->save(), $product->id);
+    }
+
     private function saveApprovedProduct(Product $product): void
     {
         if ($product->generation_status === 'draft' || $product->generation_review_required) {
@@ -893,7 +905,7 @@ class ProductApprovalController extends Controller
         $product->resolvePrimaryUseCase();
         $product->approved = true;
 
-        if (! $product->save() || ! $product->refresh()->approved) {
+        if (! $this->saveLaunch($product) || ! $product->refresh()->approved) {
             throw new \RuntimeException("Approval was not saved for product {$product->id}.");
         }
     }

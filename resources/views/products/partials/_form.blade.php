@@ -1,4 +1,4 @@
-<div id="product-submit-app" x-ignore
+<div id="product-submit-app" data-launch-calendar="{{ json_encode(\App\Services\LaunchCapacity::calendar()) }}" x-ignore
      data-display-data="{{ json_encode($displayData ?? []) }}"
      data-regular-categories="{{ json_encode($regularCategories ?? []) }}"
      data-use-case-categories="{{ json_encode($useCaseCategories ?? []) }}"

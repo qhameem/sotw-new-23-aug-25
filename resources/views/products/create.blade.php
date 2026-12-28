@@ -73,7 +73,7 @@
                 @endif
 
                 <!-- Simplified Container: Direct flex child, full height/width -->
-                <div id="product-submit-app" class="w-full flex-1 flex flex-col h-full" x-ignore
+                <div id="product-submit-app" data-launch-calendar="{{ json_encode(\App\Services\LaunchCapacity::calendar()) }}" class="w-full flex-1 flex flex-col h-full" x-ignore
                     data-display-data="{{ json_encode($displayData ?? []) }}"
                     data-submission-drafts="{{ json_encode($submissionDrafts ?? []) }}"
                     data-active-draft-id="{{ $activeDraftId ?? '' }}"

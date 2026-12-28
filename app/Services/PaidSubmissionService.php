@@ -105,7 +105,8 @@ class PaidSubmissionService
             }
         }
 
-        $checkout = PaidSubmissionCheckout::create([
+        $schedule = $this->validatePaidScheduleDate($validated['paid_schedule_date'] ?? null);
+        $checkout = LaunchCapacity::book($schedule, 'paid_schedule_date', fn () => PaidSubmissionCheckout::create([
             'uuid' => (string) Str::uuid(),
             'user_id' => $user->id,
             'status' => 'pending',
@@ -116,7 +117,7 @@ class PaidSubmissionService
             'currency' => self::CURRENCY,
             'submission_payload' => $payload,
             'idempotency_key' => (string) Str::uuid(),
-        ]);
+        ]));
 
         Log::info('Paid submission checkout staged.', [
             'checkout_id' => $checkout->id,
@@ -222,8 +223,8 @@ class PaidSubmissionService
             ]);
         }
 
-        $nextMonday = now()->startOfDay()->next(\Illuminate\Support\Carbon::MONDAY);
-        $maxDate = now()->startOfDay()->addDays(60);
+        $nextMonday = now('UTC')->startOfDay()->next(\Illuminate\Support\Carbon::MONDAY);
+        $maxDate = now('UTC')->startOfDay()->addDays(60);
 
         if (!$selectedDate->isMonday()) {
             throw ValidationException::withMessages([
@@ -272,7 +273,7 @@ class PaidSubmissionService
             'pricing_page_url' => 'nullable|url|max:2048',
             'x_account' => 'nullable|string|max:255',
             'paid_schedule_date' => [
-                'nullable',
+                LaunchCapacity::limit() ? 'required' : 'nullable',
                 'date_format:Y-m-d',
                 function ($attribute, $value, $fail) {
                     try {

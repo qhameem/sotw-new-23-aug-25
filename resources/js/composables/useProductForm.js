@@ -1,5 +1,5 @@
 import { reactive, computed, ref, toRefs } from 'vue';
-import { productFormService, createProductFormState, getDefaultFreeScheduleDate, getDefaultPaidScheduleDate } from '../services/productFormService';
+import { productFormService, createProductFormState, getLaunchCalendar, getDefaultFreeScheduleDate, getDefaultPaidScheduleDate } from '../services/productFormService';
 import axios from 'axios';
 import { useExtractionTimer } from './useExtractionTimer';
 
@@ -517,7 +517,8 @@ export function useProductForm() {
           const selectedDate = new Date(`${form.paid_schedule_date}T00:00:00`);
           const minDate = new Date(`${getDefaultPaidScheduleDate()}T00:00:00`);
 
-          const maxDate = new Date();
+          const { today } = getLaunchCalendar();
+          const maxDate = today ? new Date(`${today}T00:00:00`) : new Date();
           maxDate.setDate(maxDate.getDate() + 60);
           maxDate.setHours(0, 0, 0, 0);
 

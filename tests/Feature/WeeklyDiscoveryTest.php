@@ -3,7 +3,17 @@
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Type;
+use App\Services\BadgeService;
 use App\Services\ProductMetricsService;
+
+test('next open slot follows the earliest eligible badge launch across years', function () {
+    $this->travelTo(now('UTC')->setDate(2026, 12, 1)->startOfDay());
+    $this->partialMock(BadgeService::class)->shouldReceive('getEarliestBadgeLaunchDate')
+        ->andReturn(\Carbon\Carbon::parse('2026-12-28 07:00:00', 'UTC'));
+
+    $this->get(route('home'))->assertOk()
+        ->assertSeeTextInOrder(['Next open slot', 'Dec 28 – Jan 3', '2026–2027']);
+});
 
 test('weekly discovery exposes pricing, platform and software filters from assigned categories', function () {
     $product = Product::factory()->create(['name' => 'Weekly example']);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\LaunchCapacity;
 use App\Models\PaidSubmissionCheckout;
 use App\Models\PaymentEventLog;
 use App\Models\Product;
@@ -285,7 +286,7 @@ class StripeController extends Controller
                 'schedule_date'
             );
 
-            DB::transaction(function () use ($checkout, $selectedDate) {
+            LaunchCapacity::book($selectedDate, 'schedule_date', function () use ($checkout, $selectedDate) {
                 $lockedCheckout = PaidSubmissionCheckout::query()
                     ->with('product')
                     ->lockForUpdate()
@@ -319,7 +320,7 @@ class StripeController extends Controller
                         'is_published' => $publishAt->isPast(),
                     ])->save();
                 }
-            });
+            }, $checkout->product_id);
         } catch (ValidationException $exception) {
             $exception->errorBag = 'changePaidSubmissionSchedule';
             throw $exception;

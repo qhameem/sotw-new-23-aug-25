@@ -1,9 +1,10 @@
 @php
-    $launch = now('UTC')->startOfWeek(\Carbon\Carbon::MONDAY)->addWeek();
-    $launchEnd = $launch->copy()->addDays(6);
-    $launchRange = $launch->format('M j').' – '.$launchEnd->format('M j');
-    $scheduled = \App\Models\Product::readyForScheduledPublication()
-        ->where('published_at', '>=', $launch)->where('published_at', '<', $launch->copy()->addWeek())->count();
+    $nextSlot = \App\Services\LaunchCapacity::calendar()['next'];
+    $launch = $nextSlot ? \Carbon\Carbon::parse($nextSlot, 'UTC') : null;
+    $launchEnd = $launch?->copy()->addDays(6);
+    $launchRange = $launch ? $launch->format('M j').' – '.$launchEnd->format('M j') : 'No open weeks';
+    $scheduled = $launch ? \App\Models\Product::readyForScheduledPublication()
+        ->where('published_at', '>=', $launch)->where('published_at', '<', $launch->copy()->addWeek())->count() : 0;
     $stats = app(\App\Services\HeaderStatsService::class)->get();
     $rating = app(\App\Services\DomainRatingService::class)->get();
     $compact = fn ($value) => \Illuminate\Support\Number::abbreviate((int) $value, maxPrecision: 1);
@@ -97,7 +98,9 @@
                 <h2>Launch your product free</h2>
                 <p class="weekly-launch-label">Next open slot</p>
                 <strong>{{ $launchRange }}</strong>
-                <p>{{ $launch->year }}@if($launch->year !== $launchEnd->year)–{{ $launchEnd->year }}@endif · 7 days</p>
+                @if($launch)
+                    <p>{{ $launch->year }}@if($launch->year !== $launchEnd->year)–{{ $launchEnd->year }}@endif · 7 days</p>
+                @endif
                 <ol>
                     <li>Enter your product URL and details.</li>
                     <li>Add our badge to your website for a free launch.</li>
@@ -154,7 +157,7 @@
         x-text="dark ? 'Switch to light mode' : 'Switch to dark mode'"></button>
     <x-footer />
     <div class="weekly-bottom">
-        <div>Launch {{ $launchRange }}<p>{{ $scheduled }} scheduled</p></div>
+        <div>@if($launch)Launch {{ $launchRange }}<p>{{ $scheduled }} scheduled</p>@else{{ $launchRange }}@endif</div>
         <x-add-product-button class="weekly-submit" :text-only="true" />
     </div>
 </div>
