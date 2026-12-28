@@ -241,9 +241,23 @@
 .weekly-panel h2 { font-size:14px; line-height:1.4; font-weight:600; margin-bottom:8px; color:var(--ink) }
 .weekly-panel p,.weekly-stats { color:var(--secondary); font-size:12px }
 .weekly-stats strong,.weekly-stats b,.weekly-launch strong { color:var(--ink); font-size:18px; font-weight:600 }
-.weekly-stats strong { font-size:24px }
+.weekly-rating {
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding-bottom:14px;
+    margin-bottom:12px;
+    border-bottom:1px solid var(--weekly-line);
+    font-size:14px;
+}
+.weekly-rating strong { display:grid; place-items:center; position:relative; width:66px; height:66px; font-size:21px }
+.weekly-rating svg { position:absolute; inset:0 }
+.weekly-rating-label { display:block; color:var(--ink); font-weight:600 }
+.weekly-rating a,.weekly-totals:hover b { text-decoration:underline; text-underline-offset:3px }
+.weekly-totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); text-align:center; margin-bottom:10px }
+.weekly-totals span + span { border-left:1px solid var(--weekly-line) }
 .weekly-stats b { display:block }
-.weekly-stats > div { margin-bottom:8px }
+.weekly-stats p { text-align:center }
 .weekly-launch .weekly-submit { width:100%; margin-top:12px }
 .weekly-leader { justify-content:space-between; gap:12px; padding-block:4px }
 .weekly-news > div { padding:0; border:0; background:none; box-shadow:none }

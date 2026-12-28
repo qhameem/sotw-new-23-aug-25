@@ -113,3 +113,17 @@ test('directory headers show notifications to signed-in users and pending approv
             ->assertSeeInOrder(['class="weekly-pending"', 'aria-label="1 pending products"', 'id="notification-bell-app"', 'aria-label="Account menu"'], false);
     }
 });
+
+test('home and product statistics link the rating attribution separately from the totals', function () {
+    $product = Product::factory()->create();
+    $this->mock(\App\Services\DomainRatingService::class)
+        ->shouldReceive('get')->andReturn(37);
+
+    foreach ([route('home'), route('products.show', $product)] as $url) {
+        $this->get($url)->assertOk()->assertSeeInOrder([
+            'stroke-dasharray="37 100"', 'Domain Rating</span> by ',
+            'href="https://ahrefs.com/" target="_blank" rel="nofollow noopener">Ahrefs</a>',
+            'class="weekly-totals" href="'.route('stats').'"',
+        ], false);
+    }
+});

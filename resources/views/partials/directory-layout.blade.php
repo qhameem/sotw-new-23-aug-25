@@ -59,14 +59,29 @@
             @if($isProductDetail)
                 @yield('product_sidebar')
             @endif
-            <a class="weekly-panel weekly-stats" href="{{ route('stats') }}" aria-label="Site statistics">
-                @if($rating !== null)<div><strong>{{ round($rating) }}</strong> Ahrefs DR</div>@endif
-                <div class="flex gap-8">
+            <section class="weekly-panel weekly-stats" aria-label="Site statistics">
+                @if($rating !== null)
+                    @php($score = (int) round($rating))
+                    <div class="weekly-rating">
+                        <strong>
+                            <svg viewBox="0 0 66 66" width="66" height="66" fill="none" stroke-width="3" aria-hidden="true">
+                                <circle cx="33" cy="33" r="29" stroke="var(--weekly-line)" />
+                                @if($score > 0)
+                                    <circle cx="33" cy="33" r="29" stroke="currentColor" stroke-linecap="round"
+                                        pathLength="100" stroke-dasharray="{{ $score }} 100" transform="rotate(-90 33 33)" />
+                                @endif
+                            </svg>
+                            {{ $score }}<span class="sr-only"> out of 100</span>
+                        </strong>
+                        <span><span class="weekly-rating-label">Domain Rating</span> by <a href="https://ahrefs.com/" target="_blank" rel="nofollow noopener">Ahrefs</a></span>
+                    </div>
+                @endif
+                <a class="weekly-totals" href="{{ route('stats') }}">
                     <span><b>{{ $compact($stats['submitted_products']) }}</b> products</span>
                     <span><b>{{ $compact($stats['product_clicks']) }}</b> clicks</span>
-                </div>
+                </a>
                 <p>Read {{ $compact($stats['ai_bot_requests']) }} times by {{ $stats['ai_systems'] }} AI systems</p>
-            </a>
+            </section>
             <section class="weekly-panel weekly-launch">
                 <h2>Launch next week</h2>
                 <strong>{{ $launchRange }}</strong>
