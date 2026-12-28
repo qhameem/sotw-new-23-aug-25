@@ -304,3 +304,39 @@
     .weekly-title { column-gap:6px }
     .weekly-header .weekly-wrap { gap:4px }
 }
+
+.weekly-pending {
+    display:flex;
+    align-items:center;
+    gap:5px;
+    padding:5px 10px;
+    border:1px solid var(--edge);
+    border-radius:999px;
+    font-size:12px;
+    font-weight:500;
+    font-variant-numeric:tabular-nums;
+}
+.weekly-pending:hover { background:var(--hover) }
+.weekly-header #notification-bell-app { flex:none; width:32px; min-height:32px; --color-site-body-text:#374151 }
+.weekly-header #notification-bell-app > div { margin:0; display:flex }
+.weekly-header #notification-bell-app > div > div { top:100% }
+.weekly-header #notification-bell-app > div > button { color:var(--secondary) }
+@media (max-width:1100px) {
+    .weekly-header .weekly-wrap:has(#notification-bell-app) { gap:8px }
+    .weekly-header .weekly-search:has(~ #notification-bell-app) { width:34px; padding:0; justify-content:center; flex:none }
+    .weekly-search:has(~ #notification-bell-app) :is(span,kbd) { display:none }
+}
+@media (max-width:900px) {
+    .weekly-pending { margin-left:auto; padding:5px 7px }
+    .weekly-pending span:last-child { display:none }
+    .weekly-header #notification-bell-app > div { position:static }
+    .weekly-header #notification-bell-app > div > div { right:12px; width:min(100vw - 24px, 30rem) }
+}
+@media (max-width:520px) {
+    .weekly-header .weekly-wrap:has(#notification-bell-app) { gap:4px; width:calc(100% - 20px) }
+    .weekly-header .weekly-wrap:has(#notification-bell-app) > a:first-child { min-width:0 }
+    .weekly-header .weekly-wrap:has(#notification-bell-app) > a:first-child img { object-fit:contain }
+    .weekly-header .weekly-wrap:has(#notification-bell-app) > div > button { width:32px; height:32px }
+    .weekly-header .weekly-mobile { flex:none }
+    .weekly-pending { flex:none; gap:2px }
+}

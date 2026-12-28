@@ -27,15 +27,25 @@
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
                 <span>Search</span><kbd>⌘ K</kbd>
             </button>
+            @auth
+                @if(auth()->user()->hasRole('admin'))
+                    @php($pending = \App\Models\Product::where('approved', false)->count())
+                    <a class="weekly-pending" href="{{ route('admin.product-approvals.index') }}"
+                        aria-label="{{ $pending }} pending products" title="Pending products">
+                        <x-phosphor-seal-check class="h-4 w-4" />
+                        <span>{{ $pending }}</span><span>Pending</span>
+                    </a>
+                @endif
+                <div id="notification-bell-app">
+                    <notification-bell :user-id="{{ Auth::id() }}" :is-admin="@json(auth()->user()->hasRole('admin'))"></notification-bell>
+                </div>
+            @endauth
             <x-user-dropdown>
-                @auth
-                    <div class="flex items-center justify-between gap-2 px-3 text-xs text-gray-700">
-                        @if(auth()->user()->hasRole('admin'))
-                            <a href="{{ route('admin.product-approvals.index') }}">{{ \App\Models\Product::where('approved', false)->count() }} Pending · {{ \App\Models\Product::readyForScheduledPublication()->count() }} Scheduled</a>
-                        @endif
-                        <div id="notification-bell-app"><notification-bell :user-id="{{ Auth::id() }}" :is-admin="@json(auth()->user()->hasRole('admin'))"></notification-bell></div>
-                    </div>
-                @endauth
+                @if(auth()->user()?->hasRole('admin'))
+                    <a class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" href="{{ route('admin.product-approvals.index') }}">
+                        {{ \App\Models\Product::readyForScheduledPublication()->count() }} Scheduled
+                    </a>
+                @endif
             </x-user-dropdown>
             <x-add-product-button class="weekly-submit" :text-only="true" />
             <button class="weekly-mobile" aria-label="Toggle navigation" aria-controls="weekly-nav" :aria-expanded="menu" @click="menu = !menu">

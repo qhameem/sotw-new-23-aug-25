@@ -891,15 +891,27 @@ if (!window.Alpine) {
     registerAlpineComponents(window.Alpine);
 }
 
-if (document.getElementById('notification-bell-app')) {
-    import('./components/NotificationBell.vue').then((NotificationBell) => {
-        import('vue').then(({ createApp }) => {
-            const notificationApp = createApp({});
-            notificationApp.component('notification-bell', NotificationBell.default);
-            notificationApp.mount('#notification-bell-app');
-        });
-    });
+let notificationRoot;
+let notificationApp;
+
+async function mountNotificationBell() {
+    const root = document.getElementById('notification-bell-app');
+    if (root === notificationRoot) return;
+    notificationApp?.unmount();
+    notificationApp = null;
+    notificationRoot = root;
+    if (!root) return;
+
+    const [{ default: NotificationBell }, { createApp }] = await Promise.all([
+        import('./components/NotificationBell.vue'), import('vue'),
+    ]);
+    if (root !== notificationRoot || !root.isConnected) return;
+    notificationApp = createApp({});
+    notificationApp.component('notification-bell', NotificationBell);
+    notificationApp.mount(root);
 }
+
+mountNotificationBell();
 
 if (document.getElementById('product-submit-app')) {
     import('./components/ProductSubmit.vue').then((ProductSubmit) => {
@@ -1278,6 +1290,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('livewire:navigated', () => {
+    mountNotificationBell();
     initializeSiteHeaderOffset();
     bootstrapNavigatedPage();
 });
