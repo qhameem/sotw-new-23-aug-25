@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\RenderReadinessScan;
+use App\Jobs\ScheduleSubmissionReadiness;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductSubmissionDraft;
@@ -23,6 +24,67 @@ use Tests\TestCase;
 class ProductSubmissionDraftTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_scheduling_failure_is_retried_on_the_render_queue(): void
+    {
+        Queue::fake();
+        $product = Product::factory()->create(['link' => 'https://launch.example.com']);
+        $audit = $this->partialMock(LaunchReadinessAuditService::class);
+        $audit->shouldReceive('normalizeUrl')->once()->andThrow(new \RuntimeException('Temporary failure'));
+        (new ProductSubmissionReadiness($audit))->schedule($product);
+
+        $retry = Queue::pushed(ScheduleSubmissionReadiness::class)->sole();
+        $this->assertSame('readiness-render', $retry->queue);
+        $this->app->forgetInstance(LaunchReadinessAuditService::class);
+        $retry->handle(app(ProductSubmissionReadiness::class));
+        $this->assertNotNull($product->fresh()->launch_readiness_scan_id);
+        Queue::assertPushed(RenderReadinessScan::class, 1);
+    }
+
+    public function test_private_reports_do_not_block_submission_checks_and_public_reports_are_reused(): void
+    {
+        Queue::fake();
+        $product = Product::factory()->create(['link' => 'https://launch.example.com']);
+        $service = app(ProductSubmissionReadiness::class);
+        $service->schedule($product);
+        $private = ToolScan::findOrFail($product->launch_readiness_scan_id);
+        $private->update(['status_label' => 'Excellent score']);
+        $product->forceFill(['launch_readiness_scan_id' => null])->saveQuietly();
+
+        $service->schedule($product);
+        $pending = ToolScan::findOrFail($product->launch_readiness_scan_id);
+        $this->assertNotSame($private->id, $pending->id);
+        $this->assertFalse($private->fresh()->save_to_history);
+
+        $pending->update(['status_label' => 'Excellent score', 'save_to_history' => true]);
+        $product->forceFill(['launch_readiness_scan_id' => null])->saveQuietly();
+        $service->schedule($product);
+        $this->assertSame($pending->id, $product->fresh()->launch_readiness_scan_id);
+        Queue::assertPushed(RenderReadinessScan::class, 2);
+    }
+
+    public function test_submission_retries_partial_checks_and_links_to_details_on_failure(): void
+    {
+        Queue::fake();
+        $product = Product::factory()->create(['link' => 'https://launch.example.com']);
+        $service = app(ProductSubmissionReadiness::class);
+        $service->schedule($product);
+        $job = Queue::pushed(RenderReadinessScan::class)->sole();
+        $this->assertSame(3, $job->tries);
+        $report = $job->scan->audit_payload;
+        $report['summary']['partial'] = true;
+        $report['status_label'] = 'Partial report';
+        $audit = $this->partialMock(LaunchReadinessAuditService::class);
+        $audit->shouldReceive('run')->twice()->andReturn($report);
+        $job->withFakeQueueInteractions()->handle($audit);
+        $job->assertReleased(15);
+        $this->assertSame('pending', $service->summary($product)['state']);
+        $job->tries = 1;
+        $job->handle($audit);
+        $summary = $service->summary($product);
+        $this->assertSame('incomplete', $summary['state']);
+        $this->get($summary['url'])->assertOk();
+    }
 
     public function test_draft_lists_do_not_load_large_payloads(): void
     {

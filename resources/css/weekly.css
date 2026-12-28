@@ -120,7 +120,7 @@
 .weekly-page :focus-visible { outline:2px solid currentColor; outline-offset:2px }
 .weekly-page button { cursor:pointer }
 .weekly-page button:disabled { cursor:default; opacity:.45 }
-.weekly-page :is(.weekly-countdown,time,kbd,.week-picker,.weekly-chips span:last-child,.weekly-rank,.weekly-clicks,.weekly-change,.weekly-info small,.weekly-stats b,.weekly-stats strong,.weekly-launch strong,.weekly-launch p,.weekly-bottom div) {
+.weekly-page :is(.weekly-countdown,time,kbd,.week-picker,.weekly-chips span:last-child,.weekly-rank,.weekly-clicks,.weekly-change,.weekly-info small,.weekly-stats b,.weekly-stats strong,.weekly-launch strong,.weekly-launch p:not(.weekly-check),.weekly-bottom div) {
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
     font-variant-numeric:tabular-nums;
 }
@@ -250,7 +250,7 @@
 .weekly-panel,.weekly-extras > div:not(.weekly-partners),.weekly-partners:has(h3) { padding:16px; border:1px solid var(--weekly-line); border-radius:12px; background:var(--surface); font-size:13px }
 .weekly-panel h2 { font-size:14px; line-height:1.4; font-weight:600; margin-bottom:8px; color:var(--ink) }
 .weekly-panel p,.weekly-stats { color:var(--secondary); font-size:12px }
-.weekly-stats strong,.weekly-stats b,.weekly-launch strong { color:var(--ink); font-size:18px; font-weight:600 }
+.weekly-stats strong,.weekly-stats b { color:var(--ink); font-size:18px; font-weight:600 }
 .weekly-rating {
     display:flex;
     align-items:center;
@@ -291,7 +291,16 @@
 }
 .weekly-ai-tools > span:is(:hover,:focus) span { display:block }
 .weekly-rankings { display:block; margin-top:10px; color:var(--secondary); font-size:12px; text-align:left; text-decoration:underline; text-underline-offset:3px }
-.weekly-launch .weekly-submit { width:100%; margin-top:12px }
+.weekly-panel.weekly-launch { background:color-mix(in srgb,var(--surface) 98%,var(--ink)) }
+.weekly-launch h2 { font-size:15px; margin-bottom:16px }
+.weekly-launch .weekly-launch-label { font-size:11px; text-transform:uppercase; letter-spacing:.06em }
+.weekly-launch strong { display:block; color:var(--secondary); font-size:24px; font-weight:500; line-height:1.45 }
+.weekly-launch ol { counter-reset:launch-step; display:grid; gap:12px; margin:18px 0; padding:0; list-style:none; color:var(--secondary) }
+.weekly-launch li { counter-increment:launch-step; display:flex; gap:8px; line-height:20px }
+.weekly-launch li::before { content:counter(launch-step); flex:none; width:21px; height:21px; border:1px solid var(--edge); border-radius:50%; background:var(--surface); text-align:center; font-size:11px }
+.weekly-launch .weekly-submit { width:100% }
+.weekly-check { margin-top:10px }
+.weekly-check a { color:var(--ink); text-decoration:underline; text-underline-offset:3px }
 .weekly-leader { justify-content:space-between; gap:12px; padding-block:4px }
 .weekly-news > div { padding:0; border:0; background:none; box-shadow:none }
 .weekly-news form > div { flex-direction:column; align-items:stretch }

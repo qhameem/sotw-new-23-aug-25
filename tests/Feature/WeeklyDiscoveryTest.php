@@ -18,6 +18,7 @@ test('weekly discovery exposes pricing, platform and software filters from assig
             '<section class="weekly-panel weekly-launch">',
             'Launch your product free',
             route('products.create'),
+            '/tools/launch-readiness-checker',
             route('about').'#how-rankings-work',
             '</section>',
         ], false)

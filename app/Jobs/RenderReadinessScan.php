@@ -16,8 +16,11 @@ class RenderReadinessScan implements ShouldQueue
 
     public int $timeout = 75;
 
-    public function __construct(public ToolScan $scan, public bool $saveToHistory)
+    public int $backoff = 15;
+
+    public function __construct(public ToolScan $scan, public bool $saveToHistory, int $tries = 1)
     {
+        $this->tries = $tries;
         $this->onQueue('readiness-render');
     }
 
@@ -27,11 +30,19 @@ class RenderReadinessScan implements ShouldQueue
             return;
         }
 
-        $this->finish($audit->run($this->scan->submitted_url, progress: function (string $step): void {
+        $result = $audit->run($this->scan->submitted_url, progress: function (string $step): void {
             $report = $this->scan->audit_payload;
             $report['progress_step'] = $step;
             $this->scan->update(['audit_payload' => $report]);
-        }));
+        });
+
+        if ($this->attempts() < $this->tries && (! empty($result['summary']['partial']) || ! empty($result['summary']['incomplete_reason']))) {
+            $this->release($this->backoff);
+
+            return;
+        }
+
+        $this->finish($result);
     }
 
     public function failed(Throwable $exception): void

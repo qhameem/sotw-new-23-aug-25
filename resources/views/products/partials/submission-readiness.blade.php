@@ -23,6 +23,9 @@
         <div class="mt-2 space-y-2 text-sm text-gray-700" aria-live="polite">
             <p x-show="scan.state === 'pending'" @if($readiness['state'] !== 'pending') x-cloak @endif>Scan in progress. You can leave this page and return later.</p>
             <p x-show="scan.state === 'unavailable'" @if($readiness['state'] !== 'unavailable') x-cloak @endif>No public report is available for this submission.</p>
+            <p x-show="scan.state === 'incomplete'" @if($readiness['state'] !== 'incomplete') x-cloak @endif>
+                Some checks could not finish. <a :href="scan.url" class="underline">View scan details</a>
+            </p>
             <div x-show="scan.state === 'complete'" @if($readiness['state'] !== 'complete') x-cloak @endif>
                 <p><strong x-text="scan.score">{{ $readiness['score'] ?? '' }}</strong> / 100</p>
                 <p class="mt-1">

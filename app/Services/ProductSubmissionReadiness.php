@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\RenderReadinessScan;
+use App\Jobs\ScheduleSubmissionReadiness;
 use App\Models\Product;
 use App\Models\ToolScan;
 use App\Support\ToolSettings;
@@ -18,17 +19,23 @@ class ProductSubmissionReadiness
     public function schedule(Product $product): void
     {
         try {
-            $url = $this->audit->normalizeUrl(Str::before($product->link, '#'));
-            $website = Str::before($url, '?');
-
-            Cache::lock('product-readiness:'.hash('sha256', $website), 30)->block(3, function () use ($product, $url) {
-                DB::transaction(function () use ($product, $url) {
-                    $this->attachOrQueue($product, $url);
-                });
-            });
+            $this->ensureReport($product);
         } catch (Throwable $exception) {
             report($exception);
+            ScheduleSubmissionReadiness::dispatch($product)->delay(15)->onConnection('database')->onQueue('readiness-render');
         }
+    }
+
+    public function ensureReport(Product $product): void
+    {
+        $url = $this->audit->normalizeUrl(Str::before($product->link, '#'));
+        $website = Str::before($url, '?');
+
+        Cache::lock('product-readiness:'.hash('sha256', $website), 30)->block(3, function () use ($product, $url) {
+            DB::transaction(function () use ($product, $url) {
+                $this->attachOrQueue($product, $url);
+            });
+        });
     }
 
     private function attachOrQueue(Product $product, string $url): void
@@ -48,7 +55,9 @@ class ProductSubmissionReadiness
                 }
             });
 
-        $public = (clone $scans)->where('save_to_history', true)->latest('scanned_at')->latest('id')->first();
+        $public = (clone $scans)->where('save_to_history', true)
+            ->whereNotIn('status_label', ['Scan incomplete', 'Partial report', 'Waiting to render'])
+            ->latest('scanned_at')->latest('id')->first();
         $scan = $public ?? (clone $scans)->where('status_label', 'Waiting to render')
             ->whereIn('id', Product::query()->select('launch_readiness_scan_id')->whereNotNull('launch_readiness_scan_id'))
             ->first();
@@ -56,10 +65,6 @@ class ProductSubmissionReadiness
         if ($scan) {
             $product->forceFill(['launch_readiness_scan_id' => $scan->id])->saveQuietly();
 
-            return;
-        }
-
-        if ($scans->whereNotIn('status_label', ['Scan incomplete', 'Partial report'])->exists()) {
             return;
         }
 
@@ -83,7 +88,7 @@ class ProductSubmissionReadiness
         ]);
 
         $product->forceFill(['launch_readiness_scan_id' => $scan->id])->saveQuietly();
-        RenderReadinessScan::dispatch($scan, true)->onConnection('database');
+        RenderReadinessScan::dispatch($scan, true, tries: 3)->onConnection('database');
     }
 
     public function summary(Product $product): ?array
@@ -98,6 +103,10 @@ class ProductSubmissionReadiness
             return ['state' => 'pending'];
         }
 
+        if ($scan && in_array($scan->status_label, ['Partial report', 'Scan incomplete'], true)) {
+            return ['state' => 'incomplete', 'url' => $this->reportUrl($scan)];
+        }
+
         if (! $scan?->save_to_history) {
             return ['state' => 'unavailable'];
         }
@@ -108,10 +117,15 @@ class ProductSubmissionReadiness
             'passed' => $scan->passed_checks,
             'warnings' => $scan->warning_checks,
             'errors' => $scan->failed_checks,
-            'url' => route('launch-readiness.results.show', [
-                'toolSlug' => app(ToolSettings::class)->slug(ToolSettings::LAUNCH_READINESS_KEY),
-                'toolScan' => $scan,
-            ]),
+            'url' => $this->reportUrl($scan),
         ];
+    }
+
+    private function reportUrl(ToolScan $scan): string
+    {
+        return route('launch-readiness.results.show', [
+            'toolSlug' => app(ToolSettings::class)->slug(ToolSettings::LAUNCH_READINESS_KEY),
+            'toolScan' => $scan,
+        ]);
     }
 }
