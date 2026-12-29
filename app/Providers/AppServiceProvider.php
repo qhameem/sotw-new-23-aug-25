@@ -15,6 +15,7 @@ use App\Services\CategoryClassifier; // Add this line
 use App\Services\CategoryNavigationService;
 use App\Services\GlobalSearchService;
 use App\Services\HeaderStatsService;
+use App\Services\LaunchCapacity;
 use App\Services\OutboundLinkPolicyService;
 use App\Services\TechStackDetectorService;
 use Illuminate\Support\Facades\Auth;
@@ -95,11 +96,15 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        View::composer(['components.top-bar', 'partials.directory-layout'], function ($view) {
-            if (Auth::check() && Auth::user()->hasRole('admin')) {
+        View::composer(['components.top-bar', 'partials.directory-header'], function ($view) {
+            if (Auth::guard('web')->user()?->hasRole('admin')) {
                 $view->with('pendingApprovalCount', Product::where('approved', false)->count());
                 $view->with('scheduledApprovalCount', Product::readyForScheduledPublication()->count());
             }
+        });
+
+        View::composer('partials.directory-launch', function ($view) {
+            $view->with('nextDirectoryLaunch', once(fn () => LaunchCapacity::calendar()['next']));
         });
 
         View::composer('components.top-bar', function ($view) {
@@ -120,7 +125,7 @@ class AppServiceProvider extends ServiceProvider
                 ->with('defaultCategoryNavigationGroupKey', $categoryNavigation->getDefaultGroupKey());
         });
 
-        View::composer(['layouts.app', 'layouts.submission', 'layouts.guest', 'layouts.todolist'], function ($view) {
+        View::composer(['layouts.app', 'layouts.guest'], function ($view) {
             $globalMeta = Cache::remember('page_meta_tags.global_defaults_og_image', now()->addMinutes(30), function () {
                 return PageMetaTag::query()
                     ->select(['og_image_path'])

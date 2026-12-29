@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @include('partials.site-search-state') x-init="() => {
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @include('partials.site-search-state', ['inlineSearch' => $inlineSearch ?? false]) x-init="() => {
         window.addEventListener('popstate', handlePopState.bind($data));
         initialPath = window.location.pathname;
         
@@ -172,18 +172,19 @@
 
     @yield('preloads')
 
-    <meta name="application-name" content="{{ config('app.name', 'Software on the Web') }}">
-    <meta property="og:site_name" content="{{ config('app.name', 'Software on the Web') }}">
+    <meta name="application-name" content="{{ $toolBrandingSiteName ?? config('app.name', 'Software on the Web') }}">
+    <meta property="og:site_name" content="{{ $toolBrandingSiteName ?? config('app.name', 'Software on the Web') }}">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:type" content="@yield('og_type', 'website')">
-    <meta property="og:title" content="@yield('title', $meta_title ?? 'Software on the Web')">
+    <meta property="og:title" content="@yield('og_title', trim($__env->yieldContent('title', $meta_title ?? 'Software on the Web')))">
     <meta property="og:description" content="@yield('meta_description', $meta_description ?? '')">
     @php
         $resolvedSocialImage = filled($meta_og_image ?? null) ? $meta_og_image : ($globalDefaultOgImageUrl ?? null);
     @endphp
     <meta name="twitter:card" content="{{ $resolvedSocialImage ? 'summary_large_image' : 'summary' }}">
-    <meta name="twitter:title" content="@yield('title', $meta_title ?? 'Software on the Web')">
+    <meta name="twitter:title" content="@yield('og_title', trim($__env->yieldContent('title', $meta_title ?? 'Software on the Web')))">
     <meta name="twitter:description" content="@yield('meta_description', $meta_description ?? '')">
+    @yield('schema')
     @stack('structured-data')
     @stack('alternate-formats')
     @include('partials.social-image-meta')
@@ -277,26 +278,7 @@
         }
 
         :root {
-            --site-header-height: 7rem;
-            --site-header-offset: calc(var(--site-header-height) + var(--startupbar-top, 0px));
-        }
-
-        body[data-route-name="login"] [data-site-top-bar-controls],
-        body[data-route-name="login"] [data-category-navigation-row] {
-            display: none;
-        }
-
-        body[data-route-name="login"] [data-site-top-bar] {
-            height: 3.5rem;
-        }
-
-        body[data-route-name="login"] {
-            --site-header-height: 3.5rem;
-            --site-header-offset: calc(var(--site-header-height) + var(--startupbar-top, 0px));
-        }
-
-        .custom-page-blank {
-            --site-header-height: 3.5rem;
+            --site-header-height: 57px;
             --site-header-offset: calc(var(--site-header-height) + var(--startupbar-top, 0px));
         }
 
@@ -322,12 +304,6 @@
             z-index: 2147483647;
         }
 
-        @media (max-width: 767px) {
-            .custom-page-blank [data-site-top-bar-controls] {
-                display: none;
-            }
-        }
-
         @media (min-width: 768px) {
             .site-header-padding {
                 padding-top: var(--site-content-offset, var(--site-header-height));
@@ -339,7 +315,11 @@
         }
     </style>
 
-    @include('partials.theme.favicon-links')
+    @hasSection('favicon_links')
+        @yield('favicon_links')
+    @else
+        @include('partials.theme.favicon-links')
+    @endif
 
     @include('partials.public-styles')
     @livewireStyles
@@ -363,9 +343,9 @@
     @include('partials.agent-head')
 </head>
 
-<body class="font-sans antialiased" style="background-color: var(--color-body-bg);" x-data="{}" data-is-authenticated="{{ Auth::check() ? '1' : '0' }}"
+<body class="font-sans antialiased" style="background-color: var(--color-body-bg);" x-data="{}" data-is-authenticated="{{ Auth::guard('web')->check() ? '1' : '0' }}"
     data-login-url="{{ route('login') }}" data-csrf-token="{{ csrf_token() }}" data-auth-sync-event="{{ session('auth_sync_event', '') }}"
-    data-auth-session-state="{{ Auth::check() ? 'authenticated' : 'guest' }}"
+    data-auth-session-state="{{ ($toolUser ?? Auth::guard('web')->user()) ? 'authenticated' : 'guest' }}"
     data-route-name="{{ Route::currentRouteName() }}">
 
     @php
@@ -382,19 +362,19 @@
     @if(request()->routeIs('home', 'products.byWeek') || ($publicStyleProfile ?? null) === 'product')
         @include('partials.directory-layout')
     @elseif($blankPageTemplate ?? false)
-        <div class="custom-page-blank flex min-h-screen flex-col">
-            <x-top-bar :show-category-navigation="false" :show-on-mobile="true" />
-            <main class="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pb-12 pt-20 sm:px-8">
+        @include('partials.directory-header')
+        <div class="flex min-h-screen flex-col">
+            <main class="weekly-wrap min-w-0 flex-1 pb-12 pt-6">
                 @yield('content')
             </main>
             <x-footer />
         </div>
     @else
-    <x-main-content-layout :main-content-max-width="$mainContentMaxWidth ?? ($isArticleEditorRoute ? 'max-w-none' : 'max-w-3xl')"
+    <x-main-content-layout :main-content-max-width="$mainContentMaxWidth ?? ($isArticleEditorRoute ? 'max-w-none' : '')"
         :sidebar-sticky="!$isArticleEditorRoute"
         :sidebar-sections="$pageSidebarSections ?? null"
         :lock-height="$lockHeight ?? false"
-        :container-max-width="$containerMaxWidth ?? ($isArticleEditorRoute ? 'max-w-none' : 'max-w-7xl')"
+        :container-max-width="$containerMaxWidth ?? ($isArticleEditorRoute ? 'max-w-none' : '')"
         :hide-sidebar="$hideSidebar ?? $isArticleEditorRoute"
         :hide-sidebar-content="filled(trim($__env->yieldContent('hide_sidebar_content')))"
         :distraction-free="$isArticleEditorRoute"
@@ -488,7 +468,8 @@
     @stack('form-scripts')
 
     @php
-        $shouldEagerLoadLoginModal = session('status') === 'otp-sent' || $errors->has('email') || $errors->has('otp');
+        $shouldEagerLoadLoginModal = !request()->routeIs('launch-readiness.*')
+            && (session('status') === 'otp-sent' || $errors->has('email') || $errors->has('otp'));
     @endphp
     <x-modal name="login-required-modal" :show="$shouldEagerLoadLoginModal" maxWidth="lg" :scrollable="false" :hideScrollbar="true" viewportPadding="compact" focusable>
         @if($shouldEagerLoadLoginModal)

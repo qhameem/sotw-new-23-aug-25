@@ -1,12 +1,12 @@
 <template>
-  <div class="relative">
+  <div class="relative min-w-0">
     <button 
       @click="toggleDropdown" 
       class="text-2xl font-bold text-gray-80 focus:outline-none flex items-center"
     >
-      <span>{{ activeList ? activeList.title : 'Select List' }}</span>
+      <span class="truncate">{{ activeList ? activeList.title : 'Select List' }}</span>
       <svg 
-        class="w-6 h-6 ml-2 text-gray-50 transition-transform duration-200" 
+        class="w-6 h-6 shrink-0 ml-2 text-gray-50 transition-transform duration-200"
         :class="{ 'rotate-180': showDropdown }"
         fill="none" 
         stroke="currentColor" 
@@ -25,7 +25,7 @@
     <!-- List dropdown -->
     <div 
       v-if="showDropdown"
-      class="absolute left-0 mt-2 w-56 bg-white rounded-md shadow-lg z-10 border border-gray-200"
+      class="absolute left-0 mt-2 w-56 max-w-[calc(100vw-64px)] bg-white rounded-md shadow-lg z-10 border border-gray-200"
     >
       <div 
         v-for="list in lists" 
@@ -33,7 +33,7 @@
         class="flex items-center justify-between px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
         @click="selectList(list.id)"
       >
-        <span>{{ list.title }}</span>
+        <span class="min-w-0 break-words">{{ list.title }}</span>
         <button 
           @click.stop="deleteList(list.id)"
           class="ml-2 text-gray-40 hover:text-red-500"
@@ -62,7 +62,7 @@
             v-model="newListTitle" 
             type="text" 
             placeholder="New list name" 
-            class="flex-grow px-2 py-1 border border-gray-30 rounded-md focus:outline-none focus:ring-1 focus:ring-sky-500 text-sm"
+            class="min-w-0 flex-1 px-2 py-1 border border-gray-30 rounded-md focus:outline-none focus:ring-1 focus:ring-sky-500 text-sm"
             @keyup.enter="createNewList"
             ref="newListInputRef"
           >

@@ -22,7 +22,7 @@
     <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 
-@section('content')
+@section('tool_content')
     <div
         class="space-y-8"
         x-data="launchReadinessAnalyzer({ csrfToken: @js(csrf_token()), initialNotice: '', hasScanResult: @js(!empty($report['summary']['final_url'])), toolName: @js($toolBrandingSiteName) })"

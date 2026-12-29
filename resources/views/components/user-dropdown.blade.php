@@ -1,15 +1,15 @@
 <div x-data="{ open: false, adminSection: null, toggleAdminSection(section) { this.adminSection = this.adminSection === section ? null : section } }" class="relative flex items-center ms-auto sm:ms-2 z-50">
-    @auth
+    @auth('web')
     <button type="button" @click.stop="open = !open"
         class="inline-flex h-11 w-11 items-center justify-center text-sm font-medium text-gray-500 transition ease-in-out duration-150 hover:text-gray-700 focus:outline-none md:h-9 md:w-9"
         aria-label="Account menu" aria-haspopup="true" :aria-expanded="open ? 'true' : 'false'">
-            @if (Auth::user()->google_avatar)
-                <img src="{{ Auth::user()->google_avatar }}" alt="{{ Auth::user()->name }}"
+            @if (Auth::guard('web')->user()->google_avatar)
+                <img src="{{ Auth::guard('web')->user()->google_avatar }}" alt="{{ Auth::guard('web')->user()->name }}"
                     class="h-11 w-11 rounded-full object-cover md:h-8 md:w-8" />
             @else
                 <span
                     class="flex h-11 w-11 items-center justify-center rounded-full bg-primary-500 text-xs font-semibold text-white md:h-8 md:w-8">
-                    {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                    {{ strtoupper(substr(Auth::guard('web')->user()->name, 0, 1)) }}
                 </span>
             @endif
     </button>
@@ -29,7 +29,7 @@
     @endauth
 
     <!-- Sliding drawer-style dropdown -->
-    @auth
+    @auth('web')
     <div x-show="open" x-transition.opacity.duration.150ms @click.outside="open = false"
         @keydown.escape.window="open = false"
         class="absolute top-full right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-50"
@@ -37,20 +37,20 @@
 
         <div class="py-1">
             {{ $slot }}
-            @auth
+            @auth('web')
             <div class="px-4 py-3">
                 <a href="{{ route('profile.edit') }}"
                     class="block text-sm font-semibold text-gray-900 hover:text-primary-500">
                     <div class="flex items-center">
-                        <span>{{ Auth::user()->name }}</span>
-                        @if(Auth::user()->hasRole('admin'))
+                        <span>{{ Auth::guard('web')->user()->name }}</span>
+                        @if(Auth::guard('web')->user()->hasRole('admin'))
                             <x-phosphor-shield-check class="ml-1 h-4 w-4 text-primary-500" />
                         @endif
                     </div>
                 </a>
             </div>
             <div class="border-t border-gray-200 my-1"></div>
-            @role('admin')
+            @if(auth('web')->user()->hasRole('admin'))
             <div class="px-2 py-1">
                 <button type="button" @click="toggleAdminSection('moderation')"
                     class="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-100">
@@ -134,7 +134,7 @@
                 </div>
             </div>
             <div class="border-t border-gray-200 my-1"></div>
-            @endrole
+            @endif
             <a href="{{ route('articles.my') }}"
                 class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"><x-phosphor-file-text class="mr-2 h-5 w-5 text-gray-400" />My Articles</a>
             <a href="{{ url('/my-products') }}"

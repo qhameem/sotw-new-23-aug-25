@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center gap-2 mb-4">
+  <div class="mb-4 flex flex-wrap items-center gap-2">
     <div 
       class="inline-flex align-items-center px-3 py-1 rounded text-xs cursor-pointer transition-all priority-tag"
       :class="{

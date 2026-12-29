@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-lg shadow-md p-6 w-full max-w-2xl">
+  <div class="bg-white rounded-lg shadow-md p-4 sm:p-6 w-full max-w-2xl">
     <!-- Header with list switcher and actions -->
     <div class="flex justify-between items-center mb-6">
       <ListDropdown 

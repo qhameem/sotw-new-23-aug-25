@@ -1,5 +1,5 @@
 @unless($distractionFree)
-    <x-top-bar :persist-controls="true" :show-category-navigation="!request()->routeIs('home', 'products.byWeek')" />
+    @include('partials.directory-header', ['fixedHeader' => $lockHeight])
 @endunless
 
 <div data-site-content-layout @class(['flex flex-col min-h-screen', 'md:h-screen' => $lockHeight])>
@@ -8,18 +8,20 @@
     <div class="flex-1 flex flex-col md:flex-row min-h-0 w-full relative z-0">
         <div
             @class([
-                'flex flex-col md:flex-row flex-1 w-full mx-auto',
+                'flex flex-col lg:flex-row flex-1 min-w-0',
+                'weekly-wrap' => !$distractionFree && !$containerMaxWidth,
+                'w-full mx-auto' => $distractionFree || $containerMaxWidth,
+                'gap-6 lg:gap-10' => !$distractionFree,
                 'md:overflow-visible' => !$lockHeight || request()->routeIs('products.show'),
                 'md:overflow-hidden' => $lockHeight && !request()->routeIs('products.show'),
                 $containerMaxWidth,
-                'mx-0' => $hideSidebar,
             ])
-            @if($hideSidebar)
-                style="max-width: none; width: 100%;"
-            @endif
         >
             @if (isset($left_sidebar_content) && trim($left_sidebar_content))
-                <aside class="site-header-padding hidden xl:block xl:w-64 flex-shrink-0 order-1 min-h-0 border-r border-gray-100"
+                <aside @class([
+                    'hidden xl:block xl:w-64 flex-shrink-0 order-1 min-h-0 border-r border-gray-100',
+                    'site-header-padding' => $lockHeight,
+                ])
                     aria-label="Product filters">
                     <div @class([
                         'site-header-sticky p-5 min-h-0 sticky',
@@ -33,7 +35,8 @@
             <main
                 @class([
                     'flex-1 w-full min-w-0 order-1 md:order-2 min-h-0',
-                    'site-header-padding' => !$distractionFree,
+                    'site-header-padding' => !$distractionFree && $lockHeight,
+                    'pt-4 lg:pt-[22px]' => !$distractionFree && !$lockHeight,
                     $mainPadding,
                     $mainContentMaxWidth,
                     'md:flex md:flex-col md:h-full' => $lockHeight,
@@ -45,7 +48,6 @@
             >
                 <div @class(['flex-shrink-0', 'md:hidden' => $mobilePageHeaderOnly])>
                     @unless($hideDesktopPageHeader ?? false)
-                        <div class="h-[75px] md:hidden w-full"></div>
                         <x-page-header :padding="$headerPadding" :hide-desktop="$mobilePageHeaderOnly">
                             @if (isset($before_title))
                                 <x-slot:before_title>
@@ -91,34 +93,29 @@
             <!-- Right Sidebar -->
             @unless($hideSidebar)
                 <aside aria-label="Related information" @class([
-                    'site-header-padding w-full md:w-96 flex-shrink-0 order-2 md:order-3 h-auto min-h-0',
+                    'w-full lg:w-80 flex-shrink-0 order-2 md:order-3 h-auto min-h-0',
+                    'mx-auto max-w-[calc(100%-2rem)] lg:mx-0 lg:max-w-none' => (bool) $containerMaxWidth,
+                    'site-header-padding' => $lockHeight,
+                    'pt-4 lg:pt-[22px]' => !$lockHeight,
                     'md:flex md:flex-col md:h-full' => $lockHeight,
                 ])>
                     <div @class([
-                        'p-6 min-h-0',
+                        'pb-6 min-h-0',
                         'md:flex-1' => $lockHeight,
                         'md:overflow-hidden' => $lockHeight && !(request()->routeIs('home') && auth()->guest()),
                         'md:overflow-y-auto' => $lockHeight && request()->routeIs('home') && auth()->guest(),
                         'site-header-sticky md:sticky' => $sidebarSticky && !$lockHeight,
                     ])>
-                        <div>
-                            @php
-                                $showStats = $sidebarSections === null || ($sidebarSections['statistics'] ?? false);
-                                $statsFirst = request()->routeIs('home');
-                            @endphp
-                            @if($showStats && $statsFirst)
-                                <div class="mb-4">
-                                    <x-header-stats :stats="$headerStats" />
-                                </div>
-                            @endif
+                        <div class="space-y-3.5">
                             @yield('weekly_leaders')
+                            @if($sidebarSections === null || ($sidebarSections['statistics'] ?? false))
+                                @include('partials.directory-stats', ['stats' => $headerStats])
+                            @endif
+                            @if($sidebarSections === null)
+                                @include('partials.directory-launch')
+                            @endif
                             @if($sidebarSections === null || ($sidebarSections['launch_readiness'] ?? false))
                                 <x-launch-readiness-sidebar-link />
-                            @endif
-                            @if($showStats && !$statsFirst)
-                                <div class="mb-1">
-                                    <x-header-stats :stats="$headerStats" />
-                                </div>
                             @endif
                             @guest
                                 @if(request()->routeIs('home', 'stats', 'products.catalog'))

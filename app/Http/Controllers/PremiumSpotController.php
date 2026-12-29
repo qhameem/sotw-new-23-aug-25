@@ -11,14 +11,14 @@ class PremiumSpotController extends Controller
 {
     public function index()
     {
-        /** @var \App\Models\User $user */
+        /** @var \App\Models\User|null $user */
         $user = Auth::user();
-        $products = $user->products()
+        $products = $user?->products()
             ->whereDoesntHave('premiumSpot', function ($query) {
                 $query->where('expires_at', '>', now());
             })
             ->with('categories.types')
-            ->get();
+            ->get() ?? collect();
 
         $alpineProducts = $products->map(function ($product) {
             return [
@@ -50,11 +50,9 @@ class PremiumSpotController extends Controller
 
         $totalPremiumSpots = 6;
         $currentPremiumSpots = PremiumProduct::where('expires_at', '>', now())->count();
-        $availableSpots = $totalPremiumSpots - $currentPremiumSpots;
+        $availableSpots = max(0, $totalPremiumSpots - $currentPremiumSpots);
 
-        $title = 'Get a Premium Spot';
-
-        return view('premium-spot.index', compact('products', 'title', 'alpineProducts', 'availableSpots'));
+        return view('premium-spot.index', compact('products', 'alpineProducts', 'availableSpots'));
     }
 
     public function checkout(Request $request)

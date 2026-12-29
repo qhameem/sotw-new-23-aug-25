@@ -12,7 +12,14 @@
 
     <h1 class="text-3xl font-bold mb-4">Get a Premium Spot</h1>
 
-    @if($availableSpots > 0)
+    @if(auth()->guest())
+        <p class="mb-4">Sign in to choose one of your products for a Premium Spot.</p>
+        <a href="{{ route('login') }}" @click.prevent="$dispatch('open-modal', { name: 'login-required-modal' })"
+            class="inline-flex rounded-lg bg-primary-500 px-4 py-2 font-semibold text-white">Sign in</a>
+    @elseif($availableSpots > 0 && $products->isEmpty())
+        <p class="mb-4">You have no products eligible for a Premium Spot.</p>
+        <a href="{{ route('products.create') }}" class="underline">Submit a product</a>
+    @elseif($availableSpots > 0)
         <form action="{{ route('premium-spot.checkout') }}" method="POST" class="p-4">
             @csrf
             <input type="hidden" name="product_ids" id="product_ids">
@@ -35,6 +42,7 @@
     @endif
 </div>
 
+@if(auth()->check() && $availableSpots > 0 && $products->isNotEmpty())
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const availableSpots = parseInt(document.getElementById('cart').dataset.availableSpots);
@@ -83,4 +91,5 @@
         updateCartAndButton();
     });
 </script>
+@endif
 @endsection

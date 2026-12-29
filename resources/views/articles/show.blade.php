@@ -44,7 +44,7 @@
 
 @push('styles')
     <style>
-        .article-prose { color: #292524; font-size: 1.125rem; line-height: 1.8; }
+        .article-prose { overflow-wrap: anywhere; color: #292524; font-size: 1.125rem; line-height: 1.8; }
         .article-prose > * + * { margin-top: 1.5em; }
         .article-prose h2 { margin-top: 2.35em; font-size: 1.875rem; line-height: 1.25; letter-spacing: -0.025em; font-weight: 650; color: #1c1917; }
         .article-prose h3 { margin-top: 2em; font-size: 1.45rem; line-height: 1.35; letter-spacing: -0.015em; font-weight: 650; color: #1c1917; }
@@ -63,7 +63,7 @@
 @section('content')
     <script type="application/ld+json">{!! json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 
-    <div class="min-h-screen bg-[#fafaf8] pb-24 pt-28 text-stone-950 md:pt-12">
+    <div class="min-h-screen bg-[#fafaf8] pb-24 pt-4 text-stone-950 md:pt-8">
         @if($isPreview ?? false)
             <div class="mx-auto mb-8 max-w-5xl px-5 sm:px-8">
                 <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

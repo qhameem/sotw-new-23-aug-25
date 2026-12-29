@@ -5,7 +5,7 @@
 
 @php
     $targetUrl = route('products.create');
-    $isGuest = !auth()->check();
+    $isGuest = !auth('web')->check();
 @endphp
 
 <a

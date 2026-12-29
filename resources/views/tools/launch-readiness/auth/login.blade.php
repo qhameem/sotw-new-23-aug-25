@@ -3,7 +3,7 @@
 @section('title', 'Sign In - ' . $toolBrandingSiteName)
 @section('meta_description', 'Sign in to save and revisit launch-readiness scans with a separate tool account.')
 
-@section('content')
+@section('tool_content')
     <div class="mx-auto max-w-md space-y-8 pt-8">
         <section class="text-center">
             <h1 class="text-3xl font-semibold tracking-tight text-slate-900">Continue to your tool account</h1>

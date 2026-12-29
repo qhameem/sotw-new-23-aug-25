@@ -16,7 +16,7 @@
     <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 
-@section('content')
+@section('tool_content')
     <div
         class="mx-auto max-w-5xl space-y-5"
         x-data="launchReadinessAnalyzer({ pendingResultUrl: @js($scan?->status_label === 'Waiting to render' ? request()->url() : null), csrfToken: @js(csrf_token()), initialNotice: @js(! $scan?->save_to_history ? 'This result was not saved to the public history feed. Anyone with this result URL can still open it.' : ''), toolName: @js($toolBrandingSiteName) })"

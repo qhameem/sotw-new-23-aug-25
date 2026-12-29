@@ -1,5 +1,5 @@
 @php
-    $stylesheets = ['resources/css/public.css'];
+    $stylesheets = [($useFullStyles ?? false) ? 'resources/css/app.css' : 'resources/css/public.css'];
     $criticalEntry = null;
     $criticalCss = null;
 

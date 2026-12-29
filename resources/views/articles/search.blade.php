@@ -1,20 +1,23 @@
-<x-app-layout :metaTitle="'Search Results for: ' . $query"
-              :metaDescription="'Blog posts matching the search term: ' . $query">
-    <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800  leading-tight">
+@extends('layouts.app', ['hideSidebar' => true])
+
+@section('title', 'Search Results for: ' . $query)
+@section('meta_description', 'Blog posts matching the search term: ' . $query)
+
+@section('content')
+        <div class="flex flex-wrap justify-between items-center gap-3">
+            <h1 class="font-semibold text-xl text-gray-800  leading-tight">
                 {{ __('Search Results for') }}: <span class="text-primary-600 ">"{{ $query }}"</span>
-            </h2>
+            </h1>
              {{-- Blog Search Form --}}
             <form action="{{ route('articles.search') }}" method="GET" class="flex">
                 <label for="articles-search-query" class="sr-only">{{ __('Search articles') }}</label>
-                <x-text-input id="articles-search-query" type="search" name="query" placeholder="Search articles..." class="py-2 px-3 rounded-l-md" :value="$query" />
+                <x-text-input id="articles-search-query" type="search" name="query" placeholder="Search articles..." class="min-w-0 py-2 px-3 rounded-l-md" :value="$query" />
                 <x-primary-button type="submit" class="rounded-l-none">
                     {{ __('Search') }}
                 </x-primary-button>
             </form>
         </div>
-    </x-slot>
+
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
@@ -88,4 +91,4 @@
             </div>
         </div>
     </div>
-</x-app-layout>
+@endsection

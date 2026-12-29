@@ -3,7 +3,7 @@
 @section('title', $meta_title)
 @section('meta_description', $meta_description)
 
-@section('content')
+@section('todo_content')
 <!-- Include Todo List Section -->
 @include('todolists.partials.todo-section')
 

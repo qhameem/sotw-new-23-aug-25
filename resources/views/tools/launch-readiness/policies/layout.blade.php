@@ -2,7 +2,7 @@
 
 @section('title', $policyTitle.' - Launch Readiness Checker')
 
-@section('content')
+@section('tool_content')
     @include('tools.launch-readiness.partials.breadcrumb', ['currentPageLabel' => $policyTitle])
 
     <article>

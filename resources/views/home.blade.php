@@ -98,10 +98,7 @@
 
 @section('content')
     @if(request()->routeIs(...$taxonomyRoutes))
-    <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 md:justify-start xl:hidden" x-data="{ filtersOpen: false }">
-        <a href="{{ route('home') }}" wire:navigate.hover class="min-w-0 md:hidden" aria-label="{{ config('app.name', 'Software on the Web') }} home">
-            <x-application-logo class="block h-9 w-auto max-w-full object-contain object-left fill-current text-gray-800" />
-        </a>
+    <div class="flex items-center gap-3 border-b border-gray-100 px-4 py-3 xl:hidden" x-data="{ filtersOpen: false }">
         <button type="button" @click="filtersOpen = true"
             class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-sm">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -110,15 +107,17 @@
             Browse
         </button>
 
-        <div x-show="filtersOpen" x-cloak class="fixed inset-0 z-[100] bg-slate-950/40" @click.self="filtersOpen = false" @keydown.escape.window="filtersOpen = false">
-            <div class="absolute inset-y-0 left-0 w-[min(22rem,90vw)] overflow-y-auto bg-white p-5 shadow-2xl">
-                <div class="mb-5 flex items-center justify-between">
-                    <span class="text-base font-semibold text-gray-900">Browse software</span>
-                    <button type="button" @click="filtersOpen = false" class="rounded-md p-2 text-gray-500 hover:bg-gray-100" aria-label="Close filters">&#10005;</button>
+        <template x-teleport="body">
+            <div x-show="filtersOpen" x-cloak class="fixed inset-0 z-[100] bg-slate-950/40" @click.self="filtersOpen = false" @keydown.escape.window="filtersOpen = false">
+                <div class="absolute inset-y-0 left-0 w-[min(22rem,90vw)] overflow-y-auto bg-white p-5 shadow-2xl">
+                    <div class="mb-5 flex items-center justify-between">
+                        <span class="text-base font-semibold text-gray-900">Browse software</span>
+                        <button type="button" @click="filtersOpen = false" class="rounded-md p-2 text-gray-500 hover:bg-gray-100" aria-label="Close filters">&#10005;</button>
+                    </div>
+                    @include('products.partials._browse')
                 </div>
-                @include('products.partials._browse')
             </div>
-        </div>
+        </template>
     </div>
     @endif
 

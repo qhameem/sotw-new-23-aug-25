@@ -1,4 +1,7 @@
-<x-guest-layout>
+@extends('layouts.app', ['hideSidebar' => true])
+
+@section('content')
+<div class="mx-auto my-8 w-full max-w-md rounded-xl border border-gray-300 px-6 py-6 sm:my-12">
     <div
         x-data="{
             intendedUrl: @js(session('url.intended', url()->previous())),
@@ -54,4 +57,5 @@
             No separate sign-up form is needed. Continuing with Google or email will create your account automatically if it doesn&apos;t exist yet.
         </div>
     </div>
-</x-guest-layout>
+</div>
+@endsection

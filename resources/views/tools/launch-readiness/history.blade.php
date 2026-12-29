@@ -3,7 +3,7 @@
 @section('title', $toolPublicScansSeo['title_tag'])
 @section('meta_description', $toolPublicScansSeo['meta_description'])
 
-@section('content')
+@section('tool_content')
     @php
         $lastPage = $history->lastPage();
         $currentPage = $history->currentPage();

@@ -20,7 +20,7 @@
     <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 
-@section('content')
+@section('tool_content')
     <div class="mx-auto max-w-3xl">
         <style>
             .lr-guide-content h2 {
