@@ -124,7 +124,6 @@
     font-variant-numeric:tabular-nums;
 }
 .weekly-wrap { width:min(1152px,100% - 48px); margin-inline:auto }
-.weekly-page:not([data-weekly-feed]) > .weekly-layout { width:min(1300px,100% - 40px) }
 .weekly-header { position:sticky; top:0; z-index:50; background:var(--surface); border-bottom:1px solid var(--weekly-line) }
 .weekly-header .weekly-wrap,.weekly-header nav,.weekly-search,.weekly-title,.weekly-chips,.weekly-status,.weekly-actions,.weekly-leader { display:flex; align-items:center }
 .weekly-header-fixed { position:fixed; inset-inline:0 }
@@ -146,7 +145,7 @@
     [data-weekly-feed] .weekly-layout { grid-template-columns:minmax(0,1fr) }
 }
 @media (max-width:640px) {
-    .weekly-wrap,.weekly-page:not([data-weekly-feed]) > .weekly-layout { width:calc(100% - 32px) }
+    .weekly-wrap { width:calc(100% - 32px) }
 }
 .weekly-layout main,.weekly-layout aside { min-width:0 }
 .weekly-title { flex-wrap:wrap; gap:6px 12px; font-size:12px; color:var(--secondary) }
@@ -389,7 +388,7 @@
     .weekly-header #notification-bell-app > div > div { right:12px; width:min(100vw - 24px, 30rem) }
 }
 @media (max-width:520px) {
-    .weekly-header .weekly-wrap:has(#notification-bell-app) { gap:4px; width:calc(100% - 20px) }
+    .weekly-header .weekly-wrap:has(#notification-bell-app) { gap:4px }
     .weekly-header .weekly-wrap:has(#notification-bell-app) > a:first-child { min-width:0 }
     .weekly-header .weekly-wrap:has(#notification-bell-app) > a:first-child img { object-fit:contain }
     .weekly-header .weekly-wrap:has(#notification-bell-app) > div > button { width:32px; height:32px }
