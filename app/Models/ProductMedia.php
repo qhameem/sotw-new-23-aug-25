@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ProductScreenshot;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -23,6 +24,17 @@ class ProductMedia extends Model
         'thumb_url',
         'medium_url',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(function (self $media) {
+            // Replacements can overwrite the same SEO filename without changing any attributes.
+            $force = !$media->wasChanged() || $media->wasChanged(['path', 'path_medium']);
+            rescue(fn () => ProductScreenshot::generate($media, $force));
+        });
+
+        static::deleted(fn (self $media) => rescue(fn () => ProductScreenshot::remove($media)));
+    }
 
     public function product()
     {

@@ -6,8 +6,9 @@
     <div @class(['product-cover' => $isCover, 'product-gallery' => !$isCover]) @if(!$isCover) tabindex="0" role="region" aria-label="Product gallery" @endif>
         @foreach($images as $media)
             @php
-                $imageUrl = $isCover ? $coverImageUrl : ($media->medium_url ?: $media->url);
-                $dimensions = \App\Support\PublicImageDimensions::forPath($media->medium_url ? $media->path_medium : $media->path);
+                $sources = $media->is($cover) ? $coverSources : \App\Support\ProductScreenshot::sources($media);
+                $dimensions = $sources['dimensions'];
+                $sizes = $isCover ? \App\Support\ProductScreenshot::COVER_SIZES : \App\Support\ProductScreenshot::gallerySizes($dimensions);
                 $imageFullUrl = $media->url;
                 $imageAlt = $media->alt_text ?: $product->name.' screenshot '.($loop->index + 1);
             @endphp
@@ -15,7 +16,8 @@
                 <button type="button" class="block w-full overflow-hidden rounded-lg border border-gray-200 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
                     @click="image = {{ Js::from(['src' => $imageFullUrl, 'alt' => $imageAlt]) }}"
                     aria-label="Enlarge {{ $imageAlt }}">
-                    <img src="{{ $imageUrl }}" alt="{{ $imageAlt }}" loading="{{ $isCover ? 'eager' : 'lazy' }}"
+                    <img src="{{ $sources['src'] }}" alt="{{ $imageAlt }}" loading="{{ $isCover ? 'eager' : 'lazy' }}"
+                        @if($sources['srcset']) srcset="{{ $sources['srcset'] }}" sizes="{{ $sizes }}" @endif
                         @if($dimensions) width="{{ $dimensions[0] }}" height="{{ $dimensions[1] }}" @endif
                         @if($isCover) fetchpriority="high" @else decoding="async" @endif
                         @if($isCover && !$dimensions) class="aspect-video" @endif>

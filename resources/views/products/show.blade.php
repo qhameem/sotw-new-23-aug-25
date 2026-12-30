@@ -2,7 +2,8 @@
     $title = '';
     $publicStyleProfile = 'product';
     $cover = $product->media->first();
-    $coverImageUrl = $cover?->medium_url ?: $cover?->url;
+    $coverSources = $cover ? \App\Support\ProductScreenshot::sources($cover) : null;
+    $coverImageUrl = $coverSources['src'] ?? null;
 @endphp
 @extends('layouts.app')
 
@@ -10,7 +11,10 @@
 @section('meta_description', $metaDescription)
 @if(filled($coverImageUrl))
     @section('preloads')
-        <link rel="preload" as="image" href="{{ $coverImageUrl }}" fetchpriority="high">
+        <link rel="preload" as="image" href="{{ $coverImageUrl }}" fetchpriority="high"
+            @if($coverSources['srcset'])
+                imagesrcset="{{ $coverSources['srcset'] }}" imagesizes="{{ \App\Support\ProductScreenshot::COVER_SIZES }}"
+            @endif>
     @endsection
 @endif
 @if($product->approved && $product->is_published && !$product->generation_noindex)
