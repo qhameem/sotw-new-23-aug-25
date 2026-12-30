@@ -1,6 +1,6 @@
 @php
     $sidebarSnippets = \App\Models\CodeSnippet::where('location', 'sidebar')->get();
-    $page = \Illuminate\Support\Facades\Route::currentRouteName();
+    $pricing = \App\Support\WeeklyDiscovery::facets($product)['pricing'];
     $isAdminSubmittedProduct = $product->user->hasRole('admin');
     $showAdminClaimPrompt = $isAdminSubmittedProduct && !(Auth::check() && Auth::user()->hasRole('admin'));
 @endphp
@@ -12,34 +12,47 @@
             @endif
         @endforeach
     </div>
-    @unless($isAdminSubmittedProduct)
-        <div>
-            <h3 class="text-xs text-gray-500 mb-2">Submitted by</h3>
-            <div class="flex items-center gap-2">
-                <img src="{{ $product->user->avatar() }}" alt="{{ $product->user->name }}"
-                    class="size-6 rounded-full border border-gray-100">
-                <div class="site-body-text text-gray-800 text-sm font-medium">
-                    {{ $product->user->name }}
+    @if($pricing || $product->published_at || !$isAdminSubmittedProduct)
+        <dl class="product-details-list">
+            @if($pricing)
+                <div>
+                    <dt>Pricing</dt>
+                    <dd>
+                        @foreach($pricing as $plan)
+                            <span class="product-plan">{{ $plan }}</span>
+                        @endforeach
+                    </dd>
                 </div>
-            </div>
-        </div>
-    @endunless
-
-    @php($pricing = \App\Support\WeeklyDiscovery::facets($product)['pricing'])
-    @if($pricing)
-        <div>
-            <h3>Pricing</h3>
-            <p>{{ implode(' · ', $pricing) }}</p>
-        </div>
-    @endif
-
-    @if($product->published_at)
-        <div>
-            <h3 class="text-xs text-gray-500 mb-2">Launched</h3>
-            <time datetime="{{ $product->published_at->toDateString() }}" class="site-body-text text-sm font-medium text-gray-800">
-                {{ $product->published_at->format('F j, Y') }}
-            </time>
-        </div>
+            @endif
+            @if($product->published_at)
+                <div>
+                    <dt>Launched</dt>
+                    <dd>
+                        <time datetime="{{ $product->published_at->toDateString() }}">
+                            {{ $product->published_at->format('M j, Y') }}
+                        </time>
+                    </dd>
+                </div>
+            @endif
+            @unless($isAdminSubmittedProduct)
+                @php
+                    $submitter = $product->user;
+                    $initials = str($submitter->name)->squish()->explode(' ')->take(2)
+                        ->map(fn ($word) => mb_substr($word, 0, 1))->implode('');
+                @endphp
+                <div class="product-submitter">
+                    <dt>Submitted by</dt>
+                    <dd>
+                        <span class="product-submitter-avatar" aria-hidden="true">
+                            {{ mb_strtoupper($initials) }}
+                            <img src="{{ $submitter->google_avatar ?: str_replace('?d=mp', '?d=blank', $submitter->avatar()) }}"
+                                alt="" width="26" height="26" onerror="this.hidden = true">
+                        </span>
+                        <span>{{ $submitter->name }}</span>
+                    </dd>
+                </div>
+            @endunless
+        </dl>
     @endif
 
     @if($showAdminClaimPrompt)
