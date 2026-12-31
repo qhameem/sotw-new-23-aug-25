@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Article;
 use App\Models\ArticleRevision;
 use App\Models\User;
+use App\Notifications\ArticleSubmitted;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -93,6 +95,11 @@ class ArticleEditorService
 
             if ($createRevision) {
                 $this->storeRevision($article, $actor, $reason ?? ($isNew ? 'created' : 'updated'));
+            }
+
+            if ($article->status === 'published' && ($isNew || $article->wasChanged('status'))
+                && $actor && ! $actor->hasRole('admin')) {
+                DB::afterCommit(fn () => Notification::send(User::getAdmins(), new ArticleSubmitted($article)));
             }
 
             return $article;

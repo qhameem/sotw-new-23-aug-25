@@ -96,3 +96,36 @@ it('creates revisions on save and can restore an older revision', function () {
     expect($article->content)->toContain('Hello from the editor.');
     expect($article->revisions()->count())->toBe(4);
 });
+
+it('alerts admins only when an author publishes an article', function (bool $fromDraft) {
+    $admin = User::factory()->create();
+    $admin->assignRole(\Spatie\Permission\Models\Role::findOrCreate('admin'));
+    $author = User::factory()->create();
+    $this->actingAs($author);
+    $payload = articlePayload(
+        ArticleCategory::create(['name' => 'Guides', 'slug' => 'guides']),
+        ArticleTag::create(['name' => 'Testing', 'slug' => 'testing'])
+    );
+
+    if ($fromDraft) {
+        $this->post(route('articles.store'), $payload)->assertSessionHasNoErrors();
+        expect($admin->notifications()->count())->toBe(0);
+    }
+
+    $payload['status'] = 'published';
+    if ($fromDraft) {
+        $this->put(route('articles.update', Article::sole()->id), $payload)->assertSessionHasNoErrors();
+    } else {
+        $this->post(route('articles.store'), $payload)->assertSessionHasNoErrors();
+    }
+
+    $article = Article::sole();
+    $alert = $admin->notifications()->sole();
+    expect($alert->data['link'])->toBe(route('admin.articles.posts.edit', ['post' => $article->id]))
+        ->and($alert->data['message'])->toContain($author->name, $article->title)
+        ->and($author->notifications()->count())->toBe(0);
+
+    $payload['title'] = 'Edited article';
+    $this->put(route('articles.update', $article->id), $payload)->assertSessionHasNoErrors();
+    expect($admin->notifications()->count())->toBe(1);
+})->with([true, false]);
