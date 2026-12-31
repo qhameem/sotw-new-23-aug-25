@@ -121,6 +121,6 @@ class NewsletterIssueController extends Controller
     {
         abort_unless($issue->sent_at, 404);
 
-        return response($issue->html('archive'));
+        return view('newsletter.published', compact('issue'));
     }
 }

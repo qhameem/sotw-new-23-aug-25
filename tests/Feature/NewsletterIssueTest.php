@@ -27,7 +27,7 @@ it('keeps previews private and requires fresh review for every export', function
     $this->get($preview)->assertOk()->assertSee('Ultramock')->assertSee('utm_campaign=weekly_2026_51');
     $this->get(route('admin.newsletters.export', $issue))->assertForbidden();
     $this->post(route('admin.newsletters.approve', $issue), ['revision' => 1, 'reviewed' => 'on'])->assertRedirect()->assertSessionHasNoErrors();
-    $this->get(route('admin.newsletters.export', $issue))->assertOk()->assertSee('{{UnsubscribeURL}}', false)->assertSee('{{SenderInfo}}', false)->assertSee('{{RewardsURL}}', false);
+    $this->get(route('admin.newsletters.export', $issue))->assertOk()->assertSee('{{UnsubscribeURL}}', false)->assertSee('{{SenderInfo}}', false)->assertSee('{{RewardsURL}}', false)->assertDontSee('data-newsletter-signup');
     $this->get($public)->assertNotFound();
     $this->put(route('admin.newsletters.update', $issue), ['revision' => 1] + $issue->content)->assertStatus(409);
     $this->put(route('admin.newsletters.update', $issue), ['revision' => 2, 'heading' => 'New heading'] + $issue->content)->assertSessionHasNoErrors();
@@ -75,8 +75,8 @@ it('publishes only when the matching EmailOctopus campaign is sent and saves lin
     expect($issue->refresh()->sent_at)->toBeNull();
     $this->post(route('admin.newsletters.sync', $issue), [])->assertSessionHasNoErrors();
     expect($issue->refresh()->report['links'][0]['clicked_unique'])->toBe(2);
-    $this->get(route('newsletter.published', '2026-12-14'))->assertOk()->assertSee('Ultramock');
-    $this->get(route('newsletter.archive'))->assertOk()->assertSee($issue->content['subject']);
+    $this->get(route('newsletter.published', '2026-12-14'))->assertOk()->assertSee('Ultramock')->assertSee('newsletter_issue');
+    $this->get(route('newsletter.archive'))->assertOk()->assertSee($issue->content['subject'])->assertSee('newsletter_archive');
     $this->get(route('admin.newsletters.edit', $issue))->assertOk()->assertSee('Campaign performance');
     $this->get(route('admin.newsletters.export', $issue))->assertForbidden();
     Http::assertSentCount(5);

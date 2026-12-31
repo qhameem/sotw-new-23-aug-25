@@ -28,11 +28,11 @@ class SyncNewsletterSubscriberToEmailOctopus implements ShouldQueue
             return;
         }
 
-        $contactId = $emailOctopus->subscribe($subscriber);
+        $contact = $emailOctopus->subscribe($subscriber);
 
         $subscriber->update([
-            'status' => 'synced',
-            'provider_contact_id' => $contactId,
+            'status' => $contact['confirmed'] ? 'confirmed' : 'synced',
+            'provider_contact_id' => $contact['id'],
             'synced_at' => now(),
             'last_error' => null,
         ]);

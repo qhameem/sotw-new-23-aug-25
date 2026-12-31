@@ -21,11 +21,6 @@
 
 <footer class="w-full p-4 border-t md:flex md:items-center md:justify-center md:p-6">
     <div class="w-full text-xs text-gray-700 text-center">
-        @unless(request()->routeIs('home', 'products.byWeek', 'products.show', 'admin.*', 'newsletter.*', 'profile.*', 'dashboard', 'stripe.*', 'todolists.*', 'tools.*'))
-            <div class="mx-auto mb-5 max-w-md text-left md:hidden">
-                @include('partials._newsletter-signup-form', ['placement' => 'mobile_footer'])
-            </div>
-        @endunless
         <a href="{{ route('alternatives.index') }}" class="hover:underline">Software alternatives</a> •
         <a href="{{ route('agent.index') }}" class="hover:underline">llms.txt</a> •
         <a href="{{ route('articles.index') }}" class="hover:underline">Blog</a> •

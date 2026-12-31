@@ -26,9 +26,6 @@
                         <p>No outbound clicks yet.</p>
                     @endforelse
                 </section>
-                <section class="weekly-panel weekly-news">
-                    @include('partials._newsletter-signup-form', ['placement' => 'sidebar', 'weeklySidebar' => true])
-                </section>
             @endunless
             <div class="weekly-extras">
                 <div class="weekly-partners">
@@ -41,9 +38,6 @@
             </div>
             @if($isProductDetail)
                 <div class="product-readiness"><x-launch-readiness-sidebar-link /></div>
-                @guest
-                    <a class="product-subscribe" href="{{ route('newsletter.index') }}">Subscribe</a>
-                @endguest
             @else
                 @guest
                     <details class="weekly-panel weekly-about">

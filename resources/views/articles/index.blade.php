@@ -38,6 +38,8 @@
                     Practical guides for discovering, evaluating, and launching better software.
                 </p>
 
+                @include('partials._newsletter-signup-form', ['placement' => 'blog_index'])
+
                 <div class="mt-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                     <form action="{{ route('articles.search') }}" method="GET" class="relative w-full max-w-xl">
                         <label for="articles-search" class="sr-only">Search articles</label>

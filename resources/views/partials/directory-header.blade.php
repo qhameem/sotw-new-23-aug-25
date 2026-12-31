@@ -20,6 +20,9 @@
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
             <span>Search</span><kbd>⌘ K</kbd>
         </button>
+        @guest('web')
+            <a href="{{ route('newsletter.index') }}" class="weekly-subscribe">Subscribe</a>
+        @endguest
         @auth('web')
             @if(auth('web')->user()->hasRole('admin'))
                 <a class="weekly-pending" href="{{ route('admin.product-approvals.index') }}"

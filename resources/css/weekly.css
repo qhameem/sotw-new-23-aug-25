@@ -301,11 +301,6 @@
 .weekly-check { margin-top:10px }
 .weekly-check a { color:var(--ink); text-decoration:underline; text-underline-offset:3px }
 .weekly-leader { justify-content:space-between; gap:12px; padding-block:4px }
-.weekly-news > div { padding:0; border:0; background:none; box-shadow:none }
-.weekly-news form > div { flex-direction:column; align-items:stretch }
-.weekly-news form :is(button,input[type=email]) { color:var(--ink); background:transparent; border:1px solid var(--edge); font-size:13px; box-shadow:none }
-.weekly-news form button:hover { background:var(--hover) }
-.weekly-news form p { font-size:11px }
 .weekly-extras > div { margin-bottom:10px }
 .weekly-partners :is(.border-l-4,.ad-listing-item) { border:0; padding:0; box-shadow:none; background:none }
 .weekly-partners:not(:has(h3)) { display:none }
@@ -398,4 +393,15 @@
 
 @media (max-width:767px) {
     .weekly-header-fixed { position:sticky }
+}
+
+.weekly-subscribe { font-size:13px; font-weight:600; color:var(--ink); padding-block:10px }
+.weekly-subscribe:hover { text-decoration:underline }
+.weekly-rows [data-newsletter-signup] { background:var(--surface); border-color:var(--edge); color:var(--ink) }
+.weekly-rows [data-newsletter-signup] h2 { color:var(--ink) }
+.weekly-rows [data-newsletter-signup] p:not([role]) { color:var(--secondary) }
+.weekly-rows [data-newsletter-signup] input[type=email] { background:white; color:#111827 }
+@media (min-width:901px) and (max-width:1100px) {
+    .weekly-header .weekly-search:has(~ .weekly-subscribe) { width:36px; flex:none; padding:0; justify-content:center }
+    .weekly-header .weekly-search:has(~ .weekly-subscribe) :is(span,kbd) { display:none }
 }

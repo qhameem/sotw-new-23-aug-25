@@ -33,7 +33,8 @@ class NewsletterController extends Controller
             'first_name' => ['nullable', 'string', 'max:100'],
             'company' => ['nullable', 'max:0'],
             'consent' => ['accepted'],
-            'source' => ['nullable', 'in:newsletter_page,sidebar,mobile_footer,home_top,home_lower,last_week'],
+            'source' => ['nullable', 'in:newsletter_page,sidebar,mobile_footer,home_top,home_lower,last_week,weekly_list,catalog_list,category_list,blog_index,article_end,newsletter_archive,newsletter_issue'],
+            'device' => ['nullable', 'in:mobile,desktop'],
         ]);
 
         $subscriber = NewsletterSubscriber::updateOrCreate(
@@ -41,13 +42,14 @@ class NewsletterController extends Controller
             [
                 'first_name' => filled($validated['first_name'] ?? null) ? trim($validated['first_name']) : null,
                 'status' => 'pending',
-                'source' => $validated['source'] ?? 'newsletter_page',
+                'source' => ($validated['source'] ?? 'newsletter_page').(isset($validated['device']) ? ':'.$validated['device'] : ''),
                 'consented_at' => now(),
                 'synced_at' => null,
                 'last_error' => null,
             ]
         );
 
+        $request->session()->put('newsletter_subscriber_id', $subscriber->id);
         SyncNewsletterSubscriberToEmailOctopus::dispatch($subscriber->id);
 
         return back()->with('newsletter_success', 'Subscription request received. Check your inbox for updates.');

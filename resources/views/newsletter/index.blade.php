@@ -10,7 +10,9 @@
         <h1 class="site-heading-text text-3xl font-bold text-gray-900 sm:text-4xl">The best software, delivered.</h1>
         <p class="mt-4 text-base leading-7 text-gray-600">Get curated product discoveries and practical software insights. No spam.</p>
 
-        @auth
+        @if (\App\Models\NewsletterSubscriber::confirmedForRequest() && !session('newsletter_success'))
+            <p class="mt-6" role="status">You’re subscribed to the weekly newsletter.</p>
+        @elseif (auth()->check())
             @include('partials._newsletter-signup-form', ['placement' => 'newsletter_page'])
         @elseif (session('newsletter_success'))
             <div class="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800" role="status">
@@ -19,6 +21,7 @@
         @else
             <form method="POST" action="{{ route('newsletter.store') }}" class="mt-8 space-y-5">
                 @csrf
+                <input type="hidden" name="device" x-data x-init="$el.value = matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop'">
                 <input type="hidden" name="source" value="newsletter_page">
 
                 <div class="hidden" aria-hidden="true">
@@ -52,7 +55,7 @@
                     Subscribe
                 </button>
             </form>
-        @endauth
+        @endif
     </div>
 </div>
 @endsection

@@ -14,6 +14,13 @@
         $schemaPositionOffset = $organicRank;
         $lastPublishedGroup = null;
         $weekly = request()->routeIs('home', 'products.byWeek');
+        $signupPlacement = match (true) {
+            request()->routeIs('home') => 'home_top',
+            request()->routeIs('products.byWeek') => 'weekly_list',
+            request()->routeIs('products.catalog') => 'catalog_list',
+            request()->routeIs('categories.show*', 'topics.category') => 'category_list',
+            default => null,
+        };
         $changes = $weekly ? \App\Support\WeeklyDiscovery::changes(collect($finalProductList)->pluck('id')) : [];
     @endphp
 
@@ -218,6 +225,10 @@
                 </div>
             @endif
         </article>
+        @endif
+
+        @if($signupPlacement && $itemNumber === $schemaPositionOffset + 5)
+            @include('partials._newsletter-signup-form', ['placement' => $signupPlacement])
         @endif
 
         @if($shouldDisplayAd && !$adDisplayed && $belowProductListingAdPosition == $loopIndex)

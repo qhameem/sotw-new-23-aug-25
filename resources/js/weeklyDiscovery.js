@@ -37,6 +37,12 @@ export default function weeklyDiscovery() {
                 return match;
             });
             this.count = visible.length;
+            const signup = this.$root.querySelector('[data-newsletter-signup]');
+            if (signup) {
+                const fifth = visible.filter(row => row.el.dataset.rank)[4]?.el;
+                signup.hidden = !fifth;
+                if (fifth && fifth.nextElementSibling !== signup) fifth.after(signup);
+            }
         },
 
         fitCategories() {

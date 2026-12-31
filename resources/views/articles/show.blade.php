@@ -164,6 +164,8 @@
             </div>
         </article>
 
+        @include('partials._newsletter-signup-form', ['placement' => 'article_end'])
+
         @if($relatedArticles->isNotEmpty())
             <section class="mx-auto mt-20 max-w-7xl border-t border-stone-200 px-5 pt-12 sm:px-8 lg:px-12" aria-labelledby="related-articles-heading">
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">Continue reading</p>

@@ -10,7 +10,8 @@ use RuntimeException;
 
 class EmailOctopusNewsletterService
 {
-    public function subscribe(NewsletterSubscriber $localSubscriber): string
+    /** @return array{id: string, confirmed: bool} */
+    public function subscribe(NewsletterSubscriber $localSubscriber): array
     {
         $apiKey = (string) config('services.emailoctopus.api_key');
         $listId = (string) config('services.emailoctopus.list_id');
@@ -42,7 +43,28 @@ class EmailOctopusNewsletterService
             throw new RuntimeException('EmailOctopus returned an invalid contact ID.');
         }
 
-        return $contactId;
+        return ['id' => $contactId, 'confirmed' => $response->json('status') === 'SUBSCRIBED'];
+    }
+
+    public function isConfirmed(string $contactId): bool
+    {
+        $listId = config('services.emailoctopus.list_id');
+        try {
+            $response = $this->client()->get("lists/{$listId}/contacts/".rawurlencode($contactId), [
+                'api_key' => config('services.emailoctopus.api_key'),
+            ]);
+        } catch (ConnectionException) {
+            throw new RuntimeException('Unable to refresh newsletter status.');
+        }
+
+        if ($response->notFound()) {
+            return false;
+        }
+        if (! $response->successful() || ! is_string($response->json('status'))) {
+            throw new RuntimeException('Invalid newsletter status response.');
+        }
+
+        return $response->json('status') === 'SUBSCRIBED';
     }
 
     private function client(): PendingRequest

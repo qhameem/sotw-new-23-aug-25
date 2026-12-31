@@ -44,8 +44,7 @@
 .product-facts > div.rounded-xl { border-radius:0; border-top:1px solid var(--weekly-line); padding-top:14px }
 .product-sidebar h3 { font-size:13px; font-weight:600; margin-bottom:4px }
 .product-sidebar :is(p,time,button,a) { font-size:13px }
-.product-sidebar :is(a,button),.product-subscribe { color:var(--ink); text-decoration:underline; text-underline-offset:3px }
-.product-subscribe { align-self:center; font-size:13px }
+.product-sidebar :is(a,button) { color:var(--ink); text-decoration:underline; text-underline-offset:3px }
 .product-readiness a { background:var(--surface); border-color:var(--weekly-line); margin:0; box-shadow:none }
 .product-readiness span { color:var(--ink) }
 .product-readiness a:hover { border-color:var(--edge) }
