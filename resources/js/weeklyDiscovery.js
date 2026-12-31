@@ -1,6 +1,7 @@
 export default function weeklyDiscovery() {
     let rows = [];
     let observer;
+    let signupObserver;
     return {
         category: '',
         chips: [],
@@ -41,7 +42,14 @@ export default function weeklyDiscovery() {
             if (signup) {
                 const fifth = visible.filter(row => row.el.dataset.rank)[4]?.el;
                 signup.hidden = !fifth;
-                if (fifth && fifth.nextElementSibling !== signup) fifth.after(signup);
+                signupObserver?.disconnect();
+                if (fifth) {
+                    if (fifth.nextElementSibling !== signup) fifth.after(signup);
+                    signupObserver ??= new ResizeObserver(([entry]) => {
+                        signup.style.minHeight = entry.target.getBoundingClientRect().height + 'px';
+                    });
+                    signupObserver.observe(fifth);
+                }
             }
         },
 
@@ -72,6 +80,7 @@ export default function weeklyDiscovery() {
 
         destroy() {
             observer?.disconnect();
+            signupObserver?.disconnect();
         },
     };
 }

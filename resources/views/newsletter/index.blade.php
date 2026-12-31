@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="mx-auto max-w-2xl p-4 py-10 sm:py-16">
-    <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-10">
+    <div data-newsletter-signup class="rounded-2xl bg-white p-6 sm:p-10">
         <p class="mb-3 text-sm font-semibold uppercase tracking-wider text-primary-600">Software worth knowing</p>
         <a class="float-right text-sm underline" href="{{ route('newsletter.archive') }}">Past issues</a>
         <h1 class="site-heading-text text-3xl font-bold text-gray-900 sm:text-4xl">The best software, delivered.</h1>
@@ -51,7 +51,7 @@
                     <x-input-error class="mt-2" :messages="$errors->newsletter->get('consent')" />
                 </div>
 
-                <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-primary-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-primary-500 px-5 py-3 text-sm font-semibold text-[var(--color-primary-button-text)] transition hover:bg-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
                     Subscribe
                 </button>
             </form>
