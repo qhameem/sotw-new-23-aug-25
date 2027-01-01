@@ -95,8 +95,8 @@
             <div class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
                 <h2 class="text-lg font-semibold text-gray-900 mb-2">Keep This Badge On Your Site</h2>
                 <p class="text-sm text-gray-600 mb-4">
-                    Keep this badge on your website so your scheduled launch stays verified.
-                    Your listing and <strong>dofollow backlink</strong> remain available while the badge stays verified, subject to manual suitability review and our Terms of Use.
+                    Keep this badge on your website before and after launch to maintain your free listing.
+                    All listings are subject to manual review and our Terms of Use.
                 </p>
 
                 <div class="relative">

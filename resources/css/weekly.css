@@ -124,6 +124,9 @@
     font-variant-numeric:tabular-nums;
 }
 .weekly-wrap { width:min(1152px,100% - 48px); margin-inline:auto }
+.weekly-intro { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 24px; padding-block:24px; color:var(--secondary); border-bottom:1px solid var(--weekly-line) }
+.weekly-intro strong { font-weight:600; color:var(--ink) }
+.weekly-intro a:is(:hover,:focus-visible) { color:var(--ink); text-decoration:underline }
 .weekly-header { position:sticky; top:0; z-index:50; background:var(--surface); border-bottom:1px solid var(--weekly-line) }
 .weekly-header .weekly-wrap,.weekly-header nav,.weekly-search,.weekly-title,.weekly-chips,.weekly-status,.weekly-actions,.weekly-leader { display:flex; align-items:center }
 .weekly-header-fixed { position:fixed; inset-inline:0 }
@@ -146,6 +149,7 @@
 }
 @media (max-width:640px) {
     .weekly-wrap { width:calc(100% - 32px) }
+    .weekly-intro { padding-block:16px }
 }
 .weekly-layout main,.weekly-layout aside { min-width:0 }
 .weekly-title { flex-wrap:wrap; gap:6px 12px; font-size:12px; color:var(--secondary) }

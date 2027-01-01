@@ -6,6 +6,11 @@ use App\Models\Type;
 use App\Services\BadgeService;
 use App\Services\ProductMetricsService;
 
+test('homepage links the launch introduction to the pricing steps', function () {
+    $this->get(route('home'))->assertOk()
+        ->assertSeeInOrder(['Launch your software for free.', 'Upgrade for a guaranteed permanent listing and a dofollow backlink.', route('pricing').'#launch-steps', 'How it works'], false);
+});
+
 test('next open slot follows the earliest eligible badge launch across years', function () {
     $this->travelTo(now('UTC')->setDate(2026, 12, 1)->startOfDay());
     $this->partialMock(BadgeService::class)->shouldReceive('getEarliestBadgeLaunchDate')

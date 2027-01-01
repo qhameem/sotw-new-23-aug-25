@@ -110,7 +110,7 @@
     </dl>
 
     <section aria-labelledby="launch-steps" class="pt-4">
-        <h2 id="launch-steps" class="text-center text-3xl font-bold tracking-tight text-gray-900">How it works</h2>
+        <h2 id="launch-steps" class="scroll-mt-20 text-center text-3xl font-bold tracking-tight text-gray-900">How it works</h2>
         <ol class="mt-7 grid gap-6 md:grid-cols-3">
             @foreach($steps as $title => $description)
                 <li class="flex gap-3">

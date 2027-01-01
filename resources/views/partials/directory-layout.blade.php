@@ -6,6 +6,12 @@
     x-init="() => { try { dark = localStorage.getItem('sotw:weekly-theme') === 'dark' } catch {}
         $watch('dark', enabled => { try { localStorage.setItem('sotw:weekly-theme', enabled ? 'dark' : 'light') } catch {} }) }">
     @include('partials.directory-header')
+    @if(request()->routeIs('home'))
+        <div class="weekly-wrap weekly-intro">
+            <p><strong>Launch your software for free.</strong> Reach new users and get discovered. Upgrade for a guaranteed permanent listing and a dofollow backlink.</p>
+            <a href="{{ route('pricing') }}#launch-steps">How it works <span aria-hidden="true">→</span></a>
+        </div>
+    @endif
     <div class="weekly-wrap weekly-layout">
         <main>@yield('content')</main>
         <aside aria-label="Related information">

@@ -32,7 +32,9 @@ class AdminSubmissionSuccessPreviewTest extends TestCase
             ->assertSeeInOrder(['Received', 'In review', 'Approved', 'Scheduled'])
             ->assertSee('aria-disabled="true"', false);
         $this->get($badgeUrl)->assertOk()
-            ->assertSee('Keep This Badge On Your Site');
+            ->assertSee('Keep This Badge On Your Site')
+            ->assertSeeText('maintain your free listing')
+            ->assertDontSeeText('dofollow backlink');
 
         $this->assertDatabaseCount('products', 0);
     }
