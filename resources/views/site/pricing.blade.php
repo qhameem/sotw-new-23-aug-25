@@ -7,7 +7,8 @@
     @php
         $siteStats = app(\App\Services\HeaderStatsService::class)->get();
         $stats = [
-            ['Product clicks', $siteStats['product_clicks'], 'M3 3l7 18 2-8 7 7 2-2-7-7 8-2Z'],
+            'recent' => ['Outbound clicks in the last 4 complete weeks', app(\App\Services\PlatformStatsService::class)->clicksLastFourCompleteWeeks(), 'M3 3v18h18 M7 14l4-4 4 3 6-7'],
+            ['Lifetime product clicks', $siteStats['product_clicks'], 'M3 3l7 18 2-8 7 7 2-2-7-7 8-2Z'],
             ['Products listed', $siteStats['public_products'], 'M12 2 2 7l10 5 10-5Z M2 12l10 5 10-5 M2 17l10 5 10-5'],
             ['AI reads', $siteStats['total_ai_reads'], 'M12 7V3H9 M4 10q0-3 3-3h10q3 0 3 3v8q0 3-3 3H7q-3 0-3-3Z M1 13v3m22-3v3M9 12v3m6-3v3'],
         ];
@@ -84,17 +85,21 @@
         <a href="{{ route('refund-policy') }}" class="inline-block underline underline-offset-2">Refund policy</a>
     </p>
 
-    <dl aria-label="Platform statistics" class="my-10 grid grid-cols-3 divide-x divide-gray-200">
-        @foreach($stats as [$label, $value, $icon])
-            <div class="flex flex-col-reverse items-center justify-center gap-1 text-center lg:relative lg:pl-10">
+    <dl aria-label="Platform statistics" class="my-10 grid grid-cols-2 gap-y-6 md:grid-cols-4">
+        @foreach($stats as $metric => [$label, $value, $icon])
+            <div class="relative flex flex-col-reverse items-center justify-end gap-1 px-2 text-center">
                 <dt class="text-xs text-gray-600 sm:text-base">
-                    <svg class="mx-auto mb-2 hidden h-9 w-9 text-primary-600 lg:absolute lg:left-[calc(50%-5rem)] lg:top-3 lg:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{ $icon }}"/></svg>
-                    {{ $label }}
+                    @if($metric === 'recent')
+                        <a href="{{ route('stats') }}#weekly-clicks" class="underline underline-offset-2 hover:text-primary-700 after:absolute after:inset-0">{{ $label }}</a>
+                    @else
+                        {{ $label }}
+                    @endif
                 </dt>
-                <dd class="text-lg font-bold tracking-tight text-gray-900 sm:text-3xl">
+                <dd class="flex items-center gap-2 text-lg font-bold tracking-tight text-gray-900 sm:text-3xl">
+                    <svg class="hidden h-7 w-7 text-primary-600 lg:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{ $icon }}"/></svg>
                     @if($value === null)
                         <span aria-label="Unavailable">—</span>
-                    @elseif($value >= 10000)
+                    @elseif($metric !== 'recent' && $value >= 10000)
                         {{ number_format(intdiv($value, 1000)) }}K+
                     @else
                         {{ number_format($value) }}

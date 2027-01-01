@@ -59,7 +59,7 @@
             @endforeach
         </dl>
 
-        <section class="rounded-xl border border-gray-200 bg-white p-4" x-data="{ metric: 'launches' }">
+        <section id="weekly-clicks" class="scroll-mt-28 rounded-xl border border-gray-200 bg-white p-4" x-data="{ metric: window.location.hash === '#weekly-clicks' ? 'clicks' : 'launches' }">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-semibold text-gray-900">Weekly activity</h2>
                 <label class="text-sm text-gray-600">

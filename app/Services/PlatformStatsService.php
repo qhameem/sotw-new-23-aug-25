@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductWeekStat;
 use App\Models\StartupDirectory;
 use App\Models\TechStack;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -18,6 +19,23 @@ class PlatformStatsService
         private ProductRankingService $ranking,
     ) {}
 
+    private function publicWeekStats(): Builder
+    {
+        return ProductWeekStat::query()
+            ->whereHas('product', fn ($query) => $query->approvedAndPublished());
+    }
+
+    public function clicksLastFourCompleteWeeks(): int
+    {
+        $week = now()->startOfWeek(Carbon::MONDAY);
+
+        return Cache::remember('site.four_week_clicks:'.$week->toDateString(), now()->addMinutes(15), fn () => (int) $this->publicWeekStats()
+            ->where('week_start', '>=', $week->copy()->subWeeks(4)->toDateString())
+            ->where('week_start', '<', $week->toDateString())
+            ->sum('outbound_clicks')
+        );
+    }
+
     public function get(): array
     {
         $week = now()->startOfWeek(Carbon::MONDAY);
@@ -25,9 +43,8 @@ class PlatformStatsService
         return Cache::remember('site.platform_stats.v3:'.$week->toDateString(), now()->addMinutes(15), function () use ($week) {
             $previousWeek = $week->copy()->subWeek();
             $firstWeek = $week->copy()->subWeeks(11);
-            $activity = ProductWeekStat::query()
+            $activity = $this->publicWeekStats()
                 ->whereBetween('week_start', [$firstWeek->toDateString(), $week->toDateString()])
-                ->whereHas('product', fn ($query) => $query->approvedAndPublished())
                 ->selectRaw('week_start, SUM(outbound_clicks) as clicks')
                 ->groupBy('week_start')
                 ->get()
