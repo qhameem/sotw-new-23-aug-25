@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CodeSnippet;
+use App\Models\Product;
 use App\Support\HeaderCodeInjection;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -111,13 +112,30 @@ it('does not deliver advertising head snippets to excluded pages', function (str
     'add product' => ['products.create', '/add-product'],
 ]);
 
-it('removes only the startup bar from the weekly header', function () {
+it('includes the configured startup bar on home, weekly and product pages', function () {
+    Storage::fake('local');
+    $loader = '<script async src="https://startupbar.co/widget/loader.js" data-startup-id="test"></script>';
+    Storage::disk('local')->put('settings.json', json_encode(['google_analytics_code' => $loader]));
+
+    $week = now()->subWeeks(2)->startOfWeek();
+    $product = Product::factory()->create(['published_at' => $week->copy()->addDay()]);
+
+    foreach ([
+        route('home'),
+        route('products.byWeek', ['year' => $week->isoWeekYear(), 'week' => $week->isoWeek()]),
+        route('products.show', $product),
+    ] as $url) {
+        $this->get($url)->assertOk()->assertSeeInOrder([$loader, 'data-reserve-startupbar', '</head>'], false);
+    }
+});
+
+it('removes only the startup bar from the pricing header', function () {
     Storage::fake('local');
     Storage::disk('local')->put('settings.json', json_encode([
         'google_analytics_code' => '<script async src="https://startupbar.co/widget/loader.js"></script><script src="/metrics.js"></script>',
     ]));
 
-    $this->get('/')->assertOk()
+    $this->get(route('pricing'))->assertOk()
         ->assertDontSee('startupbar.co/widget/loader.js')
         ->assertSee('<script src="/metrics.js"></script>', false);
 });
