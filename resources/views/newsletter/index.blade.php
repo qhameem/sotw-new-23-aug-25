@@ -3,8 +3,8 @@
 @section('title', 'Newsletter | Software on the Web')
 
 @section('content')
-<div class="mx-auto max-w-2xl p-4 py-10 sm:py-16">
-    <div data-newsletter-signup class="rounded-2xl bg-white p-6 sm:p-10">
+<div class="max-w-2xl pb-10">
+    <div data-newsletter-signup class="newsletter-page">
         <p class="mb-3 text-sm font-semibold uppercase tracking-wider text-primary-600">Software worth knowing</p>
         <a class="float-right text-sm underline" href="{{ route('newsletter.archive') }}">Past issues</a>
         <h1 class="site-heading-text text-3xl font-bold text-gray-900 sm:text-4xl">The best software, delivered.</h1>

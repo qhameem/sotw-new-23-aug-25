@@ -53,8 +53,8 @@
 @section('content')
     <section class="error-404-shell min-h-[calc(100vh-8.5rem)]">
         <div class="grid min-h-[calc(100vh-8.5rem)] lg:grid-cols-2">
-            <div class="flex items-center justify-center px-6 py-12 sm:px-10 sm:py-16 lg:px-14 xl:px-20">
-                <div class="w-full max-w-xl text-center lg:text-left">
+            <div class="flex items-center py-12 sm:py-16 lg:pr-12">
+                <div class="w-full max-w-xl">
                     <h1 class="text-4xl font-semibold tracking-tight text-gray-900 sm:text-5xl">
                         Page Not Found
                     </h1>

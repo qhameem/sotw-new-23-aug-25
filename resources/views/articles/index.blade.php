@@ -8,8 +8,8 @@
 @section('hide_desktop_page_header', 'true')
 
 @section('content')
-    <div class="min-h-screen bg-[#fafaf8] pb-24 pt-4 text-stone-950 md:pt-8">
-        <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+    <div class="pb-12 text-stone-950">
+        <div class="mx-auto max-w-7xl">
             <header class="border-b border-stone-200 pb-10 sm:pb-12">
                 <div class="flex items-center justify-between gap-5">
                     <h1 class="text-3xl font-semibold tracking-[-0.035em] text-stone-950 sm:text-4xl lg:text-5xl">Articles</h1>

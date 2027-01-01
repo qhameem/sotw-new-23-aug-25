@@ -18,6 +18,8 @@ class CustomPageTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole(Role::findOrCreate('admin'));
         $data = [
+            'template' => 'default',
+            'sidebar_sections' => (new CustomPage)->sidebarSections(),
             'slug' => 'startup-directories',
             'title' => 'Startup Directories',
             'body' => '**Directory list** <script>unsafe()</script> [Unsafe](javascript:alert(1))',
@@ -36,6 +38,7 @@ class CustomPageTest extends TestCase
         $this->put($edit, array_replace($data, ['is_published' => '1']))->assertSessionHasNoErrors();
         $this->get('/startup-directories')
             ->assertOk()
+            ->assertSee('weekly-wrap weekly-layout', false)
             ->assertSee('<strong>Directory list</strong>', false)
             ->assertDontSee('<script>unsafe()', false)
             ->assertDontSee('href="javascript:alert(1)"', false);
@@ -49,7 +52,13 @@ class CustomPageTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole(Role::findOrCreate('admin'));
         $product = Product::factory()->create(['slug' => 'existing-product']);
-        $data = ['title' => 'Test page', 'body' => 'Content', 'is_published' => '1'];
+        $data = [
+            'template' => 'default',
+            'sidebar_sections' => (new CustomPage)->sidebarSections(),
+            'title' => 'Test page',
+            'body' => 'Content',
+            'is_published' => '1',
+        ];
 
         $this->actingAs($admin);
         foreach (['about', 'products', $product->slug] as $slug) {
@@ -67,7 +76,9 @@ class CustomPageTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->post(route('admin.pages.store'), [
-                'slug' => 'startup-directories',
+                'template' => 'default',
+            'sidebar_sections' => (new CustomPage)->sidebarSections(),
+            'slug' => 'startup-directories',
                 'title' => 'Startup Directories',
                 'body' => 'Content',
                 'is_published' => '1',

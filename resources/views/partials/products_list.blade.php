@@ -1,5 +1,5 @@
 @php use App\Support\ProductLogo; @endphp
-<div @if(request()->routeIs('home', 'products.byWeek')) class="weekly-rows" id="weekly-results" role="region" aria-label="Products" @else class="md:space-y-2" @endif>
+<div class="weekly-rows" role="region" aria-label="Products" @if(request()->routeIs('home', 'products.byWeek')) id="weekly-results" @endif>
     @php
         $groupProductsByPublication = request()->routeIs('categories.show*', 'use-cases.show*', 'best-for.show*', 'platforms.show*', 'software-groups.show', 'software-groups.page');
         $productHeadingTag = $groupProductsByPublication || request()->routeIs('home', 'products.byWeek') ? 'h3' : 'h2';
@@ -21,7 +21,10 @@
             request()->routeIs('categories.show*', 'topics.category') => 'category_list',
             default => null,
         };
-        $changes = $weekly ? \App\Support\WeeklyDiscovery::changes(collect($finalProductList)->pluck('id')) : [];
+        $changes = $weekly ? \App\Support\WeeklyDiscovery::changes(collect($finalProductList)->pluck('id')) : collect();
+        if (!$weekly) {
+            (new Illuminate\Database\Eloquent\Collection($finalProductList))->loadMissing('categories.types');
+        }
     @endphp
 
     @if($productCountForAd > 0)
@@ -52,19 +55,10 @@
             $productLogo = ProductLogo::url($product);
             $productShowUrl = route('products.show', $product->slug);
             $isPromoted = $product->is_promoted ?? false; // Ensure $isPromoted is defined
-            $isWeeklyListing = $weekly;
-            $isCategoryPage = request()->routeIs('categories.show*', 'use-cases.show*', 'best-for.show*', 'platforms.show*', 'software-groups.show', 'software-groups.page', 'pseo.builtWith');
-            $showMomentumMeta = $isCategoryPage;
-            $facets = $isWeeklyListing ? \App\Support\WeeklyDiscovery::facets($product) : [];
-            $votesCount = max(1, (int) ($product->votes_count ?? 0));
-            $outboundClicksCount = max(0, (int) ($product->outbound_clicks_count ?? 0));
-            $impressionsCount = max(0, (int) ($product->impressions ?? 0));
-            $clicksCount = $isWeeklyListing
+            $facets = \App\Support\WeeklyDiscovery::facets($product);
+            $clicksCount = $weekly
                 ? (int) ($product->weekStats->first()?->outbound_clicks ?? 0)
-                : $outboundClicksCount + $impressionsCount;
-            $momentumLabel = $votesCount >= 4
-                ? 'Popular'
-                : (($outboundClicksCount >= 3 || $impressionsCount >= 25) ? 'Rising' : 'New');
+                : max(0, (int) ($product->outbound_clicks_count ?? 0));
             $itemNumber = null;
             if (!$isPromoted) {
                 $organicRank++;
@@ -93,139 +87,12 @@
             }
         @endphp
         @if($publishedGroup && $publishedGroup !== $lastPublishedGroup)
-            <div class="border-y border-gray-100 bg-gray-50 px-4 py-2.5">
+            <div class="border-b border-gray-100 py-2.5">
                 <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $publishedGroup }}</h2>
             </div>
             @php $lastPublishedGroup = $publishedGroup; @endphp
         @endif
-        @if($weekly)
-            @include('partials.weekly-row')
-        @else
-        <article
-            class="product-card p-4 md:p-4 flex items-start gap-3 md:gap-3 transition relative group cursor-pointer"
-            data-product-id="{{ $product->id }}"
-            data-track-impression="true"
-            data-impression-surface="{{ $impressionSurface }}"
-            itemscope itemtype="https://schema.org/SoftwareApplication" x-data="{}" @if($isPromoted)
-                @click="window.open('{{ route('products.click', ['product' => $product->slug, 'surface' => 'promoted_listing_card']) }}', '_blank')"
-            @else
-                @click="const link = $el.querySelector('[data-product-detail-link]'); if (link) { link.click(); }"
-            @endif>
-            <a href="{{ $productShowUrl }}" wire:navigate.hover data-product-detail-link @click.stop class="flex-shrink-0">
-                @if($productLogo)
-                    <img src="{{ $productLogo }}" alt="{{ $product->name }} logo"
-                        @class([
-                            'rounded-xl object-contain flex-shrink-0 bg-gray-100 md:w-12 md:h-12',
-                            'w-12 h-12',
-                        ])
-                        width="48" height="48"
-                        loading="{{ ProductLogo::loading($loopIndex) }}"
-                        fetchpriority="{{ ProductLogo::fetchPriority($loopIndex) }}"
-                        decoding="async"
-                        itemprop="image" />
-                @else
-                    <div @class([
-                        'flex rounded-xl bg-gray-100 text-gray-500 items-center justify-center flex-shrink-0 text-sm font-semibold md:w-12 md:h-12',
-                        'w-12 h-12',
-                    ])
-                        aria-label="{{ $product->name }} logo placeholder">
-                        {{ ProductLogo::initial($product) }}
-                    </div>
-                @endif
-            </a>
-            <div class="flex-1">
-                <{{ $productHeadingTag }} class="site-heading-text text-base font-semibold leading-tight flex items-center">
-                    <a href="{{ $productShowUrl }}" wire:navigate.hover @click.stop
-                        class="site-heading-text text-left hover:underline flex items-center gap-1">
-                        @if(!$isPromoted && $itemNumber)
-                            <span class="site-heading-text text-left text-base font-semibold text-black">{{ $itemNumber }}.</span>
-                        @endif
-                        <span itemprop="name" class="site-heading-text text-left">{{ $product->name }}</span>
-                    </a>
-                    @if(!$isPromoted)
-                        @include('partials.product-visit-link')
-                    @endif
-                </{{ $productHeadingTag }}>
-                <a href="{{ $productShowUrl }}" wire:navigate.hover @click.stop class="block mt-1 mb-px">
-                    <p class="site-body-text mb-0 line-clamp-2 text-[13px]" itemprop="description">
-                        {{ $product->tagline }}
-                    </p>
-                </a>
-
-                <div class="flex flex-wrap gap-2 items-center">
-                    @if($isPromoted)
-                        <span class="inline-flex items-center bg-gray-100 text-gray-800 rounded text-xs">
-                            <span class="px-2 py-1 font-semibold">Promoted</span>
-                        </span>
-                    @endif
-                    @if($showProductEngagement && $showMomentumMeta && !$isPromoted)
-                        <span @class([
-                            'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]',
-                            'bg-slate-100 text-slate-500' => $momentumLabel === 'Rising',
-                            'bg-slate-100 text-slate-600' => $momentumLabel !== 'Rising',
-                        ])>
-                            {{ $momentumLabel }}
-                        </span>
-                    @endif
-                    <meta itemprop="applicationCategory"
-                        content="{{ $product->application_category ?? 'BusinessApplication' }}" />
-                    <meta itemprop="operatingSystem" content="{{ $product->operating_system ?? 'Web' }}" />
-
-                    @if($showMomentumMeta && !$isPromoted && $clicksCount > 0)
-                        <div class="flex flex-shrink-0 items-center text-gray-600 text-xs mr-2">
-                            <span class="font-medium">{{ number_format($clicksCount) }} {{ \Illuminate\Support\Str::plural('click', $clicksCount) }}</span>
-                        </div>
-                    @endif
-
-                    @if ($publicationDate)
-                        <time datetime="{{ $publicationDate->toDateString() }}" class="text-xs text-gray-600">{{ $publicationDate->format('M j, Y') }}</time>
-                    @endif
-
-                    <x-product-category-tags :categories="$product->categories" :withCounts="true" :hideOnMobile="!$isWeeklyListing" />
-                </div>
-
-                <!-- <div class="text-xs text-gray-600  mt-1" itemprop="brand" itemscope itemtype="https://schema.org/Organization">
-                                                    By: <span itemprop="name">{{ $product->user->name ?? 'Unknown Contributor' }}</span>
-                                                </div> -->
-
-                <div class="site-body-text text-xs text-gray-600 mt-1" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-                    <meta itemprop="priceCurrency" content="USD" />
-                    <link itemprop="availability" href="https://schema.org/InStock" />
-                    @if(isset($product->price) && is_numeric($product->price) && $product->price > 0)
-                        <meta itemprop="price" content="{{ number_format($product->price, 2, '.', '') }}" />
-                        Price: <span>Paid</span>
-                    @elseif(isset($product->pricing_type) && strtolower($product->pricing_type ?? '') === 'free')
-                        Price: <span itemprop="price" content="0.00">Free</span>
-                    @else
-
-                        <meta itemprop="price" content="0.00" />
-                    @endif
-                </div>
-
-                <div class="site-body-text text-xs text-gray-600 mt-1" itemprop="aggregateRating" itemscope
-                    itemtype="https://schema.org/AggregateRating">
-                    <meta itemprop="worstRating" content="1">
-                    <meta itemprop="bestRating" content="5">
-                    @if(isset($product->average_rating) && is_numeric($product->average_rating) && $product->average_rating > 0)
-                        <meta itemprop="ratingValue" content="{{ number_format($product->average_rating, 1) }}">
-                        <meta itemprop="ratingCount" content="{{ $product->votes_count > 0 ? $product->votes_count : 1 }}">
-                    @else
-                        <meta itemprop="ratingValue" content="5">
-                        <meta itemprop="ratingCount" content="1">
-                    @endif
-                </div>
-            </div>
-
-            @if($showProductEngagement)
-                <div class="flex items-center gap-2">
-                    @include('partials.product-upvote-button', [
-                        'product' => $product,
-                        'preferMomentumLabels' => $showMomentumMeta,
-                    ])
-                </div>
-            @endif
-        </article>
-        @endif
+        @include('partials.weekly-row')
 
         @if($signupPlacement && $itemNumber === $schemaPositionOffset + 5)
             @include('partials._newsletter-signup-form', ['placement' => $signupPlacement])

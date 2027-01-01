@@ -5,7 +5,7 @@
 @section('content')
 @section('header-title', 'Legal Information')
 
-<div class="p-4">
+<div>
     <div class="prose max-w-none">
         <!-- Content Index -->
         <div class="mb-10 p-6 bg-gray-100 rounded-md">

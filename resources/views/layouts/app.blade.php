@@ -364,9 +364,9 @@
     @elseif($blankPageTemplate ?? false)
         @include('partials.directory-header')
         <div class="flex min-h-screen flex-col">
-            <main class="weekly-wrap min-w-0 flex-1 pb-12 pt-6">
-                @yield('content')
-            </main>
+            <x-directory-grid :sidebar="false" class="flex-1">
+                <main>@yield('content')</main>
+            </x-directory-grid>
             <x-footer />
         </div>
     @else

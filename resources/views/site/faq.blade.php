@@ -6,7 +6,7 @@
 @section('content')
 @section('header-title', 'Frequently Asked Questions (FAQ)')
 
-<div class="p-4">
+<div>
     <div class="prose max-w-none">
         <section class="mb-10">
             <h2 class="text-2xl font-semibold text-gray-800 mb-3">About Software on the Web</h2>

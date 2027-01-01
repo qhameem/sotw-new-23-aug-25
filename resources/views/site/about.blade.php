@@ -4,7 +4,7 @@
 
 @section('title', 'About Us | Software on the Web')
 @section('content')
-<div class="p-4">
+<div>
     <div class="prose max-w-none">
         <section class="mb-10">
             <h1 class="site-heading-text text-4xl md:text-5xl font-bold text-gray-900 text-left mb-4">About Us</h1>

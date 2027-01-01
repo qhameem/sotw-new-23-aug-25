@@ -1,8 +1,4 @@
-@extends('layouts.app', [
-    'mainContentMaxWidth' => 'max-w-4xl',
-    'containerMaxWidth' => 'max-w-[96rem]',
-    'headerPadding' => 'px-4 md:px-0',
-])
+@extends('layouts.app')
 
 @section('title', 'All products | '.config('app.name'))
 @section('header-title', 'All products')

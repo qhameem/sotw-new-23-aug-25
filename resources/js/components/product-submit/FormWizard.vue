@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-white text-gray-900 font-sans pb-20">
     <!-- Main Content Area -->
-    <div class="mx-auto w-full max-w-[720px] px-4 pt-6 md:pt-8">
+    <div class="w-full max-w-[720px] pt-6 md:pt-8" :class="{ 'mx-auto px-4': isEditMode || showAdminSandboxControls }">
       
       <transition name="fade-slide" mode="out-in">
         <!-- Landing View -->

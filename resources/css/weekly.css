@@ -105,7 +105,7 @@
 }
 
 :root { --weekly-line:rgb(0 0 0 / 8%) }
-:where(.weekly-page, .weekly-header:not(.weekly-page *), .weekly-panel:not(.weekly-page *)) {
+:where(.weekly-page, .weekly-layout:not(.weekly-page *), .weekly-header:not(.weekly-page *), .weekly-panel:not(.weekly-page *)) {
     --surface:#fff;
     --ink:#1a1a1a;
     --secondary:#5f5f5c;
@@ -119,7 +119,7 @@
 .weekly-page :focus-visible { outline:2px solid currentColor; outline-offset:2px }
 .weekly-page button { cursor:pointer }
 .weekly-page button:disabled { cursor:default; opacity:.45 }
-:is(.weekly-page,.weekly-header,.weekly-panel) :is(.weekly-countdown,time,kbd,.week-picker,.weekly-chips span:last-child,.weekly-rank,.weekly-clicks,.weekly-change,.weekly-info small,.weekly-stats b,.weekly-stats strong,.weekly-launch strong,.weekly-launch p:not(.weekly-check),.weekly-bottom div) {
+:is(.weekly-page,.weekly-header,.weekly-panel,.weekly-rows) :is(.weekly-countdown,time,kbd,.week-picker,.weekly-chips span:last-child,.weekly-rank,.weekly-clicks,.weekly-change,.weekly-info small,.weekly-stats b,.weekly-stats strong,.weekly-launch strong,.weekly-launch p:not(.weekly-check),.weekly-bottom div) {
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
     font-variant-numeric:tabular-nums;
 }
@@ -140,20 +140,18 @@
 .weekly-submit { border:0; border-radius:8px; box-shadow:none; font-size:13px; background:#e5352b; color:white; min-height:34px; padding:6px 14px; transform:none }
 .weekly-submit:hover { filter:brightness(.9) }
 .weekly-mobile,.weekly-bottom,.weekly-row[hidden] { display:none }
-.weekly-layout { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:24px; padding-block:22px 48px }
+.weekly-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; padding-block:22px 48px; font-size:14px; color:var(--ink) }
 @media (min-width:1024px) {
-    [data-weekly-feed] .weekly-layout { grid-template-columns:minmax(0,1fr) 320px; gap:40px }
-}
-@media (max-width:1023px) {
-    [data-weekly-feed] .weekly-layout { grid-template-columns:minmax(0,1fr) }
+    .weekly-layout:not(.directory-single) { grid-template-columns:minmax(0,1fr) 320px; gap:40px }
 }
 @media (max-width:640px) {
     .weekly-wrap { width:calc(100% - 32px) }
     .weekly-intro { padding-block:16px }
 }
-.weekly-layout main,.weekly-layout aside { min-width:0 }
+.weekly-layout > main,.weekly-layout > aside { min-width:0 }
 .weekly-title { flex-wrap:wrap; gap:6px 12px; font-size:12px; color:var(--secondary) }
-.weekly-title h1 { flex-basis:100%; font-size:24px; line-height:1.25; letter-spacing:-.035em; color:var(--ink) }
+.weekly-title h1 { flex-basis:100% }
+.weekly-layout > main h1:not([data-page-style-key]) { font-weight:600; font-size:24px; line-height:1.25; letter-spacing:-.035em; color:var(--ink) }
 .weekly-countdown {
     display:inline-flex;
     align-items:center;
@@ -214,9 +212,12 @@
 .weekly-rows { display:flex; flex-direction:column; container-type:inline-size }
 .weekly-row { --logo-size:46px; display:grid; grid-template-columns:24px var(--logo-size) minmax(0,1fr) clamp(86px,10vw,110px) 90px 48px 30px; gap:12px; align-items:center; padding:0 10px; border-bottom:1px solid var(--weekly-line) }
 .weekly-clicks { text-align:right }
+.directory-vote button { position:relative; flex-direction:row; gap:4px; width:auto; height:28px; margin-top:4px; padding:0 6px; border-radius:6px }
+.directory-vote button span { margin-top:0 }
+.directory-vote button svg { width:14px; height:14px }
 .weekly-row { position:relative; min-height:76px; padding-block:14px }
 .weekly-row:is(:hover,:focus-within) { box-shadow:inset 0 0 0 100px var(--hover) }
-.weekly-row:is(:hover,:focus-within) h3 a { text-decoration:underline }
+.weekly-row:is(:hover,:focus-within) :is(h2,h3) a { text-decoration:underline }
 .weekly-rank { display:flex; align-items:center; justify-content:flex-end; gap:6px; color:#737373; font-size:13px }
 .weekly-page[data-theme="dark"] .weekly-rank { color:var(--secondary) }
 .weekly-row[data-rank="1"] { --rank-dot:#d9a726 }
@@ -230,13 +231,13 @@
     background:var(--rank-dot);
 }
 .weekly-logo { display:grid; place-items:center; width:var(--logo-size); height:var(--logo-size); border:1px solid var(--weekly-line); border-radius:10px; object-fit:contain; background:var(--surface); font-weight:600 }
-.weekly-info h3 { display:flex; gap:8px; align-items:baseline; font-size:14px; font-weight:600 }
-.weekly-info h3 a::after { content:""; position:absolute; inset:0 }
-.weekly-info h3 a:focus-visible::after { outline:2px solid currentColor; outline-offset:-2px }
+.weekly-info :is(h2,h3) { display:flex; gap:8px; align-items:baseline; font-size:14px; font-weight:600 }
+.weekly-info :is(h2,h3) a::after { content:""; position:absolute; inset:0 }
+.weekly-info :is(h2,h3) a:focus-visible::after { outline:2px solid currentColor; outline-offset:-2px }
 .weekly-info p { overflow-wrap:anywhere; line-height:1.4 }
-.weekly-info h3 a,.weekly-info small,.weekly-category { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.weekly-info :is(h2,h3) a,.weekly-info small,.weekly-category { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 .weekly-info small { font-size:11px; color:var(--secondary); font-weight:400 }
-.weekly-info h3 small { max-width:40%; flex-shrink:0 }
+.weekly-info :is(h2,h3) small { max-width:40%; flex-shrink:0 }
 .weekly-info p,.weekly-category { color:var(--secondary); font-size:13px }
 .weekly-category,.weekly-price,.weekly-clicks { font-size:12px }
 .weekly-price { color:var(--secondary); overflow-wrap:anywhere }
@@ -249,7 +250,7 @@
 .weekly-change.negative { color:var(--down) }
 .weekly-clicks .weekly-change { display:none }
 .weekly-row:is(:hover,:focus-within) .weekly-change { display:block }
-.weekly-layout aside { display:flex; flex-direction:column; gap:14px }
+.weekly-layout > aside { display:flex; flex-direction:column; gap:14px }
 .weekly-panel,.weekly-extras > div:not(.weekly-partners),.weekly-partners:has(h3) { padding:16px; border:1px solid var(--weekly-line); border-radius:12px; background:var(--surface); font-size:13px }
 .weekly-panel h2 { font-size:14px; line-height:1.4; font-weight:600; margin-bottom:8px; color:var(--ink) }
 .weekly-panel p,.weekly-stats { color:var(--secondary); font-size:12px }
@@ -314,8 +315,8 @@
 .weekly-about summary { cursor:pointer }
 .weekly-about section { background:none; padding:0; border:0 }
 .weekly-page [role=menu] { --color-site-body-text:#475569; --color-site-text:#1a1a1a }
-.weekly-info h3 small { color:var(--secondary)!important }
-.weekly-info h3 a { min-width:0 }
+.weekly-info :is(h2,h3) small { color:var(--secondary)!important }
+.weekly-info :is(h2,h3) a { min-width:0 }
 .weekly-layout .weekly-info { min-width:0 }
 .weekly-layout .weekly-row .weekly-actions { pointer-events:none }
 .weekly-actions > * { pointer-events:auto }
@@ -335,13 +336,13 @@
 .weekly-page[data-theme="dark"] .weekly-partners :is(.text-gray-900,.text-gray-800) { color:var(--ink) }
 @media (max-width:900px) {
     .weekly-page { padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
-    .weekly-layout { grid-template-columns:minmax(0,1fr); gap:20px; padding-block:16px 28px }
+    .weekly-layout { padding-block:16px 28px }
     .weekly-header .weekly-wrap { height:52px; gap:10px }
     .weekly-header nav,.weekly-header .weekly-submit,.weekly-search :is(span,kbd),.weekly-category,.weekly-actions,.weekly-price,.weekly-page .weekly-launch:not(:has(.weekly-rankings)) { display:none }
     .weekly-header nav.is-open { display:grid; font-size:14px; position:absolute; inset:100% 0 auto; margin:0; padding:16px 20px; background:var(--surface); border-bottom:1px solid var(--edge); max-height:70vh; overflow:auto }
     .weekly-header .weekly-search,.weekly-header button.weekly-mobile { width:34px; height:34px; display:grid; place-items:center; padding:0 }
     .weekly-mobile,.weekly-clicks .weekly-change { display:block }
-    .weekly-title h1 { font-size:20px }
+    .weekly-layout > main h1:not([data-page-style-key]) { font-size:20px }
     .weekly-chips { scrollbar-width:none }
     .weekly-chips .weekly-more { display:none }
     .weekly-row { --logo-size:40px; grid-template-columns:22px var(--logo-size) minmax(0,1fr) 44px; gap:10px; padding:14px 0 }
@@ -352,7 +353,7 @@
     .weekly-bottom .weekly-submit { font-size:12px; padding:8px 10px }
 }
 @media (max-width:480px) {
-    .weekly-title h1 { font-size:19px }
+    .weekly-layout > main h1:not([data-page-style-key]) { font-size:19px }
     .week-picker .week-arrow { display:none }
     .week-picker .week-trigger { font-size:11px; padding:0; gap:2px }
     .weekly-title { font-size:11px }
@@ -404,7 +405,7 @@
 
 .weekly-subscribe { font-size:13px; font-weight:600; color:var(--ink); padding-block:10px }
 .weekly-subscribe:hover { text-decoration:underline }
-[data-newsletter-signup],
+[data-newsletter-signup]:not(.newsletter-page),
 [data-newsletter-signup] input[type=email] { border:1px solid var(--weekly-line); box-shadow:none }
 [data-newsletter-signup] input[type=email]:focus { outline:2px solid var(--ink, #145d30); outline-offset:2px }
 [data-newsletter-signup] :is(input[type=email], button[type=submit]) { box-sizing:border-box; height:2.75rem }

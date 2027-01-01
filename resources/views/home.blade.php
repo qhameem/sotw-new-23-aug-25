@@ -1,4 +1,4 @@
-@extends('layouts.app', ['mainPadding' => request()->routeIs('home', 'products.byWeek') ? 'px-0 lg:px-4' : 'px-4 sm:px-6 lg:px-8', 'mainContentMaxWidth' => 'max-w-4xl', 'containerMaxWidth' => 'max-w-[96rem]', 'headerPadding' => 'px-4 md:pt-4'])
+@extends('layouts.app')
 
 @php
     $isWeeklyListing = request()->routeIs('home', 'products.byWeek');
@@ -97,30 +97,6 @@
 @endif
 
 @section('content')
-    @if(request()->routeIs(...$taxonomyRoutes))
-    <div class="flex items-center gap-3 border-b border-gray-100 px-4 py-3 xl:hidden" x-data="{ filtersOpen: false }">
-        <button type="button" @click="filtersOpen = true"
-            class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-sm">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5h18M6 12h12M10 19h4" />
-            </svg>
-            Browse
-        </button>
-
-        <template x-teleport="body">
-            <div x-show="filtersOpen" x-cloak class="fixed inset-0 z-[100] bg-slate-950/40" @click.self="filtersOpen = false" @keydown.escape.window="filtersOpen = false">
-                <div class="absolute inset-y-0 left-0 w-[min(22rem,90vw)] overflow-y-auto bg-white p-5 shadow-2xl">
-                    <div class="mb-5 flex items-center justify-between">
-                        <span class="text-base font-semibold text-gray-900">Browse software</span>
-                        <button type="button" @click="filtersOpen = false" class="rounded-md p-2 text-gray-500 hover:bg-gray-100" aria-label="Close filters">&#10005;</button>
-                    </div>
-                    @include('products.partials._browse')
-                </div>
-            </div>
-        </template>
-    </div>
-    @endif
-
     <div class="flex-shrink-0 z-10 relative" style="background-color: var(--color-body-bg, #ffffff);">
     @guest
         @if(request()->routeIs('products.byMonth', 'products.byYear'))
@@ -158,7 +134,7 @@
         @php
             $breadcrumbItems = [['label' => 'Home', 'link' => route('home')], ...$categoryBreadcrumbs];
         @endphp
-        <header class="px-4 pb-4 pt-6">
+        <header class="pb-4">
             <x-category-breadcrumbs :items="$categoryBreadcrumbs" />
             <h1 class="text-xl font-semibold text-gray-950">{{ $title }}</h1>
             <p class="mt-3 text-sm text-gray-800">{{ $pageIntro }}</p>
@@ -209,7 +185,7 @@
             @endif
 
             @if(!empty($isCategoryPage) && ($lastPage ?? 1) > 1)
-                <nav class="flex items-center justify-between border-t border-gray-100 px-4 py-6 text-sm" aria-label="Product pages">
+                <nav class="flex items-center justify-between border-t border-gray-100 py-6 text-sm" aria-label="Product pages">
                     @if(!empty($categoryPagination['previous_url']))
                         <a href="{{ $categoryPagination['previous_url'] }}" wire:navigate.hover class="font-semibold text-primary-600 hover:text-primary-700">&larr; Previous</a>
                     @else

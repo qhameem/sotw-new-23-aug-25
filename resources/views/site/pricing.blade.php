@@ -41,7 +41,7 @@
         ];
     @endphp
 
-    <header class="pb-7 pt-4 text-center sm:pb-10 sm:pt-8">
+    <header class="pb-7 sm:pb-10">
         <h1 class="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl lg:text-5xl">Launch your product. <span class="inline-block !text-primary-600">Get discovered.</span></h1>
         <p class="mt-3 text-gray-700 sm:text-lg">Launch free with a website badge or pay {{ $premiumPrice }} once. No subscriptions.</p>
     </header>

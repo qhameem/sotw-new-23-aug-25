@@ -35,7 +35,7 @@
     </script>
 
     <div class="relative z-10 flex-shrink-0" style="background-color: var(--color-body-bg, #ffffff);">
-        <div class="px-4 pb-4 pt-4 md:pt-2 lg:pt-0">
+        <div class="pb-4">
             <p class="text-sm text-gray-800">
                 Browse {{ $products->count() }} products built with {{ $techstack->name }}, ranked by community activity.
             </p>

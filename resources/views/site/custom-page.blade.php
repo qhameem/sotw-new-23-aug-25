@@ -23,7 +23,7 @@
     @if(auth()->user()?->hasRole('admin'))
         @include('site.partials.text-style-editor')
     @endif
-    <article @class(['prose max-w-none', 'p-4' => !($blankPageTemplate ?? false)])>
+    <article class="prose max-w-none">
         @if($useDirectoryBreadcrumb)
             <nav class="directory-breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('home') }}">Home</a>

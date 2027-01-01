@@ -120,8 +120,7 @@
     </script>
 
     <div class="rounded-lg pb-10 pt-2 md:pb-14" style="background-color: var(--color-body-bg, #ffffff);">
-        <header class="relative mb-8 overflow-hidden rounded-2xl border border-gray-200 bg-white px-5 py-7 shadow-sm sm:px-8 sm:py-9">
-            <div class="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary-400 via-primary-600 to-primary-400"></div>
+        <header class="mb-6 border-b border-gray-100 pb-5">
             <div class="relative">
                 <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-primary-100 bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">
                     <span>Alternatives guide</span>

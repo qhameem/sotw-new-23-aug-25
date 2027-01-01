@@ -6,39 +6,16 @@
 
     <!-- Body Container (Middle + Right Columns) -->
     <div class="flex-1 flex flex-col md:flex-row min-h-0 w-full relative z-0">
-        <div
-            @class([
-                'flex flex-col lg:flex-row flex-1 min-w-0',
-                'weekly-wrap' => !$distractionFree && !$containerMaxWidth,
-                'w-full mx-auto' => $distractionFree || $containerMaxWidth,
-                'gap-6 lg:gap-10' => !$distractionFree,
-                'md:overflow-visible' => !$lockHeight || request()->routeIs('products.show'),
-                'md:overflow-hidden' => $lockHeight && !request()->routeIs('products.show'),
-                $containerMaxWidth,
-            ])
-        >
-            @if (isset($left_sidebar_content) && trim($left_sidebar_content))
-                <aside @class([
-                    'hidden xl:block xl:w-64 flex-shrink-0 order-1 min-h-0 border-r border-gray-100',
-                    'site-header-padding' => $lockHeight,
-                ])
-                    aria-label="Product filters">
-                    <div @class([
-                        'site-header-sticky p-5 min-h-0 sticky',
-                    ])>
-                        {!! $left_sidebar_content !!}
-                    </div>
-                </aside>
-            @endif
-
+        @php($directory = !$distractionFree && !$lockHeight && !request()->routeIs('admin.*'))
+        <x-directory-grid :enabled="$directory" :sidebar="!$hideSidebar"
+            :class="$directory ? 'min-w-0' : 'flex flex-col lg:flex-row flex-1 min-w-0 w-full mx-auto '.$containerMaxWidth">
             <!-- Main Content -->
             <main
                 @class([
                     'flex-1 w-full min-w-0 order-1 md:order-2 min-h-0',
                     'site-header-padding' => !$distractionFree && $lockHeight,
-                    'pt-4 lg:pt-[22px]' => !$distractionFree && !$lockHeight,
-                    $mainPadding,
-                    $mainContentMaxWidth,
+                    $mainPadding => !$directory,
+                    $mainContentMaxWidth => !$directory,
                     'md:flex md:flex-col md:h-full' => $lockHeight,
                     'md:overflow-hidden' => $lockHeight && !request()->routeIs('home', 'products.byWeek', 'products.byDate', 'categories.show*', 'use-cases.show*', 'best-for.show*', 'platforms.show*', 'products.search')
                 ])
@@ -48,7 +25,7 @@
             >
                 <div @class(['flex-shrink-0', 'md:hidden' => $mobilePageHeaderOnly])>
                     @unless($hideDesktopPageHeader ?? false)
-                        <x-page-header :padding="$headerPadding" :hide-desktop="$mobilePageHeaderOnly">
+                        <x-page-header :padding="$directory ? '' : $headerPadding" :hide-desktop="$mobilePageHeaderOnly">
                             @if (isset($before_title))
                                 <x-slot:before_title>
                                     {!! $before_title !!}
@@ -78,6 +55,12 @@
                     'md:overflow-hidden' => $lockHeight && !request()->routeIs('home', 'products.byWeek', 'products.byDate', 'categories.show*', 'use-cases.show*', 'best-for.show*', 'platforms.show*', 'products.search'),
                     'md:overflow-y-auto overscroll-contain scrollbar-hide' => $lockHeight && request()->routeIs('home', 'products.byWeek', 'products.byDate', 'categories.show*', 'use-cases.show*', 'best-for.show*', 'platforms.show*', 'products.search')
                 ])>
+                    @if(isset($left_sidebar_content) && trim($left_sidebar_content))
+                        <details class="mb-4 border-b border-gray-100 pb-3">
+                            <summary class="w-fit cursor-pointer text-sm font-medium">Browse software</summary>
+                            <div class="mt-3 max-h-80 overflow-y-auto">{{ $left_sidebar_content }}</div>
+                        </details>
+                    @endif
                     {{ $slot }}
 
                     @if($lockHeight && !$distractionFree)
@@ -93,10 +76,9 @@
             <!-- Right Sidebar -->
             @unless($hideSidebar)
                 <aside aria-label="Related information" @class([
-                    'w-full lg:w-80 flex-shrink-0 order-2 md:order-3 h-auto min-h-0',
-                    'mx-auto max-w-[calc(100%-2rem)] lg:mx-0 lg:max-w-none' => (bool) $containerMaxWidth,
+                    'w-full min-w-0 flex-shrink-0 order-2 md:order-3 h-auto min-h-0',
+                    'lg:w-80' => !$directory,
                     'site-header-padding' => $lockHeight,
-                    'pt-4 lg:pt-[22px]' => !$lockHeight,
                     'md:flex md:flex-col md:h-full' => $lockHeight,
                 ])>
                     <div @class([
@@ -140,7 +122,7 @@
                     </div>
                 </aside>
             @endunless
-        </div>
+        </x-directory-grid>
     </div>
 
     <!-- Footer Container (Outside Body) -->

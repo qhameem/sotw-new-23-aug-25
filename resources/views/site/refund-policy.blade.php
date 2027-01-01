@@ -5,9 +5,9 @@
 @section('header-title', 'Refund & Cancellation Policy')
 
 @section('content')
-<div class="p-4">
+<div>
     <article class="prose max-w-none">
-        <h1>Refund &amp; Cancellation Policy</h1>
+
         <p>Effective and last updated: October 20, 2026.</p>
 
         <h2>What this covers</h2>

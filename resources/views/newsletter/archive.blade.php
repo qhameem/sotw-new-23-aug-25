@@ -1,7 +1,7 @@
 @extends('layouts.app', ['blankPageTemplate' => true])
 @section('title','Weekly newsletter archive')
 @section('content')
-<div class="mx-auto max-w-5xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Software on the Web Weekly</h1>
     <div class="grid gap-6 md:grid-cols-3">
         <aside class="md:col-start-3 md:row-start-1">

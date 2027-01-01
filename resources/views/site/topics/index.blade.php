@@ -42,13 +42,11 @@
         {!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}
     </script>
 
-    <div class="space-y-12 p-4">
-        <section class="overflow-hidden rounded-xl border border-gray-200 bg-gradient-to-br from-slate-50 via-white to-slate-100">
-            <div class="px-6 py-8 sm:px-8">
-                <p class="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-gray-400">Category Directory</p>
-                <h1 class="mt-3 text-3xl font-semibold tracking-tight text-gray-900">Browse categories by user goal</h1>
-                <p class="mt-4 max-w-3xl text-sm leading-7 text-gray-600">Skip the endless dropdown. Start with a parent group, then jump into the exact sub-category you need. Every category is also available in an alphabetical directory below.</p>
-                <div class="mt-6 flex flex-wrap gap-3">
+    <div class="space-y-8">
+        <section class="border-b border-gray-100 pb-5">
+            <div>
+                <h2 class="text-base font-semibold">Browse categories by user goal</h2>
+                <div class="mt-3 flex flex-wrap gap-2">
                     @foreach ($supercategories as $group)
                         <a href="#{{ $group['key'] }}"
                             class="inline-flex items-center rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-gray-300 hover:text-gray-900">
@@ -68,7 +66,7 @@
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <p class="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-gray-400">{{ $group['eyebrow'] }}</p>
-                        <h2 class="mt-2 text-2xl font-semibold text-gray-900">{{ $group['label'] }}</h2>
+                        <h2 class="mt-2 text-lg font-semibold text-gray-900">{{ $group['label'] }}</h2>
                         <p class="mt-2 max-w-3xl text-sm leading-7 text-gray-600">{{ $group['description'] }}</p>
                     </div>
                     <div class="text-sm font-medium text-gray-500">
@@ -107,7 +105,7 @@
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p class="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-gray-400">Alphabetical Directory</p>
-                    <h2 class="mt-2 text-2xl font-semibold text-gray-900">View All Categories</h2>
+                    <h2 class="mt-2 text-lg font-semibold text-gray-900">View All Categories</h2>
                     <p class="mt-2 max-w-3xl text-sm leading-7 text-gray-600">This list includes every category in the system, including software categories, pricing models, and best-for tags.</p>
                 </div>
                 <div class="text-sm font-medium text-gray-500">

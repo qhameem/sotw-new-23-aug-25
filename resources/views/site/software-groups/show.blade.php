@@ -1,8 +1,4 @@
-@extends('layouts.app', [
-    'mainContentMaxWidth' => 'max-w-4xl',
-    'containerMaxWidth' => 'max-w-[96rem]',
-    'headerPadding' => 'px-4 md:pt-4',
-])
+@extends('layouts.app')
 
 @section('title', $broadCategory['label'].' Software & Tools'.($currentPage > 1 ? ' - Page '.$currentPage : '').' | Software on the Web')
 @section('meta_description', $broadCategory['description'].' Compare curated products, then narrow the list by subcategory.'.($currentPage > 1 ? ' Page '.$currentPage.'.' : ''))
@@ -35,7 +31,7 @@
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}
     </script>
 
-    <header class="border-b border-gray-100 px-4 pb-5 pt-6">
+    <header class="border-b border-gray-100 pb-5">
         <x-category-breadcrumbs :items="[
             ['label' => 'Categories', 'link' => route('categories.index')],
             ['label' => $broadCategory['label']],
@@ -79,7 +75,7 @@
     <x-research-links :products="$regularProducts->items()" :heading="$broadCategory['label'].' alternatives and comparisons'" />
 
     @if($lastPage > 1)
-        <nav class="flex items-center justify-between border-t border-gray-100 px-4 py-6 text-sm" aria-label="Product pages">
+        <nav class="flex items-center justify-between border-t border-gray-100 py-6 text-sm" aria-label="Product pages">
             @if($currentPage > 1)
                 <a href="{{ $currentPage === 2 ? route('software-groups.show', ['group' => $broadCategory['key']]) : route('software-groups.page', ['group' => $broadCategory['key'], 'page' => $currentPage - 1]) }}" wire:navigate.hover class="font-semibold text-primary-600 hover:text-primary-700">← Previous</a>
             @else

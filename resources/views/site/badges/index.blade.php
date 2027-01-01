@@ -9,7 +9,7 @@
     $defaultSnippet = $embedData['snippet'];
 @endphp
 
-<div class="mx-auto max-w-3xl min-w-0 py-10">
+<div class="max-w-3xl min-w-0 pb-10">
     <div class="max-w-3xl">
         <h1 class="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">How to add your Software on the Web badge</h1>
         <p class="mt-4 text-base leading-7 text-gray-600">

@@ -63,9 +63,9 @@
 @section('content')
     <script type="application/ld+json">{!! json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 
-    <div class="min-h-screen bg-[#fafaf8] pb-24 pt-4 text-stone-950 md:pt-8">
+    <div class="pb-12 text-stone-950">
         @if($isPreview ?? false)
-            <div class="mx-auto mb-8 max-w-5xl px-5 sm:px-8">
+            <div class="mx-auto mb-8 max-w-6xl">
                 <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                     Preview mode. Search engines cannot index this page.
                 </div>
@@ -73,7 +73,7 @@
         @endif
 
         <article>
-            <header class="mx-auto max-w-5xl px-5 sm:px-8">
+            <header class="mx-auto max-w-6xl">
                 <nav class="flex flex-wrap items-center gap-2 text-sm text-stone-500" aria-label="Breadcrumb">
                     <a href="{{ route('articles.index') }}" class="transition hover:text-stone-950">Articles</a>
                     @if($primaryCategory)
@@ -109,14 +109,14 @@
             </header>
 
             @if($imageUrl)
-                <figure class="mx-auto mt-12 max-w-6xl px-5 sm:px-8">
+                <figure class="mx-auto mt-12 max-w-6xl">
                     <div class="aspect-[16/9] overflow-hidden rounded-2xl bg-stone-100">
                         <img src="{{ $imageUrl }}" alt="{{ $post->title }}" class="h-full w-full object-cover">
                     </div>
                 </figure>
             @endif
 
-            <div class="mx-auto mt-12 grid max-w-6xl gap-12 px-5 sm:px-8 lg:grid-cols-[13rem_minmax(0,48rem)] lg:justify-center lg:gap-16">
+            <div class="mx-auto mt-12 grid max-w-6xl gap-12 lg:grid-cols-[13rem_minmax(0,48rem)] lg:justify-center lg:gap-16">
                 <aside class="hidden lg:block">
                     <div class="sticky top-24 border-l border-stone-200 pl-5">
                         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">On this page</p>
@@ -167,7 +167,7 @@
         @include('partials._newsletter-signup-form', ['placement' => 'article_end'])
 
         @if($relatedArticles->isNotEmpty())
-            <section class="mx-auto mt-20 max-w-7xl border-t border-stone-200 px-5 pt-12 sm:px-8 lg:px-12" aria-labelledby="related-articles-heading">
+            <section class="mx-auto mt-20 max-w-7xl border-t border-stone-200 pt-12" aria-labelledby="related-articles-heading">
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">Continue reading</p>
                 <h2 id="related-articles-heading" class="mt-2 text-2xl font-semibold tracking-tight text-stone-950 sm:text-3xl">Related articles</h2>
                 <div class="mt-8 grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">

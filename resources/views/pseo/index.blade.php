@@ -9,9 +9,9 @@
 @endsection
 
 @section('content')
-    <div class="px-4 py-8 sm:px-6">
+    <div class="pb-8">
         <x-breadcrumbs :items="[['label' => 'Software alternatives']]" />
-        <header class="my-8">
+        <header class="mt-3 mb-6">
             <h1 class="text-3xl font-bold tracking-tight text-gray-950">Software alternatives and comparisons</h1>
             <p class="mt-3 max-w-3xl text-gray-600">Find alternatives to the tools you know. Compare relevant products by features, audience, pricing, and workflow.</p>
             <p class="mt-2 max-w-3xl text-sm text-gray-500">Guides appear when relevant matches are available. Recommendations use editorial selections and shared product categories; unrelated comparisons are excluded.</p>

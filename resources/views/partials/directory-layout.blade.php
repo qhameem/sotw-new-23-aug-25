@@ -12,7 +12,7 @@
             <a href="{{ route('pricing') }}#launch-steps">How it works <span aria-hidden="true">→</span></a>
         </div>
     @endif
-    <div class="weekly-wrap weekly-layout">
+    <x-directory-grid>
         <main>@yield('content')</main>
         <aside aria-label="Related information">
             @if($isProductDetail)
@@ -63,7 +63,7 @@
                 @endguest
             @endif
         </aside>
-    </div>
+    </x-directory-grid>
     <button type="button" class="weekly-theme" x-cloak @click="dark = !dark"
         x-text="dark ? 'Switch to light mode' : 'Switch to dark mode'"></button>
     <x-footer />
