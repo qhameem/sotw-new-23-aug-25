@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Product;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -35,10 +36,28 @@ final class WeeklyDiscovery
         return $facets;
     }
 
-    public static function trending(): Collection
+    public static function lastWeekTopThree(): Collection
     {
-        return Cache::remember('homepage.trending.three.'.today()->toDateString(), 300,
-            fn () => self::leaders(3)->take(3));
+        $end = today()->startOfWeek(Carbon::MONDAY);
+        $start = $end->copy()->subWeek()->toDateString();
+
+        return Cache::remember('homepage.last-week.top-three.'.$start, 300, function () use ($start, $end) {
+            $totals = DB::table('product_daily_clicks')
+                ->selectRaw('product_id, SUM(clicks) as weekly_clicks')
+                ->where('click_date', '>=', $start)
+                ->where('click_date', '<', $end->toDateString())
+                ->groupBy('product_id');
+
+            return Product::query()
+                ->approvedAndPublished()
+                ->where('is_promoted', false)
+                ->joinSub($totals, 'totals', 'totals.product_id', '=', 'products.id')
+                ->where('totals.weekly_clicks', '>', 0)
+                ->orderByDesc('totals.weekly_clicks')
+                ->orderByDesc('products.id')
+                ->limit(3)
+                ->get(['products.*', 'totals.weekly_clicks']);
+        });
     }
 
     public static function changes(Collection $ids): Collection

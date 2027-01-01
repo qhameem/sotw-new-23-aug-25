@@ -300,7 +300,10 @@
 .weekly-launch .weekly-submit { width:100% }
 .weekly-check { margin-top:10px }
 .weekly-check a { color:var(--ink); text-decoration:underline; text-underline-offset:3px }
-.weekly-leader { justify-content:space-between; gap:12px; padding-block:4px }
+.weekly-leader { gap:9px; padding-block:6px }
+.weekly-leader .weekly-logo { --logo-size:28px; flex:none; border-radius:7px }
+.weekly-leader-clicks { display:flex; align-items:center; gap:5px; margin-left:auto; flex:none; font-size:12px; font-variant-numeric:tabular-nums }
+.weekly-leader-clicks svg { color:var(--up) }
 .weekly-extras > div { margin-bottom:10px }
 .weekly-partners :is(.border-l-4,.ad-listing-item) { border:0; padding:0; box-shadow:none; background:none }
 .weekly-partners:not(:has(h3)) { display:none }

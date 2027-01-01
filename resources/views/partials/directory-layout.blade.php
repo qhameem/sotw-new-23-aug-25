@@ -16,14 +16,24 @@
             @include('partials.directory-launch')
             @unless($isProductDetail)
                 <section class="weekly-panel">
-                    <h2>Trending · last 3 days</h2>
-                    @forelse(\App\Support\WeeklyDiscovery::trending() as $tool)
+                    <h2>Last week's top 3</h2>
+                    @forelse(\App\Support\WeeklyDiscovery::lastWeekTopThree() as $tool)
                         <a class="weekly-leader" href="{{ route('products.show', $tool->slug) }}">
+                            @if($logo = \App\Support\ProductLogo::url($tool))
+                                <img class="weekly-logo" src="{{ $logo }}" alt="" width="28" height="28" loading="lazy">
+                            @else
+                                <span class="weekly-logo" aria-hidden="true">{{ \App\Support\ProductLogo::initial($tool) }}</span>
+                            @endif
                             <span class="truncate">{{ $tool->name }}</span>
-                            @include('partials.weekly-change', ['change' => $tool->click_change])
+                            <span class="weekly-leader-clicks">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m2 17 7-7 4 4 9-9m-7 0h7v7"/>
+                                </svg>
+                                {{ number_format($tool->weekly_clicks) }} {{ Str::plural('click', (int) $tool->weekly_clicks) }}
+                            </span>
                         </a>
                     @empty
-                        <p>No outbound clicks yet.</p>
+                        <p>No outbound clicks last week.</p>
                     @endforelse
                 </section>
             @endunless

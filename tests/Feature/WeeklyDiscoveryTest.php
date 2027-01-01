@@ -63,7 +63,6 @@ test('homepage leaders rank outbound clicks over three calendar days', function 
         ->and($leaders->pluck('trending_clicks')->all())->toBe([3, 2]);
 
     $this->get(route('home'))->assertOk()
-        ->assertSeeInOrder(['Trending · last 3 days', 'Daily leader', 'Daily runner up'], false)
         ->assertDontSee('Outbound clicks, today')
         ->assertDontSee('Trending this week');
 
@@ -88,8 +87,31 @@ test('trending compares calendar periods and shares ranks for equal counts', fun
         ->and($leaders->find($products[1]->id)->click_change)->toEqual(-50)
         ->and($leaders->find($products[2]->id)->click_change)->toBeNull()
         ->and($leaders->last()->click_share)->toEqual(50);
+});
 
-    $html = $this->get(route('home'))->assertOk()->getContent();
+test('sidebar ranks three products by clicks in the previous Monday to Sunday week', function () {
+    $this->travelTo(now()->setDate(2027, 1, 6)->startOfDay());
+    $monday = today()->startOfWeek(\Carbon\Carbon::MONDAY);
+    $products = Product::factory()->count(5)->create(['published_at' => $monday->copy()->subWeeks(2)]);
+    $products[0]->update(['logo' => 'https://example.com/logos/leader.png']);
+    $metrics = app(ProductMetricsService::class);
+    foreach ([4, 3, 2, 1] as $index => $count) {
+        for ($i = 0; $i < $count; $i++) {
+            $metrics->recordOutboundClick($products[$index], $monday->copy()->subWeek());
+        }
+    }
+    $metrics->recordOutboundClick($products[0], $monday->copy()->subSecond());
+    foreach ([$monday, $monday->copy()->subDays(8)] as $outside) {
+        $metrics->recordOutboundClick($products[4], $outside);
+    }
+
+    $html = $this->get(route('home'))->assertOk()
+        ->assertSeeInOrder([
+            "Last week's top 3", 'logos/leader.png', e($products[0]->name), '5 clicks',
+            e($products[1]->name), '3 clicks', e($products[2]->name), '2 clicks',
+        ], false)
+        ->assertDontSee('Trending · last 3 days')
+        ->getContent();
     expect(substr_count($html, 'class="weekly-leader"'))->toBe(3);
 });
 
