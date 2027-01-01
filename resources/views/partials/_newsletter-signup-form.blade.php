@@ -1,6 +1,6 @@
 @php
     $newsletterFormId = 'newsletter-email-'.$placement;
-    $compact = in_array($placement, ['home_top', 'weekly_list'], true);
+    $compact = in_array($placement, ['home_top', 'weekly_list', 'catalog_list', 'category_list'], true);
     $submittedHere = old('source') === $placement;
 @endphp
 
