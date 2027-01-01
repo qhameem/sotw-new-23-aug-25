@@ -29,6 +29,8 @@ try {
                     overflow: document.documentElement.scrollWidth - innerWidth,
                     left: main.left - header.left,
                     right: (side ?? main).right - header.right,
+                    formWidth: bounds('#field-link')?.width,
+                    mainWidth: main.width,
                     gap: side && innerWidth >= 1024 ? side.left - main.right : null,
                     sidebar: side && innerWidth >= 1024 ? side.width : null,
                     headings: headings.length,
@@ -40,6 +42,7 @@ try {
             assert.ok(result.overflow <= 0 && result.left === 0 && result.right === 0, context);
             if (result.sidebar !== null) assert.ok(result.gap === 40 && result.sidebar === 320, context);
             assert.equal(result.headings, 1, context);
+            if (path === '/add-product') assert.equal(result.formWidth, result.mainWidth, context);
             if (!path.startsWith('/product/')) assert.equal(result.title, 0, context);
             assert.equal(result.size, width <= 480 ? '19px' : width <= 900 ? '20px' : '24px', context);
         }

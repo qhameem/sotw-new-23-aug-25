@@ -1,7 +1,10 @@
 <template>
   <div class="min-h-screen bg-white text-gray-900 font-sans pb-20">
     <!-- Main Content Area -->
-    <div class="w-full max-w-[720px] pt-6 md:pt-8" :class="{ 'mx-auto px-4': isEditMode || showAdminSandboxControls }">
+    <div class="w-full pt-6 md:pt-8" :class="{
+      'max-w-[720px]': !isSubmissionPage,
+      'mx-auto px-4': !isSubmissionPage && (isEditMode || showAdminSandboxControls)
+    }">
       
       <transition name="fade-slide" mode="out-in">
         <!-- Landing View -->
@@ -360,6 +363,7 @@ import LogoPickerModal from './LogoPickerModal.vue';
 import { useExtractionTimer } from '../../composables/useExtractionTimer';
 import { useProductForm } from '../../composables/useProductForm';
 
+const isSubmissionPage = document.body.dataset.routeName === 'products.create';
 const extractionTimer = useExtractionTimer();
 onUnmounted(extractionTimer.stop);
 
