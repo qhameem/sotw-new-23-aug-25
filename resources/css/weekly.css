@@ -425,8 +425,8 @@
     width:32px;
     height:32px;
     border-radius:8px;
-    background:#ffe8e5;
-    color:#e65040;
+    background:var(--color-primary-50);
+    color:var(--color-primary-500);
 }
 .weekly-signup-dismiss { position:absolute; right:4px; top:4px; display:grid; place-items:center; width:32px; height:32px; color:var(--secondary); border-radius:50% }
 .weekly-signup-dismiss:hover { color:var(--ink); background:var(--hover) }
