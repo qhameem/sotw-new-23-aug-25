@@ -157,7 +157,13 @@ Route::post('/stripe/webhook', [StripeController::class, 'webhook'])
 Route::post('/stripe/product-review-checkout', [StripeController::class, 'productReviewCheckout'])->name('stripe.product-review.checkout');
 Route::get('/stripe/product-review/success', [StripeController::class, 'productReviewSuccess'])->name('stripe.product-review.success');
 
+Route::post('signup-survey', \App\Http\Controllers\SignupSurveyController::class)
+    ->middleware(['auth', 'profile.complete', 'throttle:20,1'])->name('signup-survey.store');
+
 Route::middleware(['auth', 'profile.complete', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('signup-sources', [\App\Http\Controllers\Admin\SignupSourceController::class, 'index'])->name('signup-sources.index');
+    Route::post('signup-sources', [\App\Http\Controllers\Admin\SignupSourceController::class, 'save'])->name('signup-sources.store');
+    Route::patch('signup-sources/{source}', [\App\Http\Controllers\Admin\SignupSourceController::class, 'save'])->whereNumber('source')->name('signup-sources.update');
     Route::prefix('newsletters')->name('newsletters.')->controller(NewsletterIssueController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');

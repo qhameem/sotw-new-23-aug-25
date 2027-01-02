@@ -39,6 +39,11 @@ class StorePreviousUrl
         $expectsHtml = str_contains($acceptHeader, 'text/html')
             || str_contains($acceptHeader, 'application/xhtml+xml');
 
+        if ($request->isMethod('GET') && $expectsHtml && ! $request->ajax()
+            && ! $request->routeIs('auth.google.callback', 'auth.magic-link.consume')) {
+            \App\Support\SignupSurvey::captureVisit($request);
+        }
+
         if (
             $request->isMethod('GET')
             && ! in_array($request->route()?->getName(), $excludedRoutes, true)

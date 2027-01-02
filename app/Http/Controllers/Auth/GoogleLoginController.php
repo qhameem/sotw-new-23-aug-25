@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\SignupSurvey;
 use App\Support\LastSignInMethod;
 use Exception;
 use Illuminate\Http\RedirectResponse;
@@ -41,6 +42,7 @@ class GoogleLoginController extends Controller
 
             if ($user) {
                 Auth::login($user, true);
+                SignupSurvey::signedIn($user);
 
                 return LastSignInMethod::remember(
                     redirect()->intended('/')->with('auth_sync_event', 'signed-in'),
@@ -71,6 +73,7 @@ class GoogleLoginController extends Controller
             }
 
             Auth::login($user, true);
+            SignupSurvey::signedIn($user);
 
             return LastSignInMethod::remember(
                 redirect()->intended('/')->with('auth_sync_event', 'signed-in'),

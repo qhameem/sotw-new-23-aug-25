@@ -524,6 +524,9 @@
         window.csrfToken = document.body.dataset.csrfToken;
         window.primaryColorCssVar = 'var(--color-primary-500)';
     </script>
+    @auth
+        @include('partials.signup-survey', ['surveyOptions' => \App\Support\SignupSurvey::options(auth()->user())])
+    @endauth
 </body>
 
 </html>

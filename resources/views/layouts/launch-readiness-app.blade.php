@@ -133,5 +133,8 @@
             </main>
         </div>
     </div>
+    @auth
+        @include('partials.signup-survey', ['surveyOptions' => \App\Support\SignupSurvey::options(auth()->user())])
+    @endauth
 </body>
 </html>

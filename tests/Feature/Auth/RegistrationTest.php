@@ -39,10 +39,12 @@ test('new users can sign up with an email otp and complete their profile', funct
     expect($user->name)->toBeNull();
     expect($user->hasVerifiedEmail())->toBeTrue();
     $response->assertRedirect(route('auth.complete-profile.show'));
+    $this->get(route('auth.complete-profile.show'))->assertDontSee('id="signup-survey"', false);
 
     $this->actingAs($user)
         ->post(route('auth.complete-profile.store'), ['name' => 'Test User'])
         ->assertRedirect(route('home'));
+    $this->get(route('home'))->assertOk()->assertSee('id="signup-survey"', false);
 
     expect($user->fresh()->name)->toBe('Test User');
 });

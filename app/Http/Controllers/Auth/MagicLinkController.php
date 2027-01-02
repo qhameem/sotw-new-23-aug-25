@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\AuthMagicLink;
 use App\Models\User;
+use App\Support\SignupSurvey;
 use App\Notifications\EmailOtpNotification;
 use App\Support\LastSignInMethod;
 use Illuminate\Http\RedirectResponse;
@@ -212,6 +213,7 @@ class MagicLinkController extends Controller
             ->update(['consumed_at' => now()]);
 
         Auth::login($user, true);
+        SignupSurvey::signedIn($user);
         $request->session()->regenerate();
 
         if (blank($user->name)) {
