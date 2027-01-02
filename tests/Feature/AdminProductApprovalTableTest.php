@@ -78,6 +78,26 @@ class AdminProductApprovalTableTest extends TestCase
             ->assertViewHas('approvedProducts', fn ($products) => $products->total() === 3);
     }
 
+    public function test_scheduled_rows_default_to_the_weekly_launch_limit(): void
+    {
+        Storage::disk('local')->put('settings.json', '{"weekly_launch_limit":30}');
+        $scheduled = ['status' => 'scheduled'];
+
+        $response = $this->get(route('admin.product-approvals.index', $scheduled))
+            ->assertOk()
+            ->assertViewHas('approvedProducts', fn ($products) => $products->perPage() === 30);
+        $this->assertMatchesRegularExpression('/<option value="30"\s+selected\s*>30<\/option>/', $response->getContent());
+
+        $this->get(route('admin.product-approvals.index', $scheduled + ['per_page' => 50]))
+            ->assertOk()->assertViewHas('perPage', 50);
+        $this->get(route('admin.product-approvals.index', ['status' => 'shown']))
+            ->assertOk()->assertViewHas('perPage', 20);
+
+        Storage::disk('local')->put('settings.json', '{"weekly_launch_limit":0}');
+        $this->get(route('admin.product-approvals.index', $scheduled))
+            ->assertOk()->assertViewHas('perPage', 20);
+    }
+
     public function test_scheduled_publish_date_filters_by_utc_day_before_pagination(): void
     {
         $attributes = ['name' => 'Launch candidate', 'approved' => true, 'is_published' => false, 'submission_type' => 'free'];

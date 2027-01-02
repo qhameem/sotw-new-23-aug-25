@@ -59,9 +59,14 @@ class ProductApprovalController extends Controller
             ->count();
 
         // Approved Products Logic
-        $perPage = (int) $request->input('per_page', 20);
-        if (! in_array($perPage, [20, 50, 100], true)) {
-            $perPage = 20;
+        $weeklyLimit = $status === 'scheduled' ? LaunchCapacity::limit() : 0;
+        $defaultPerPage = $weeklyLimit > 0 ? $weeklyLimit : 20;
+        $pageSizes = array_unique([20, 50, 100, $defaultPerPage]);
+        sort($pageSizes, SORT_NUMERIC);
+
+        $perPage = (int) $request->input('per_page', $defaultPerPage);
+        if (! in_array($perPage, $pageSizes, true)) {
+            $perPage = $defaultPerPage;
         }
         $search = trim((string) $request->input('search', ''));
         $submitterType = $request->string('submitter_type', 'non_admin')->toString();
@@ -155,6 +160,7 @@ class ProductApprovalController extends Controller
             'pendingProducts',
             'approvedProducts',
             'perPage',
+            'pageSizes',
             'sortBy',
             'sortDirection',
             'settings',

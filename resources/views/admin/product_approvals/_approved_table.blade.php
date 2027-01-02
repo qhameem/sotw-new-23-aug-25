@@ -46,7 +46,7 @@
                 <input aria-label="Search products or submitters" type="search" name="search" value="{{ $search }}" placeholder="Search products or submitters">
                 <button type="submit">Search</button>
             </div>
-            <label class="approval-rows-control">Rows <select name="per_page" onchange="this.form.requestSubmit()">@foreach([20, 50, 100] as $size)<option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>@endforeach</select></label>
+            <label class="approval-rows-control">Rows <select name="per_page" onchange="this.form.requestSubmit()">@foreach($pageSizes as $size)<option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>@endforeach</select></label>
             <label class="approval-density-control"><span class="sr-only">Table density</span><select data-density aria-label="Table density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
         </form>
         <div class="approval-table-scroll">
