@@ -65,3 +65,20 @@ it('renders an isolated preview without enrolling admins or posting answers', fu
         ->assertSee('No visible options')->assertDontSee('action="'.route('signup-survey.store').'"', false);
     $this->assertDatabaseCount('signup_surveys', 0);
 });
+
+it('matches published domains and validates optional icon overrides', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin'));
+    $this->actingAs($admin);
+    $data = ['label' => 'Example Tool', 'position' => 4, 'active' => 1];
+    $this->postJson('/admin/signup-sources', $data + ['domain' => 'invalid/path'])
+        ->assertJsonValidationErrors('domain');
+    $this->post('/admin/signup-sources', $data)->assertRedirect();
+    App\Models\Product::factory()->create([
+        'name' => 'Example Tool', 'link' => 'https://example.org/docs', 'approved' => true, 'is_published' => true,
+    ]);
+    $this->get('/admin/signup-sources')->assertOk()->assertSee('example.org')->assertSee('How did you hear about us?');
+    $id = DB::table('signup_sources')->where('label', 'Example Tool')->value('id');
+    $this->patch('/admin/signup-sources/'.$id, $data + ['domain' => 'brand.example.org'])->assertRedirect();
+    $this->get('/admin/signup-sources')->assertOk()->assertSee('data-domain="brand.example.org"', false);
+});

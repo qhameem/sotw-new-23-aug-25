@@ -34,9 +34,10 @@ class SignupSourceController extends Controller
     {
         $data = $request->validate([
             'label' => ['required', 'string', 'max:60', Rule::unique('signup_sources')->ignore($source)],
+            'domain' => ['nullable', 'string', 'max:253', 'regex:/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/i'],
             'position' => 'required|integer|min:0|max:99999',
             'active' => 'required|boolean',
-        ]);
+        ], ['domain.regex' => 'Enter a domain like example.com without a path or protocol.']);
 
         if ($source === null) {
             DB::table('signup_sources')->insert($data);

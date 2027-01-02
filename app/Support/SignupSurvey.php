@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Product;
+use App\Models\StartupDirectory;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -39,6 +41,18 @@ class SignupSurvey
         if ($user->wasRecentlyCreated || DB::table('signup_surveys')->where('user_id', $user->id)->whereNull('shown_at')->exists()) {
             session()->put('signup_survey', $user->id);
         }
+    }
+
+    public static function sourceDomains(Collection $options): array
+    {
+        $names = $options->reject(fn ($option) => $option->is_other || filled($option->domain ?? null))->pluck('label');
+        $products = Product::where('is_published', true)->where('approved', true)
+            ->whereIn('name', $names)->pluck('link', 'name');
+        $directories = StartupDirectory::whereIn('name', $names)->pluck('website_url', 'name');
+
+        return $products->merge($directories)->mapWithKeys(fn ($url, $label) => [
+            Str::lower($label) => Str::lower(parse_url((string) $url, PHP_URL_HOST) ?: ''),
+        ])->filter()->all();
     }
 
     public static function options(User $user): Collection

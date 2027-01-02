@@ -32,7 +32,7 @@
     <div id="source-editor">
     <details class="rounded-lg bg-white p-5 shadow" @if ($errors->any() || session('status')) open @endif>
         <summary class="cursor-pointer font-semibold">Manage options</summary>
-        <p class="my-3 text-gray-600">Lower numbers appear first. The free-text option always appears last. Hiding an option keeps its responses.</p>
+        <p class="my-3 text-gray-600">Lower numbers appear first. The free-text option always appears last. Hiding an option keeps its responses. Leave the domain blank for automatic icons.</p>
         @foreach ($sources->concat([null]) as $source)
             <form data-option="{{ $source?->id ?? 'new' }}" data-other="{{ (int) $source?->is_other }}" class="flex flex-wrap items-end gap-3 border-t py-3" method="post" action="{{ $source ? route('admin.signup-sources.update', $source->id) : route('admin.signup-sources.store') }}">
                 @csrf
@@ -40,6 +40,11 @@
                 <label class="min-w-0 flex-1">{{ $source ? ($source->is_other ? 'Free-text option' : 'Option') : 'New option' }}
                     <input required class="block w-full rounded border-gray-300 text-sm" name="label" maxlength="60" value="{{ $source?->label }}">
                 </label>
+                @unless ($source?->is_other)
+                    <label class="min-w-0 flex-1">Icon domain
+                        <input class="block w-full rounded border-gray-300 text-sm" name="domain" maxlength="253" placeholder="Automatic" value="{{ $source?->domain }}" autocapitalize="none" spellcheck="false">
+                    </label>
+                @endunless
                 <label>Order
                     <input required class="block w-24 rounded border-gray-300 text-sm" type="number" min="0" max="99999" name="position" value="{{ $source?->position ?? min(99999, $sources->where('is_other', false)->max('position') + 10) }}">
                 </label>
@@ -64,9 +69,9 @@
         #source-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start;container-type:inline-size}
         #source-editor form[data-option] label:first-of-type{flex-basis:150px}
         #survey-preview{min-width:0;container-type:inline-size}
-        #survey-preview #signup-survey{position:static;width:100%;max-width:540px;max-height:none;box-sizing:border-box}
+        #survey-preview #signup-survey{position:static;width:100%;max-width:600px;max-height:none;box-sizing:border-box}
         #survey-preview #signup-survey[hidden]{display:none}
-        @container (max-width:460px){#signup-survey .sources{grid-template-columns:1fr}}
+        #source-editor form[data-option] label:has(input[name=domain]){flex-basis:135px}
         @media(min-width:1200px){
             #source-editor{grid-template-columns:minmax(0,1fr) minmax(0,48%)}
             #survey-preview{position:sticky;top:90px}
@@ -91,12 +96,14 @@
             const visible = rows.filter(({fields, label}) => {
                 const text = fields.namedItem('label').value.trim();
                 label.querySelector('span').textContent = text;
+                label.dataset.domain = fields.namedItem('domain')?.value.trim() || '';
                 if (text && fields.active.value === '1') return true;
                 label.querySelector('input').checked = false;
                 return false;
             });
             visible.sort((a, b) => a.other - b.other || a.fields.position.value - b.fields.position.value || a.id - b.id);
             choices.replaceChildren(...visible.map(row => row.label));
+            dialog.dispatchEvent(new Event('sources-updated'));
             dialog.hidden = visible.length === 0;
             empty.hidden = !dialog.hidden;
             dialog.querySelector('form').dispatchEvent(new Event('change'));
