@@ -1,14 +1,19 @@
-@if ($surveyOptions->isNotEmpty())
-<dialog id="signup-survey" aria-labelledby="signup-question">
-    <form method="post" action="{{ route('signup-survey.store') }}">
+@php($surveyPreview = $surveyPreview ?? false)
+@if ($surveyPreview || $surveyOptions->isNotEmpty())
+<dialog id="signup-survey" aria-labelledby="signup-question" @if ($surveyPreview) open @endif>
+    @if ($surveyPreview)
+        <form method="dialog">
+    @else
+        <form method="post" action="{{ route('signup-survey.store') }}">
         @csrf
+    @endif
         <p class="created"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Account created</p>
         <h2 id="signup-question">How did you find Software on the Web?</h2>
         <div class="sources" role="radiogroup" aria-labelledby="signup-question">
             @foreach ($surveyOptions as $option)
                 <label @if ($option->is_other) class="other" @endif>
                     <input type="radio" name="source_id" value="{{ $option->id }}">
-                    {{ $option->label }}
+                    <span>{{ $option->label }}</span>
                 </label>
             @endforeach
         </div>
@@ -50,9 +55,18 @@
 
     form.addEventListener('change', () => {
         detail.disabled = detail.hidden = !form.querySelector('.other input:checked');
-        next.disabled = saving || !form.elements.source_id.value;
+        next.disabled = saving || !form.querySelector('input[type=radio]:checked');
     });
 
+    @if ($surveyPreview)
+        function resetPreview(event) {
+            event.preventDefault();
+            form.reset();
+            form.dispatchEvent(new Event('change'));
+        }
+        form.addEventListener('submit', resetPreview);
+        form.querySelector('[type=button]').addEventListener('click', resetPreview);
+    @else
     async function save(action) {
         if (saving) return;
         saving = next.disabled = true;
@@ -71,7 +85,7 @@
             error.textContent = 'Could not save. Try again or skip.';
         } finally {
             saving = false;
-            next.disabled = !form.elements.source_id.value;
+            next.disabled = !form.querySelector('input[type=radio]:checked');
         }
     }
 
@@ -90,6 +104,7 @@
         skip();
     });
     dialog.showModal();
+    @endif
 })();
 </script>
 @endif

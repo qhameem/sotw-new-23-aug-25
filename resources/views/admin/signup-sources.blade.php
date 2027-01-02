@@ -29,11 +29,12 @@
             </div>
         @endforeach
     </section>
+    <div id="source-editor">
     <details class="rounded-lg bg-white p-5 shadow" @if ($errors->any() || session('status')) open @endif>
         <summary class="cursor-pointer font-semibold">Manage options</summary>
         <p class="my-3 text-gray-600">Lower numbers appear first. The free-text option always appears last. Hiding an option keeps its responses.</p>
         @foreach ($sources->concat([null]) as $source)
-            <form class="flex flex-wrap items-end gap-3 border-t py-3" method="post" action="{{ $source ? route('admin.signup-sources.update', $source->id) : route('admin.signup-sources.store') }}">
+            <form data-option="{{ $source?->id ?? 'new' }}" data-other="{{ (int) $source?->is_other }}" class="flex flex-wrap items-end gap-3 border-t py-3" method="post" action="{{ $source ? route('admin.signup-sources.update', $source->id) : route('admin.signup-sources.store') }}">
                 @csrf
                 @if ($source) @method('PATCH') @endif
                 <label class="min-w-0 flex-1">{{ $source ? ($source->is_other ? 'Free-text option' : 'Option') : 'New option' }}
@@ -52,6 +53,61 @@
             </form>
         @endforeach
     </details>
+    <section id="survey-preview" hidden aria-label="Signup form preview">
+        <h2 class="text-lg font-semibold">Live preview</h2>
+        <p class="mb-4 text-gray-600">Only visible options appear. Skip and Continue reset the preview without saving a response.</p>
+        <p id="survey-empty" hidden role="status">No visible options. New users won’t see the survey.</p>
+        @include('partials.signup-survey', ['surveyOptions' => $sources, 'surveyPreview' => true])
+    </section>
+    </div>
+    <style>
+        #source-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start;container-type:inline-size}
+        #source-editor form[data-option] label:first-of-type{flex-basis:150px}
+        #survey-preview{min-width:0;container-type:inline-size}
+        #survey-preview #signup-survey{position:static;width:100%;max-width:540px;max-height:none;box-sizing:border-box}
+        #survey-preview #signup-survey[hidden]{display:none}
+        @container (max-width:460px){#signup-survey .sources{grid-template-columns:1fr}}
+        @media(min-width:1200px){
+            #source-editor{grid-template-columns:minmax(0,1fr) minmax(0,48%)}
+            #survey-preview{position:sticky;top:90px}
+        }
+    </style>
+    <script>
+    (() => {
+        const editor = document.querySelector('#source-editor details');
+        const dialog = document.querySelector('#survey-preview dialog');
+        const choices = dialog.querySelector('.sources');
+        const empty = document.getElementById('survey-empty');
+        const rows = Array.from(editor.querySelectorAll('form[data-option]'), row => {
+            const id = row.dataset.option;
+            const label = id === 'new' ? choices.firstElementChild.cloneNode(true)
+                : choices.querySelector('input[value="' + id + '"]').parentElement;
+            label.classList.toggle('other', row.dataset.other === '1');
+            label.querySelector('input').value = id;
+            return {fields: row.elements, label, id: Number(id) || Infinity, other: Number(row.dataset.other)};
+        });
+
+        function refresh() {
+            const visible = rows.filter(({fields, label}) => {
+                const text = fields.namedItem('label').value.trim();
+                label.querySelector('span').textContent = text;
+                if (text && fields.active.value === '1') return true;
+                label.querySelector('input').checked = false;
+                return false;
+            });
+            visible.sort((a, b) => a.other - b.other || a.fields.position.value - b.fields.position.value || a.id - b.id);
+            choices.replaceChildren(...visible.map(row => row.label));
+            dialog.hidden = visible.length === 0;
+            empty.hidden = !dialog.hidden;
+            dialog.querySelector('form').dispatchEvent(new Event('change'));
+        }
+
+        editor.addEventListener('input', refresh);
+        editor.addEventListener('change', refresh);
+        refresh();
+        document.getElementById('survey-preview').hidden = false;
+    })();
+    </script>
     <section id="responses" class="rounded-lg bg-white p-5 shadow">
         <h2 class="text-lg font-semibold">Responses ({{ $responses->total() }})</h2>
         <form class="my-4 flex flex-wrap gap-2">

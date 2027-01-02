@@ -55,3 +55,13 @@ it('excludes existing accounts', function () {
     $this->get(route('about'))->assertDontSee('id="signup-survey"', false);
     $this->postJson('/signup-survey', ['action' => 'skip'])->assertConflict();
 });
+
+it('renders an isolated preview without enrolling admins or posting answers', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin'));
+    DB::table('signup_sources')->update(['active' => false]);
+    $this->actingAs($admin)->get('/admin/signup-sources')->assertOk()
+        ->assertSee('Live preview')->assertSee('method="dialog"', false)
+        ->assertSee('No visible options')->assertDontSee('action="'.route('signup-survey.store').'"', false);
+    $this->assertDatabaseCount('signup_surveys', 0);
+});
