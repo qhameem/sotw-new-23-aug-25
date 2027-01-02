@@ -72,3 +72,25 @@ test('no open slot is advertised when the whole booking window is full', functio
     expect(LaunchCapacity::calendar()['next'])->toBeNull();
     $this->get(route('home'))->assertOk()->assertSeeTextInOrder(['Next open slot', 'No open weeks']);
 });
+
+test('only admins can reschedule a launch outside Monday', function () {
+    $owner = User::factory()->create();
+    $product = Product::factory()->create([
+        'user_id' => $owner->id, 'approved' => true, 'is_published' => false,
+        'published_at' => '2027-01-04 07:00:00',
+    ]);
+    $url = route('promote.update-date');
+    $params = ['product_id' => $product->id, 'session_id' => 'test'];
+    $this->actingAs($owner)->postJson($url, $params + ['publish_date' => '2027-01-08'])
+        ->assertUnprocessable()->assertJsonValidationErrors('publish_date');
+    expect($product->fresh()->published_at->toDateString())->toBe('2027-01-04');
+    $this->post($url, $params + ['publish_date' => '2027-01-11'])->assertRedirect();
+    expect($product->fresh()->published_at->toDateString())->toBe('2027-01-11');
+
+    $approval = route('admin.product-approvals.publish-date.update', $product);
+    $this->patch($approval, ['published_at' => '2027-01-08'])->assertForbidden();
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findOrCreate('admin'));
+    $this->actingAs($admin)->patch($approval, ['published_at' => '2027-01-08'])->assertRedirect();
+    expect($product->fresh()->published_at->toDateString())->toBe('2027-01-08');
+});

@@ -495,7 +495,7 @@ class ProductController extends Controller
             }
 
             try {
-                $launchDate = $this->badgeService->resolveBadgeLaunchDate($selectedWeekStart);
+                $launchDate = $this->badgeService->resolveBadgeLaunchDate($selectedWeekStart, $isAdmin);
             } catch (\InvalidArgumentException $exception) {
                 return $submissionError('badge_week_start', $exception->getMessage());
             }

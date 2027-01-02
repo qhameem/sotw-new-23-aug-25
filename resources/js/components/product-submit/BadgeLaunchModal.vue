@@ -72,7 +72,7 @@
                 <div class="rounded-xl border border-white/70 bg-white/80 p-3">
                   <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Step 3</p>
                   <p class="mt-1 text-xs font-medium text-gray-900 sm:text-sm">Verify and pick a date.</p>
-                  <p class="mt-1 text-[11px] leading-[1.3] text-gray-500 sm:text-xs">Choose any date starting from next Monday.</p>
+                  <p class="mt-1 text-[11px] leading-[1.3] text-gray-500 sm:text-xs">Choose an available Monday for your launch.</p>
                 </div>
               </div>
             </div>
@@ -185,7 +185,7 @@
               <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <label for="badge-week-start" class="block text-sm font-semibold text-gray-900">Launch date</label>
-                  <p class="mt-1 text-sm text-gray-500">Choose any available date starting from next Monday.</p>
+                  <p class="mt-1 text-sm text-gray-500">Choose an available Monday for your launch.</p>
                 </div>
                 <p
                   v-if="validationErrors.badge_week_start"

@@ -59,6 +59,7 @@ class StripeController extends Controller
 
                 if ($paymentIntent->status == 'succeeded') {
                     $userId = $session->metadata->user_id;
+                    $user = User::find($userId);
                     $publishDates = json_decode($session->metadata->publish_dates, true) ?? [];
 
                     foreach ($products as $product) {
@@ -67,6 +68,9 @@ class StripeController extends Controller
                         $publishDateTime = $publishDate
                             ? ProductPublishSchedule::forDate($publishDate)
                             : ProductPublishSchedule::forDate(now()->utc());
+                        if (! $publishDateTime->isMonday() && ! $user?->hasRole('admin')) {
+                            $publishDateTime = ProductPublishSchedule::forDate($publishDateTime->next('Monday'));
+                        }
                         $product->published_at = $publishDateTime;
                         if ($publishDateTime->isPast()) {
                             $product->is_published = true;
@@ -75,8 +79,6 @@ class StripeController extends Controller
                     }
  
                     Artisan::call('products:publish-scheduled');
- 
-                    $user = User::find($userId);
  
                     if ($user) {
                         foreach ($products as $product) {
@@ -125,7 +127,7 @@ class StripeController extends Controller
     {
         $request->validate([
             'product_id' => 'required|exists:products,id',
-            'publish_date' => 'required|date',
+            'publish_date' => 'required|date_format:Y-m-d',
             'session_id' => 'required|string',
         ]);
 
@@ -136,7 +138,12 @@ class StripeController extends Controller
             return back()->with('error', 'You are not authorized to update this product.');
         }
 
-        $product->published_at = \Carbon\Carbon::parse($request->publish_date)->startOfDay();
+        $date = \Carbon\Carbon::parse($request->publish_date, 'UTC')->startOfDay();
+        if (! $date->isMonday() && ! $request->user()->hasRole('admin')) {
+            throw ValidationException::withMessages(['publish_date' => 'Please choose a Monday for your launch.']);
+        }
+
+        $product->published_at = $date;
         $product->save();
 
         return redirect()->route('promote.success', ['session_id' => $request->session_id])->with('success', 'Publish date updated successfully.');

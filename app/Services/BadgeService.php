@@ -85,7 +85,7 @@ class BadgeService
         return Carbon::now('UTC')->next(Carbon::MONDAY)->setTime(7, 0, 0);
     }
 
-    public function resolveBadgeLaunchDate(string $launchDateValue): Carbon
+    public function resolveBadgeLaunchDate(string $launchDateValue, bool $isAdmin = false): Carbon
     {
         $launchDate = Carbon::createFromFormat('Y-m-d', $launchDateValue, 'UTC')->setTime(7, 0, 0);
 
@@ -95,6 +95,10 @@ class BadgeService
 
         if ($launchDate->gt(Carbon::now('UTC')->addDays(365)->endOfDay())) {
             throw new \InvalidArgumentException('Please choose a launch date within the next 365 days.');
+        }
+
+        if (! $isAdmin && ! $launchDate->isMonday()) {
+            throw new \InvalidArgumentException('Please choose a Monday for your launch.');
         }
 
         return $launchDate;

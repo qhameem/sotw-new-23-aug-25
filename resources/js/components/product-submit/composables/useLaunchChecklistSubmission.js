@@ -182,7 +182,7 @@ export function useLaunchChecklistSubmission(props, emit) {
     maxDate.setDate(maxDate.getDate() + 365);
     maxDate.setHours(0, 0, 0, 0);
 
-    for (let current = new Date(nextMonday); current <= maxDate; current.setDate(current.getDate() + 1)) {
+    for (let current = new Date(nextMonday); current <= maxDate; current.setDate(current.getDate() + 7)) {
       const launchDate = new Date(current);
       dates.push({
         value: formatLocalDateValue(launchDate),

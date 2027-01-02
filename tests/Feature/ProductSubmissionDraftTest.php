@@ -264,7 +264,7 @@ class ProductSubmissionDraftTest extends TestCase
             'last_autosaved_at' => now(),
         ]);
 
-        $response = $this->actingAs($user)->postJson(route('products.store'), [
+        $payload = [
             'name' => 'Launch Draft',
             'tagline' => 'Launch tagline',
             'description' => '<p>Launch description.</p>',
@@ -277,7 +277,15 @@ class ProductSubmissionDraftTest extends TestCase
             'submission_type' => 'badge',
             'badge_week_start' => now('UTC')->addWeeks(2)->next('Monday')->toDateString(),
             'draft_uuid' => $draft->uuid,
-        ]);
+        ];
+
+        $this->actingAs($user)->postJson(route('products.store'), [
+            'badge_week_start' => now('UTC')->next('Monday')->addDay()->toDateString(),
+            'is_admin' => true,
+        ] + $payload)->assertUnprocessable()->assertJsonValidationErrors('badge_week_start');
+        $this->assertDatabaseHas('product_submission_drafts', ['id' => $draft->id]);
+
+        $response = $this->postJson(route('products.store'), $payload);
 
         $response->assertOk()
             ->assertJson([

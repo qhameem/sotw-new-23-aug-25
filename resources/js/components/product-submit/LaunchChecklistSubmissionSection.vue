@@ -74,7 +74,7 @@
                 </div>
               </FreeLaunchBadgePreview>
               <div v-if="modelValue.badge_verified" id="field-badge-week-start" class="space-y-2">
-                <label for="inline-badge-launch-date" class="block text-sm font-medium text-gray-600">Pick your launch date</label>
+                <label for="inline-badge-launch-date" class="block text-sm font-medium text-gray-600">Choose a Monday for your launch</label>
                 <select id="inline-badge-launch-date" :value="modelValue.badge_week_start || ''" class="block w-full rounded-lg border border-gray-400 bg-white px-3 py-2 !text-xs focus:border-primary-500 focus:ring-primary-500" :disabled="isLoading" @change="$emit('update-badge-week-start', $event.target.value)">
                   <option value="" disabled>Choose a launch date</option>
                   <option v-for="option in launchWeekOptions" :key="option.value" :value="option.value" :disabled="option.disabled">{{ option.label }}{{ option.disabled ? ' (Full)' : '' }}</option>

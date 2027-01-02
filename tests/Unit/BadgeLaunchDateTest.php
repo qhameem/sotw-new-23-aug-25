@@ -17,11 +17,11 @@ class BadgeLaunchDateTest extends TestCase
     }
 
     #[DataProvider('validLaunchDates')]
-    public function test_badge_launch_accepts_any_date_starting_next_monday(string $date): void
+    public function test_badge_launch_accepts_allowed_dates(string $date, bool $isAdmin): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-16 12:00:00', 'UTC'));
 
-        $resolved = app(BadgeService::class)->resolveBadgeLaunchDate($date);
+        $resolved = app(BadgeService::class)->resolveBadgeLaunchDate($date, $isAdmin);
 
         $this->assertSame($date.' 07:00:00', $resolved->format('Y-m-d H:i:s'));
     }
@@ -29,10 +29,24 @@ class BadgeLaunchDateTest extends TestCase
     public static function validLaunchDates(): array
     {
         return [
-            'next Monday' => ['2026-07-20'],
-            'Tuesday after next Monday' => ['2026-07-21'],
-            'later non-Monday date' => ['2026-08-14'],
+            'next Monday' => ['2026-07-20', false],
+            'later Monday' => ['2026-08-10', false],
+            'admin Friday' => ['2026-08-14', true],
         ];
+    }
+
+    public function test_badge_launch_rejects_every_other_day_for_regular_users(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-07-16 12:00:00', 'UTC'));
+
+        foreach (range(21, 26) as $day) {
+            try {
+                app(BadgeService::class)->resolveBadgeLaunchDate("2026-07-{$day}");
+                $this->fail("Non-Monday {$day} was accepted");
+            } catch (\InvalidArgumentException $exception) {
+                $this->assertStringContainsString('Monday', $exception->getMessage());
+            }
+        }
     }
 
     public function test_badge_launch_rejects_dates_before_next_monday(): void
