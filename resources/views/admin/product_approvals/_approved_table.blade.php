@@ -49,6 +49,7 @@
             <label class="approval-rows-control">Rows <select name="per_page" onchange="this.form.requestSubmit()">@foreach($pageSizes as $size)<option value="{{ $size }}" @selected($perPage === $size)>{{ $size }}</option>@endforeach</select></label>
             <label class="approval-density-control"><span class="sr-only">Table density</span><select data-density aria-label="Table density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
         </form>
+        <p class="approval-table-count">{{ $approvedProducts->firstItem() ?? 0 }}–{{ $approvedProducts->lastItem() ?? 0 }} of {{ number_format($approvedProducts->total()) }} products</p>
         <div class="approval-table-scroll">
             <table class="approval-products-table">
                 <colgroup><col class="approval-col-product"><col class="approval-col-submitter"><col class="approval-col-status"><col class="approval-col-date"><col class="approval-col-badge"><col class="approval-col-actions"></colgroup>
@@ -65,10 +66,11 @@
                 </tbody>
             </table>
         </div>
-        <footer class="approval-table-footer">
-            <span>{{ $approvedProducts->firstItem() ?? 0 }}–{{ $approvedProducts->lastItem() ?? 0 }} of {{ number_format($approvedProducts->total()) }} products</span>
-            {{ $approvedProducts->withQueryString()->fragment('approved-products')->onEachSide(1)->links('admin.product_approvals.pagination') }}
-        </footer>
+        @if($approvedProducts->hasPages())
+            <footer class="approval-table-footer">
+                {{ $approvedProducts->withQueryString()->fragment('approved-products')->onEachSide(1)->links('admin.product_approvals.pagination') }}
+            </footer>
+        @endif
         <p data-approval-logo-error role="alert" class="mt-2 text-sm text-red-700" hidden></p>
     </div>
     @if($approvedProducts->isNotEmpty())
